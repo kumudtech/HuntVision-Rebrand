@@ -1213,7 +1213,7 @@ or later can run `server.py`; only the service and proxy set-up differ.
    `/var/lib/huntvision`, away from the code, so updating the code never touches it.
 
    ```bash
-   sudo git clone https://github.com/kumudtech/HuntVision-Rebrand-256.git /opt/huntvision
+   sudo git clone https://github.com/kumudtech/HuntVision-Rebrand.git /opt/huntvision
    ```
 
    ```bash
