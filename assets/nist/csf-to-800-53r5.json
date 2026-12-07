@@ -1,0 +1,2739 @@
+{
+ "title": "NIST Cybersecurity Framework Version 1.1 to NIST Special Publication 800-53, Revision 5, Security and Privacy Controls for Information Systems and Organizations",
+ "source": {
+  "publisher": "National Institute of Standards and Technology (NIST)",
+  "url": "https://csrc.nist.gov/files/pubs/sp/800/53/r5/upd1/final/docs/csf-pf-to-sp800-53r5-mappings.xlsx",
+  "file": "csf-pf-to-sp800-53r5-mappings.xlsx",
+  "sheet": "CSF to SP 800-53r5",
+  "publishedWith": "NIST SP 800-53 Rev 5 Update 1",
+  "workbookModified": "2020-12-11",
+  "licence": "NIST publications are works of the US government and not subject to copyright in the United States."
+ },
+ "csfVersion": "1.1",
+ "functions": [
+  {
+   "code": "GV",
+   "name": "Govern"
+  },
+  {
+   "code": "ID",
+   "name": "Identify"
+  },
+  {
+   "code": "PR",
+   "name": "Protect"
+  },
+  {
+   "code": "DE",
+   "name": "Detect"
+  },
+  {
+   "code": "RS",
+   "name": "Respond"
+  },
+  {
+   "code": "RC",
+   "name": "Recover"
+  }
+ ],
+ "govern": {
+  "categories": [
+   "ID.BE",
+   "ID.GV",
+   "ID.RM",
+   "ID.SC"
+  ],
+  "derivation": "The mapping is to NIST CSF 1.1, which has no Govern function. CSF 2.0 created Govern (GV) from the CSF 1.1 categories ID.BE (Business Environment), ID.GV (Governance), ID.RM (Risk Management Strategy) and ID.SC (Supply Chain Risk Management), so subcategories in those four categories count as Govern; the other Identify categories stay Identify."
+ },
+ "allFamiliesDashOne": {
+  "families": [
+   "AC",
+   "AT",
+   "AU",
+   "CA",
+   "CM",
+   "CP",
+   "IA",
+   "IR",
+   "MA",
+   "MP",
+   "PE",
+   "PL",
+   "PM",
+   "PS",
+   "PT",
+   "RA",
+   "SA",
+   "SC",
+   "SI",
+   "SR"
+  ],
+  "note": "Where NIST wrote \"-1 controls from all security control families\" (ID.GV-1, ID.GV-3) or \"all -1 controls\" (DE.DP-2), every XX-1 control (policy and procedures) of the twenty SP 800-53 Rev 5 families is meant."
+ },
+ "enhancements": "The workbook maps base controls only: a control enhancement takes the functions of its base control.",
+ "subcategories": [
+  {
+   "id": "ID.AM-1",
+   "text": "Physical devices and systems within the organization are inventoried",
+   "function": "ID",
+   "csf11Function": "ID",
+   "category": "ID.AM",
+   "categoryName": "Asset Management",
+   "categoryText": "The data, personnel, devices, systems, and facilities that enable the organization to achieve business purposes are identified and managed consistent with their relative importance to organizational objectives and the organization’s risk strategy.",
+   "controlsAsWritten": "CM-8, PM-5",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CM-8",
+    "PM-5"
+   ]
+  },
+  {
+   "id": "ID.AM-2",
+   "text": "Software platforms and applications within the organization are inventoried",
+   "function": "ID",
+   "csf11Function": "ID",
+   "category": "ID.AM",
+   "categoryName": "Asset Management",
+   "categoryText": "The data, personnel, devices, systems, and facilities that enable the organization to achieve business purposes are identified and managed consistent with their relative importance to organizational objectives and the organization’s risk strategy.",
+   "controlsAsWritten": "CM-8",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CM-8"
+   ]
+  },
+  {
+   "id": "ID.AM-3",
+   "text": "Organizational communication and data flows are mapped",
+   "function": "ID",
+   "csf11Function": "ID",
+   "category": "ID.AM",
+   "categoryName": "Asset Management",
+   "categoryText": "The data, personnel, devices, systems, and facilities that enable the organization to achieve business purposes are identified and managed consistent with their relative importance to organizational objectives and the organization’s risk strategy.",
+   "controlsAsWritten": "AC-4, CA-3, CA-9, PL-8, SA-17",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "AC-4",
+    "CA-3",
+    "CA-9",
+    "PL-8",
+    "SA-17"
+   ]
+  },
+  {
+   "id": "ID.AM-4",
+   "text": "External information systems are catalogued",
+   "function": "ID",
+   "csf11Function": "ID",
+   "category": "ID.AM",
+   "categoryName": "Asset Management",
+   "categoryText": "The data, personnel, devices, systems, and facilities that enable the organization to achieve business purposes are identified and managed consistent with their relative importance to organizational objectives and the organization’s risk strategy.",
+   "controlsAsWritten": "AC-20, PM-5, SA-9",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "AC-20",
+    "PM-5",
+    "SA-9"
+   ]
+  },
+  {
+   "id": "ID.AM-5",
+   "text": "Resources (e.g., hardware, devices, data, time, personnel, and software) are prioritized based on their classification, criticality, and business value",
+   "function": "ID",
+   "csf11Function": "ID",
+   "category": "ID.AM",
+   "categoryName": "Asset Management",
+   "categoryText": "The data, personnel, devices, systems, and facilities that enable the organization to achieve business purposes are identified and managed consistent with their relative importance to organizational objectives and the organization’s risk strategy.",
+   "controlsAsWritten": "CP-2, RA-2, RA-9, SA-20, SC-6",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CP-2",
+    "RA-2",
+    "RA-9",
+    "SA-20",
+    "SC-6"
+   ]
+  },
+  {
+   "id": "ID.AM-6",
+   "text": "Cybersecurity roles and responsibilities for the entire workforce and third-party stakeholders (e.g., suppliers, customers, partners) are established",
+   "function": "ID",
+   "csf11Function": "ID",
+   "category": "ID.AM",
+   "categoryName": "Asset Management",
+   "categoryText": "The data, personnel, devices, systems, and facilities that enable the organization to achieve business purposes are identified and managed consistent with their relative importance to organizational objectives and the organization’s risk strategy.",
+   "controlsAsWritten": "CP-2, PS-7, PM-2, PM-29",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CP-2",
+    "PS-7",
+    "PM-2",
+    "PM-29"
+   ]
+  },
+  {
+   "id": "ID.BE-1",
+   "text": "The organization’s role in the supply chain is identified and communicated",
+   "function": "GV",
+   "csf11Function": "ID",
+   "category": "ID.BE",
+   "categoryName": "Business Environment",
+   "categoryText": "The organization’s mission, objectives, stakeholders, and activities are understood and prioritized; this information is used to inform cybersecurity roles, responsibilities, and risk management decisions.",
+   "controlsAsWritten": "SR-1, SR-3",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "SR-1",
+    "SR-3"
+   ]
+  },
+  {
+   "id": "ID.BE-2",
+   "text": "The organization’s place in critical infrastructure and its industry sector is identified and communicated",
+   "function": "GV",
+   "csf11Function": "ID",
+   "category": "ID.BE",
+   "categoryName": "Business Environment",
+   "categoryText": "The organization’s mission, objectives, stakeholders, and activities are understood and prioritized; this information is used to inform cybersecurity roles, responsibilities, and risk management decisions.",
+   "controlsAsWritten": "PM-8",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "PM-8"
+   ]
+  },
+  {
+   "id": "ID.BE-3",
+   "text": "Priorities for organizational mission, objectives, and activities are established and communicated",
+   "function": "GV",
+   "csf11Function": "ID",
+   "category": "ID.BE",
+   "categoryName": "Business Environment",
+   "categoryText": "The organization’s mission, objectives, stakeholders, and activities are understood and prioritized; this information is used to inform cybersecurity roles, responsibilities, and risk management decisions.",
+   "controlsAsWritten": "PM-11",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "PM-11"
+   ]
+  },
+  {
+   "id": "ID.BE-4",
+   "text": "Dependencies and critical functions for delivery of critical services are established",
+   "function": "GV",
+   "csf11Function": "ID",
+   "category": "ID.BE",
+   "categoryName": "Business Environment",
+   "categoryText": "The organization’s mission, objectives, stakeholders, and activities are understood and prioritized; this information is used to inform cybersecurity roles, responsibilities, and risk management decisions.",
+   "controlsAsWritten": "CP-2, CP-8, PE-9, PE-11, PM-8, RA-9, SA-20, SR-2",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CP-2",
+    "CP-8",
+    "PE-9",
+    "PE-11",
+    "PM-8",
+    "RA-9",
+    "SA-20",
+    "SR-2"
+   ]
+  },
+  {
+   "id": "ID.BE-5",
+   "text": "Resilience requirements to support delivery of critical services are established for all operating states (e.g. under duress/attack, during recovery, normal operations)",
+   "function": "GV",
+   "csf11Function": "ID",
+   "category": "ID.BE",
+   "categoryName": "Business Environment",
+   "categoryText": "The organization’s mission, objectives, stakeholders, and activities are understood and prioritized; this information is used to inform cybersecurity roles, responsibilities, and risk management decisions.",
+   "controlsAsWritten": "CP-2, CP-11, RA-9, SA-8, SA-20",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CP-2",
+    "CP-11",
+    "RA-9",
+    "SA-8",
+    "SA-20"
+   ]
+  },
+  {
+   "id": "ID.GV-1",
+   "text": "Organizational cybersecurity policy is established and communicated",
+   "function": "GV",
+   "csf11Function": "ID",
+   "category": "ID.GV",
+   "categoryName": "Governance",
+   "categoryText": "The policies, procedures, and processes to manage and monitor the organization’s regulatory, legal, risk, environmental, and operational requirements are understood and inform the management of cybersecurity risk.",
+   "controlsAsWritten": "-1 controls from all security control families",
+   "allFamiliesDashOne": true,
+   "controls": [
+    "AC-1",
+    "AT-1",
+    "AU-1",
+    "CA-1",
+    "CM-1",
+    "CP-1",
+    "IA-1",
+    "IR-1",
+    "MA-1",
+    "MP-1",
+    "PE-1",
+    "PL-1",
+    "PM-1",
+    "PS-1",
+    "PT-1",
+    "RA-1",
+    "SA-1",
+    "SC-1",
+    "SI-1",
+    "SR-1"
+   ]
+  },
+  {
+   "id": "ID.GV-2",
+   "text": "Cybersecurity roles and responsibilities are coordinated and aligned with internal roles and external partners",
+   "function": "GV",
+   "csf11Function": "ID",
+   "category": "ID.GV",
+   "categoryName": "Governance",
+   "categoryText": "The policies, procedures, and processes to manage and monitor the organization’s regulatory, legal, risk, environmental, and operational requirements are understood and inform the management of cybersecurity risk.",
+   "controlsAsWritten": "PS-7, PS-9, PM-1, PM-2, PM-29",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "PS-7",
+    "PS-9",
+    "PM-1",
+    "PM-2",
+    "PM-29"
+   ]
+  },
+  {
+   "id": "ID.GV-3",
+   "text": "Legal and regulatory requirements regarding cybersecurity, including privacy and civil liberties obligations, are understood and managed",
+   "function": "GV",
+   "csf11Function": "ID",
+   "category": "ID.GV",
+   "categoryName": "Governance",
+   "categoryText": "The policies, procedures, and processes to manage and monitor the organization’s regulatory, legal, risk, environmental, and operational requirements are understood and inform the management of cybersecurity risk.",
+   "controlsAsWritten": "-1 controls from all security control families",
+   "allFamiliesDashOne": true,
+   "controls": [
+    "AC-1",
+    "AT-1",
+    "AU-1",
+    "CA-1",
+    "CM-1",
+    "CP-1",
+    "IA-1",
+    "IR-1",
+    "MA-1",
+    "MP-1",
+    "PE-1",
+    "PL-1",
+    "PM-1",
+    "PS-1",
+    "PT-1",
+    "RA-1",
+    "SA-1",
+    "SC-1",
+    "SI-1",
+    "SR-1"
+   ]
+  },
+  {
+   "id": "ID.GV-4",
+   "text": "Governance and risk management processes address cybersecurity risks",
+   "function": "GV",
+   "csf11Function": "ID",
+   "category": "ID.GV",
+   "categoryName": "Governance",
+   "categoryText": "The policies, procedures, and processes to manage and monitor the organization’s regulatory, legal, risk, environmental, and operational requirements are understood and inform the management of cybersecurity risk.",
+   "controlsAsWritten": "PM-3, PM-7, PM-9, PM-10, PM-11, PM-28, RA-1, RA-2, RA-3, SA-2",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "PM-3",
+    "PM-7",
+    "PM-9",
+    "PM-10",
+    "PM-11",
+    "PM-28",
+    "RA-1",
+    "RA-2",
+    "RA-3",
+    "SA-2"
+   ]
+  },
+  {
+   "id": "ID.RA-1",
+   "text": "Asset vulnerabilities are identified and documented",
+   "function": "ID",
+   "csf11Function": "ID",
+   "category": "ID.RA",
+   "categoryName": "Risk Assessment",
+   "categoryText": "The organization understands the cybersecurity risk to organizational operations (including mission, functions, image, or reputation), organizational assets, and individuals.",
+   "controlsAsWritten": "CA-2, CA-5, CA-7, CA-8, PM-4, PM-15, RA-3, RA-5, SA-5, SA-11, SI-2, SI-4, SI-5",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CA-2",
+    "CA-5",
+    "CA-7",
+    "CA-8",
+    "PM-4",
+    "PM-15",
+    "RA-3",
+    "RA-5",
+    "SA-5",
+    "SA-11",
+    "SI-2",
+    "SI-4",
+    "SI-5"
+   ]
+  },
+  {
+   "id": "ID.RA-2",
+   "text": "Cyber threat intelligence is received from information sharing forums and sources",
+   "function": "ID",
+   "csf11Function": "ID",
+   "category": "ID.RA",
+   "categoryName": "Risk Assessment",
+   "categoryText": "The organization understands the cybersecurity risk to organizational operations (including mission, functions, image, or reputation), organizational assets, and individuals.",
+   "controlsAsWritten": "PM-15, PM-16, RA-10, SI-5",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "PM-15",
+    "PM-16",
+    "RA-10",
+    "SI-5"
+   ]
+  },
+  {
+   "id": "ID.RA-3",
+   "text": "Threats, both internal and external, are identified and documented",
+   "function": "ID",
+   "csf11Function": "ID",
+   "category": "ID.RA",
+   "categoryName": "Risk Assessment",
+   "categoryText": "The organization understands the cybersecurity risk to organizational operations (including mission, functions, image, or reputation), organizational assets, and individuals.",
+   "controlsAsWritten": "PM-12, PM-16, RA-3, RA-10, SI-5",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "PM-12",
+    "PM-16",
+    "RA-3",
+    "RA-10",
+    "SI-5"
+   ]
+  },
+  {
+   "id": "ID.RA-4",
+   "text": "Potential business impacts and likelihoods are identified",
+   "function": "ID",
+   "csf11Function": "ID",
+   "category": "ID.RA",
+   "categoryName": "Risk Assessment",
+   "categoryText": "The organization understands the cybersecurity risk to organizational operations (including mission, functions, image, or reputation), organizational assets, and individuals.",
+   "controlsAsWritten": "CP-2, PM-9, PM-11, RA-2, RA-3, RA-9",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CP-2",
+    "PM-9",
+    "PM-11",
+    "RA-2",
+    "RA-3",
+    "RA-9"
+   ]
+  },
+  {
+   "id": "ID.RA-5",
+   "text": "Threats, vulnerabilities, likelihoods, and impacts are used to determine risk",
+   "function": "ID",
+   "csf11Function": "ID",
+   "category": "ID.RA",
+   "categoryName": "Risk Assessment",
+   "categoryText": "The organization understands the cybersecurity risk to organizational operations (including mission, functions, image, or reputation), organizational assets, and individuals.",
+   "controlsAsWritten": "CA-2, CA-7, PM-16, PM-28, RA-2, RA-3",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CA-2",
+    "CA-7",
+    "PM-16",
+    "PM-28",
+    "RA-2",
+    "RA-3"
+   ]
+  },
+  {
+   "id": "ID.RA-6",
+   "text": "Risk responses are identified and prioritized",
+   "function": "ID",
+   "csf11Function": "ID",
+   "category": "ID.RA",
+   "categoryName": "Risk Assessment",
+   "categoryText": "The organization understands the cybersecurity risk to organizational operations (including mission, functions, image, or reputation), organizational assets, and individuals.",
+   "controlsAsWritten": "CA-5, PM-4, PM-9, PM-28, RA-7",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CA-5",
+    "PM-4",
+    "PM-9",
+    "PM-28",
+    "RA-7"
+   ]
+  },
+  {
+   "id": "ID.RM-1",
+   "text": "Risk management processes are established, managed, and agreed to by organizational stakeholders",
+   "function": "GV",
+   "csf11Function": "ID",
+   "category": "ID.RM",
+   "categoryName": "Risk Management Strategy",
+   "categoryText": "The organization’s priorities, constraints, risk tolerances, and assumptions are established and used to support operational risk decisions.",
+   "controlsAsWritten": "PM-9, PM-28",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "PM-9",
+    "PM-28"
+   ]
+  },
+  {
+   "id": "ID.RM-2",
+   "text": "Organizational risk tolerance is determined and clearly expressed",
+   "function": "GV",
+   "csf11Function": "ID",
+   "category": "ID.RM",
+   "categoryName": "Risk Management Strategy",
+   "categoryText": "The organization’s priorities, constraints, risk tolerances, and assumptions are established and used to support operational risk decisions.",
+   "controlsAsWritten": "PM-9",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "PM-9"
+   ]
+  },
+  {
+   "id": "ID.RM-3",
+   "text": "The organization’s determination of risk tolerance is informed by its role in critical infrastructure and sector specific risk analysis",
+   "function": "GV",
+   "csf11Function": "ID",
+   "category": "ID.RM",
+   "categoryName": "Risk Management Strategy",
+   "categoryText": "The organization’s priorities, constraints, risk tolerances, and assumptions are established and used to support operational risk decisions.",
+   "controlsAsWritten": "PM-8, PM-9, PM-11, RA-9",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "PM-8",
+    "PM-9",
+    "PM-11",
+    "RA-9"
+   ]
+  },
+  {
+   "id": "ID.SC-1",
+   "text": "Cyber supply chain risk management processes are identified, established, assessed, managed, and agreed to by organizational stakeholders",
+   "function": "GV",
+   "csf11Function": "ID",
+   "category": "ID.SC",
+   "categoryName": "Supply Chain Risk Management",
+   "categoryText": "The organization’s priorities, constraints, risk tolerances, and assumptions are established and used to support risk decisions associated with managing supply chain risk. The organization has established and implemented the processes to identify, assess and manage supply chain risks.",
+   "controlsAsWritten": "PM-30, SA-9, SR-1, SR-2, SR-3, SR-5",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "PM-30",
+    "SA-9",
+    "SR-1",
+    "SR-2",
+    "SR-3",
+    "SR-5"
+   ]
+  },
+  {
+   "id": "ID.SC-2",
+   "text": "Suppliers and third party partners of information systems, components, and services are identified, prioritized, and assessed using a cyber supply chain risk assessment process",
+   "function": "GV",
+   "csf11Function": "ID",
+   "category": "ID.SC",
+   "categoryName": "Supply Chain Risk Management",
+   "categoryText": "The organization’s priorities, constraints, risk tolerances, and assumptions are established and used to support risk decisions associated with managing supply chain risk. The organization has established and implemented the processes to identify, assess and manage supply chain risks.",
+   "controlsAsWritten": "PM-9, RA-3, SA-15, SR-2, SR-3, SR-5, SR-6",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "PM-9",
+    "RA-3",
+    "SA-15",
+    "SR-2",
+    "SR-3",
+    "SR-5",
+    "SR-6"
+   ]
+  },
+  {
+   "id": "ID.SC-3",
+   "text": "Contracts with suppliers and third-party partners are used to implement appropriate measures designed to meet the objectives of an organization’s cybersecurity program and Cyber Supply Chain Risk Management Plan.",
+   "function": "GV",
+   "csf11Function": "ID",
+   "category": "ID.SC",
+   "categoryName": "Supply Chain Risk Management",
+   "categoryText": "The organization’s priorities, constraints, risk tolerances, and assumptions are established and used to support risk decisions associated with managing supply chain risk. The organization has established and implemented the processes to identify, assess and manage supply chain risks.",
+   "controlsAsWritten": "SA-4, SA-9, SR-2, SR-3, SR-5",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "SA-4",
+    "SA-9",
+    "SR-2",
+    "SR-3",
+    "SR-5"
+   ]
+  },
+  {
+   "id": "ID.SC-4",
+   "text": "Suppliers and third-party partners are routinely assessed using audits, test results, or other forms of evaluations to confirm they are meeting their contractual obligations.",
+   "function": "GV",
+   "csf11Function": "ID",
+   "category": "ID.SC",
+   "categoryName": "Supply Chain Risk Management",
+   "categoryText": "The organization’s priorities, constraints, risk tolerances, and assumptions are established and used to support risk decisions associated with managing supply chain risk. The organization has established and implemented the processes to identify, assess and manage supply chain risks.",
+   "controlsAsWritten": "AU-6, CA-2, CA-7, PS-7, SA-9, SA-11",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "AU-6",
+    "CA-2",
+    "CA-7",
+    "PS-7",
+    "SA-9",
+    "SA-11"
+   ]
+  },
+  {
+   "id": "ID.SC-5",
+   "text": "Response and recovery planning and testing are conducted with suppliers and third-party providers",
+   "function": "GV",
+   "csf11Function": "ID",
+   "category": "ID.SC",
+   "categoryName": "Supply Chain Risk Management",
+   "categoryText": "The organization’s priorities, constraints, risk tolerances, and assumptions are established and used to support risk decisions associated with managing supply chain risk. The organization has established and implemented the processes to identify, assess and manage supply chain risks.",
+   "controlsAsWritten": "CP-2, CP-4, IR-3, IR-4, IR-8, IR-9",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CP-2",
+    "CP-4",
+    "IR-3",
+    "IR-4",
+    "IR-8",
+    "IR-9"
+   ]
+  },
+  {
+   "id": "PR.AC-1",
+   "text": "Identities and credentials are issued, managed, verified, revoked, and audited for authorized devices, users and processes",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.AC",
+   "categoryName": "Identity Management, Authentication and Access Control",
+   "categoryText": "Access to physical and logical assets and associated facilities is limited to authorized users, processes, and devices, and is managed consistent with the assessed risk of unauthorized access to authorized activities and transactions.",
+   "controlsAsWritten": "IA-1, IA-2, IA-3, IA-4, IA-5, IA-7, IA-8, IA-9, IA-10, IA-11, IA-12",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "IA-1",
+    "IA-2",
+    "IA-3",
+    "IA-4",
+    "IA-5",
+    "IA-7",
+    "IA-8",
+    "IA-9",
+    "IA-10",
+    "IA-11",
+    "IA-12"
+   ]
+  },
+  {
+   "id": "PR.AC-2",
+   "text": "Physical access to assets is managed and protected",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.AC",
+   "categoryName": "Identity Management, Authentication and Access Control",
+   "categoryText": "Access to physical and logical assets and associated facilities is limited to authorized users, processes, and devices, and is managed consistent with the assessed risk of unauthorized access to authorized activities and transactions.",
+   "controlsAsWritten": "PE-1, PE-2, PE-3, PE-4, PE-5, PE-6, PE-8, PE-9",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "PE-1",
+    "PE-2",
+    "PE-3",
+    "PE-4",
+    "PE-5",
+    "PE-6",
+    "PE-8",
+    "PE-9"
+   ]
+  },
+  {
+   "id": "PR.AC-3",
+   "text": "Remote access is managed",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.AC",
+   "categoryName": "Identity Management, Authentication and Access Control",
+   "categoryText": "Access to physical and logical assets and associated facilities is limited to authorized users, processes, and devices, and is managed consistent with the assessed risk of unauthorized access to authorized activities and transactions.",
+   "controlsAsWritten": "AC-1, AC-17, AC-19, AC-20, SC-15",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "AC-1",
+    "AC-17",
+    "AC-19",
+    "AC-20",
+    "SC-15"
+   ]
+  },
+  {
+   "id": "PR.AC-4",
+   "text": "Access permissions and authorizations are managed, incorporating the principles of least privilege and separation of duties",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.AC",
+   "categoryName": "Identity Management, Authentication and Access Control",
+   "categoryText": "Access to physical and logical assets and associated facilities is limited to authorized users, processes, and devices, and is managed consistent with the assessed risk of unauthorized access to authorized activities and transactions.",
+   "controlsAsWritten": "AC-1, AC-2, AC-3, AC-5, AC-6, AC-14, AC-16, AC-24",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "AC-1",
+    "AC-2",
+    "AC-3",
+    "AC-5",
+    "AC-6",
+    "AC-14",
+    "AC-16",
+    "AC-24"
+   ]
+  },
+  {
+   "id": "PR.AC-5",
+   "text": "Network integrity is protected (e.g., network segregation, network segmentation)",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.AC",
+   "categoryName": "Identity Management, Authentication and Access Control",
+   "categoryText": "Access to physical and logical assets and associated facilities is limited to authorized users, processes, and devices, and is managed consistent with the assessed risk of unauthorized access to authorized activities and transactions.",
+   "controlsAsWritten": "AC-4, AC-10, SC-7, SC-10, SC-20",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "AC-4",
+    "AC-10",
+    "SC-7",
+    "SC-10",
+    "SC-20"
+   ]
+  },
+  {
+   "id": "PR.AC-6",
+   "text": "Identities are proofed and bound to credentials and asserted in interactions",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.AC",
+   "categoryName": "Identity Management, Authentication and Access Control",
+   "categoryText": "Access to physical and logical assets and associated facilities is limited to authorized users, processes, and devices, and is managed consistent with the assessed risk of unauthorized access to authorized activities and transactions.",
+   "controlsAsWritten": "AC-16, IA-1, IA-2, IA-4, IA-5, IA-8, IA-12, PE-2, PS-3",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "AC-16",
+    "IA-1",
+    "IA-2",
+    "IA-4",
+    "IA-5",
+    "IA-8",
+    "IA-12",
+    "PE-2",
+    "PS-3"
+   ]
+  },
+  {
+   "id": "PR.AC-7",
+   "text": "Users, devices, and other assets are authenticated (e.g., single-factor, multi-factor) commensurate with the risk of the transaction (e.g., individuals’ security and privacy risks and other organizational risks)",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.AC",
+   "categoryName": "Identity Management, Authentication and Access Control",
+   "categoryText": "Access to physical and logical assets and associated facilities is limited to authorized users, processes, and devices, and is managed consistent with the assessed risk of unauthorized access to authorized activities and transactions.",
+   "controlsAsWritten": "AC-14, IA-1, IA-2, IA-3, IA-5, IA-8, IA-9, IA-10, IA-11",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "AC-14",
+    "IA-1",
+    "IA-2",
+    "IA-3",
+    "IA-5",
+    "IA-8",
+    "IA-9",
+    "IA-10",
+    "IA-11"
+   ]
+  },
+  {
+   "id": "PR.AT-1",
+   "text": "All users are informed and trained",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.AT",
+   "categoryName": "Awareness and Training",
+   "categoryText": "The organization’s personnel and partners are provided cybersecurity awareness education and are trained to perform their cybersecurity-related duties and responsibilities consistent with related policies, procedures, and agreements.",
+   "controlsAsWritten": "AT-2, PM-13, PM-14",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "AT-2",
+    "PM-13",
+    "PM-14"
+   ]
+  },
+  {
+   "id": "PR.AT-2",
+   "text": "Privileged users understand their roles and responsibilities",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.AT",
+   "categoryName": "Awareness and Training",
+   "categoryText": "The organization’s personnel and partners are provided cybersecurity awareness education and are trained to perform their cybersecurity-related duties and responsibilities consistent with related policies, procedures, and agreements.",
+   "controlsAsWritten": "AT-3, PM-13",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "AT-3",
+    "PM-13"
+   ]
+  },
+  {
+   "id": "PR.AT-3",
+   "text": "Third-party stakeholders (e.g., suppliers, customers, partners) understand their roles and responsibilities",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.AT",
+   "categoryName": "Awareness and Training",
+   "categoryText": "The organization’s personnel and partners are provided cybersecurity awareness education and are trained to perform their cybersecurity-related duties and responsibilities consistent with related policies, procedures, and agreements.",
+   "controlsAsWritten": "AT-3, PS-7, SA-9",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "AT-3",
+    "PS-7",
+    "SA-9"
+   ]
+  },
+  {
+   "id": "PR.AT-4",
+   "text": "Senior executives understand their roles and responsibilities",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.AT",
+   "categoryName": "Awareness and Training",
+   "categoryText": "The organization’s personnel and partners are provided cybersecurity awareness education and are trained to perform their cybersecurity-related duties and responsibilities consistent with related policies, procedures, and agreements.",
+   "controlsAsWritten": "AT-3, PM-13",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "AT-3",
+    "PM-13"
+   ]
+  },
+  {
+   "id": "PR.AT-5",
+   "text": "Physical and cybersecurity personnel understand their roles and responsibilities",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.AT",
+   "categoryName": "Awareness and Training",
+   "categoryText": "The organization’s personnel and partners are provided cybersecurity awareness education and are trained to perform their cybersecurity-related duties and responsibilities consistent with related policies, procedures, and agreements.",
+   "controlsAsWritten": "AT-3, CP-3, IR-2, PM-13",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "AT-3",
+    "CP-3",
+    "IR-2",
+    "PM-13"
+   ]
+  },
+  {
+   "id": "PR.DS-1",
+   "text": "Data-at-rest is protected",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.DS",
+   "categoryName": "Data Security",
+   "categoryText": "Information and records (data) are managed consistent with the organization’s risk strategy to protect the confidentiality, integrity, and availability of information.",
+   "controlsAsWritten": "MP-2, MP-3, MP-4, MP-5, MP-6, MP-7, MP-8, SC-28",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "MP-2",
+    "MP-3",
+    "MP-4",
+    "MP-5",
+    "MP-6",
+    "MP-7",
+    "MP-8",
+    "SC-28"
+   ]
+  },
+  {
+   "id": "PR.DS-2",
+   "text": "Data-in-transit is protected",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.DS",
+   "categoryName": "Data Security",
+   "categoryText": "Information and records (data) are managed consistent with the organization’s risk strategy to protect the confidentiality, integrity, and availability of information.",
+   "controlsAsWritten": "SC-8, SC-11",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "SC-8",
+    "SC-11"
+   ]
+  },
+  {
+   "id": "PR.DS-3",
+   "text": "Assets are formally managed throughout removal, transfers, and disposition",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.DS",
+   "categoryName": "Data Security",
+   "categoryText": "Information and records (data) are managed consistent with the organization’s risk strategy to protect the confidentiality, integrity, and availability of information.",
+   "controlsAsWritten": "CM-8, MP-6, PE-16, PE-20",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CM-8",
+    "MP-6",
+    "PE-16",
+    "PE-20"
+   ]
+  },
+  {
+   "id": "PR.DS-4",
+   "text": "Adequate capacity to ensure availability is maintained",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.DS",
+   "categoryName": "Data Security",
+   "categoryText": "Information and records (data) are managed consistent with the organization’s risk strategy to protect the confidentiality, integrity, and availability of information.",
+   "controlsAsWritten": "AU-4, CP-2, PE-11, SC-5",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "AU-4",
+    "CP-2",
+    "PE-11",
+    "SC-5"
+   ]
+  },
+  {
+   "id": "PR.DS-5",
+   "text": "Protections against data leaks are implemented",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.DS",
+   "categoryName": "Data Security",
+   "categoryText": "Information and records (data) are managed consistent with the organization’s risk strategy to protect the confidentiality, integrity, and availability of information.",
+   "controlsAsWritten": "AC-4, AC-5, AC-6, AU-13, PE-19, PS-6, SC-7, SI-4",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "AC-4",
+    "AC-5",
+    "AC-6",
+    "AU-13",
+    "PE-19",
+    "PS-6",
+    "SC-7",
+    "SI-4"
+   ]
+  },
+  {
+   "id": "PR.DS-6",
+   "text": "Integrity checking mechanisms are used to verify software, firmware, and information integrity",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.DS",
+   "categoryName": "Data Security",
+   "categoryText": "Information and records (data) are managed consistent with the organization’s risk strategy to protect the confidentiality, integrity, and availability of information.",
+   "controlsAsWritten": "SI-7, SI-10",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "SI-7",
+    "SI-10"
+   ]
+  },
+  {
+   "id": "PR.DS-7",
+   "text": "The development and testing environment(s) are separate from the production environment",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.DS",
+   "categoryName": "Data Security",
+   "categoryText": "Information and records (data) are managed consistent with the organization’s risk strategy to protect the confidentiality, integrity, and availability of information.",
+   "controlsAsWritten": "CM-2",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CM-2"
+   ]
+  },
+  {
+   "id": "PR.DS-8",
+   "text": "Integrity checking mechanisms are used to verify hardware integrity",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.DS",
+   "categoryName": "Data Security",
+   "categoryText": "Information and records (data) are managed consistent with the organization’s risk strategy to protect the confidentiality, integrity, and availability of information.",
+   "controlsAsWritten": "SA-10",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "SA-10"
+   ]
+  },
+  {
+   "id": "PR.IP-1",
+   "text": "A baseline configuration of information technology/industrial control systems is created and maintained incorporating security principles (e.g. concept of least functionality)",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.IP",
+   "categoryName": "Information Protection Processes and Procedures",
+   "categoryText": "Security policies (that address purpose, scope, roles, responsibilities, management commitment, and coordination among organizational entities), processes, and procedures are maintained and used to manage protection of information systems and assets.",
+   "controlsAsWritten": "CM-1, CM-2, CM-3, CM-4, CM-5, CM-6, CM-7, CM-9, SA-10",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CM-1",
+    "CM-2",
+    "CM-3",
+    "CM-4",
+    "CM-5",
+    "CM-6",
+    "CM-7",
+    "CM-9",
+    "SA-10"
+   ]
+  },
+  {
+   "id": "PR.IP-2",
+   "text": "A System Development Life Cycle to manage systems is implemented",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.IP",
+   "categoryName": "Information Protection Processes and Procedures",
+   "categoryText": "Security policies (that address purpose, scope, roles, responsibilities, management commitment, and coordination among organizational entities), processes, and procedures are maintained and used to manage protection of information systems and assets.",
+   "controlsAsWritten": "SA-3, SA-4, SA-8, SA-10, SA-11",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "SA-3",
+    "SA-4",
+    "SA-8",
+    "SA-10",
+    "SA-11"
+   ]
+  },
+  {
+   "id": "PR.IP-3",
+   "text": "Configuration change control processes are in place",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.IP",
+   "categoryName": "Information Protection Processes and Procedures",
+   "categoryText": "Security policies (that address purpose, scope, roles, responsibilities, management commitment, and coordination among organizational entities), processes, and procedures are maintained and used to manage protection of information systems and assets.",
+   "controlsAsWritten": "CM-3, CM-4, SA-10",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CM-3",
+    "CM-4",
+    "SA-10"
+   ]
+  },
+  {
+   "id": "PR.IP-4",
+   "text": "Backups of information are conducted, maintained, and tested",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.IP",
+   "categoryName": "Information Protection Processes and Procedures",
+   "categoryText": "Security policies (that address purpose, scope, roles, responsibilities, management commitment, and coordination among organizational entities), processes, and procedures are maintained and used to manage protection of information systems and assets.",
+   "controlsAsWritten": "CP-4, CP-6, CP-9",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CP-4",
+    "CP-6",
+    "CP-9"
+   ]
+  },
+  {
+   "id": "PR.IP-5",
+   "text": "Policy and regulations regarding the physical operating environment for organizational assets are met",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.IP",
+   "categoryName": "Information Protection Processes and Procedures",
+   "categoryText": "Security policies (that address purpose, scope, roles, responsibilities, management commitment, and coordination among organizational entities), processes, and procedures are maintained and used to manage protection of information systems and assets.",
+   "controlsAsWritten": "PE-1",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "PE-1"
+   ]
+  },
+  {
+   "id": "PR.IP-6",
+   "text": "Data is destroyed according to policy",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.IP",
+   "categoryName": "Information Protection Processes and Procedures",
+   "categoryText": "Security policies (that address purpose, scope, roles, responsibilities, management commitment, and coordination among organizational entities), processes, and procedures are maintained and used to manage protection of information systems and assets.",
+   "controlsAsWritten": "MP-6, SR-12",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "MP-6",
+    "SR-12"
+   ]
+  },
+  {
+   "id": "PR.IP-7",
+   "text": "Protection processes are improved",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.IP",
+   "categoryName": "Information Protection Processes and Procedures",
+   "categoryText": "Security policies (that address purpose, scope, roles, responsibilities, management commitment, and coordination among organizational entities), processes, and procedures are maintained and used to manage protection of information systems and assets.",
+   "controlsAsWritten": "CA-2, CA-7, CA-8, CP-2, CP-4, IR-3, IR-8, PL-2, PM-6",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CA-2",
+    "CA-7",
+    "CA-8",
+    "CP-2",
+    "CP-4",
+    "IR-3",
+    "IR-8",
+    "PL-2",
+    "PM-6"
+   ]
+  },
+  {
+   "id": "PR.IP-8",
+   "text": "Effectiveness of protection technologies is shared",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.IP",
+   "categoryName": "Information Protection Processes and Procedures",
+   "categoryText": "Security policies (that address purpose, scope, roles, responsibilities, management commitment, and coordination among organizational entities), processes, and procedures are maintained and used to manage protection of information systems and assets.",
+   "controlsAsWritten": "AC-21, CA-7, CP-2, IR-8, SI-4",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "AC-21",
+    "CA-7",
+    "CP-2",
+    "IR-8",
+    "SI-4"
+   ]
+  },
+  {
+   "id": "PR.IP-9",
+   "text": "Response plans (Incident Response and Business Continuity) and recovery plans (Incident Recovery and Disaster Recovery) are in place and managed",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.IP",
+   "categoryName": "Information Protection Processes and Procedures",
+   "categoryText": "Security policies (that address purpose, scope, roles, responsibilities, management commitment, and coordination among organizational entities), processes, and procedures are maintained and used to manage protection of information systems and assets.",
+   "controlsAsWritten": "CP-1, CP-2, CP-7, CP-10, IR-1, IR-7, IR-8, IR-9",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CP-1",
+    "CP-2",
+    "CP-7",
+    "CP-10",
+    "IR-1",
+    "IR-7",
+    "IR-8",
+    "IR-9"
+   ]
+  },
+  {
+   "id": "PR.IP-10",
+   "text": "Response and recovery plans are tested",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.IP",
+   "categoryName": "Information Protection Processes and Procedures",
+   "categoryText": "Security policies (that address purpose, scope, roles, responsibilities, management commitment, and coordination among organizational entities), processes, and procedures are maintained and used to manage protection of information systems and assets.",
+   "controlsAsWritten": "CP-4, IR-3, PM-14",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CP-4",
+    "IR-3",
+    "PM-14"
+   ]
+  },
+  {
+   "id": "PR.IP-11",
+   "text": "Cybersecurity is included in human resources practices (e.g., deprovisioning, personnel screening)",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.IP",
+   "categoryName": "Information Protection Processes and Procedures",
+   "categoryText": "Security policies (that address purpose, scope, roles, responsibilities, management commitment, and coordination among organizational entities), processes, and procedures are maintained and used to manage protection of information systems and assets.",
+   "controlsAsWritten": "PS-1, PS-2, PS-3, PS-4, PS-5, PS-6, PS-7, PS-8, PS-9, SA-21",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "PS-1",
+    "PS-2",
+    "PS-3",
+    "PS-4",
+    "PS-5",
+    "PS-6",
+    "PS-7",
+    "PS-8",
+    "PS-9",
+    "SA-21"
+   ]
+  },
+  {
+   "id": "PR.IP-12",
+   "text": "A vulnerability management plan is developed and implemented",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.IP",
+   "categoryName": "Information Protection Processes and Procedures",
+   "categoryText": "Security policies (that address purpose, scope, roles, responsibilities, management commitment, and coordination among organizational entities), processes, and procedures are maintained and used to manage protection of information systems and assets.",
+   "controlsAsWritten": "RA-1, RA-3, RA-5, SI-2",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "RA-1",
+    "RA-3",
+    "RA-5",
+    "SI-2"
+   ]
+  },
+  {
+   "id": "PR.MA-1",
+   "text": "Maintenance and repair of organizational assets are performed and logged, with approved and controlled tools",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.MA",
+   "categoryName": "Maintenance",
+   "categoryText": "Maintenance and repairs of industrial control and information system components are performed consistent with policies and procedures.",
+   "controlsAsWritten": "MA-1, MA-2, MA-3, MA-5, MA-6",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "MA-1",
+    "MA-2",
+    "MA-3",
+    "MA-5",
+    "MA-6"
+   ]
+  },
+  {
+   "id": "PR.MA-2",
+   "text": "Remote maintenance of organizational assets is approved, logged, and performed in a manner that prevents unauthorized access",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.MA",
+   "categoryName": "Maintenance",
+   "categoryText": "Maintenance and repairs of industrial control and information system components are performed consistent with policies and procedures.",
+   "controlsAsWritten": "MA-4",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "MA-4"
+   ]
+  },
+  {
+   "id": "PR.PT-1",
+   "text": "Audit/log records are determined, documented, implemented, and reviewed in accordance with policy",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.PT",
+   "categoryName": "Protective Technology",
+   "categoryText": "Technical security solutions are managed to ensure the security and resilience of systems and assets, consistent with related policies, procedures, and agreements.",
+   "controlsAsWritten": "AU-1, AU-2, AU-3, AU-6, AU-7, AU-12, AU-13, AU-14, AU-16",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "AU-1",
+    "AU-2",
+    "AU-3",
+    "AU-6",
+    "AU-7",
+    "AU-12",
+    "AU-13",
+    "AU-14",
+    "AU-16"
+   ]
+  },
+  {
+   "id": "PR.PT-2",
+   "text": "Removable media is protected and its use restricted according to policy",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.PT",
+   "categoryName": "Protective Technology",
+   "categoryText": "Technical security solutions are managed to ensure the security and resilience of systems and assets, consistent with related policies, procedures, and agreements.",
+   "controlsAsWritten": "MP-1, MP-2, MP-3, MP-4, MP-5, MP-7, MP-8",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "MP-1",
+    "MP-2",
+    "MP-3",
+    "MP-4",
+    "MP-5",
+    "MP-7",
+    "MP-8"
+   ]
+  },
+  {
+   "id": "PR.PT-3",
+   "text": "The principle of least functionality is incorporated by configuring systems to provide only essential capabilities",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.PT",
+   "categoryName": "Protective Technology",
+   "categoryText": "Technical security solutions are managed to ensure the security and resilience of systems and assets, consistent with related policies, procedures, and agreements.",
+   "controlsAsWritten": "AC-3, CM-7",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "AC-3",
+    "CM-7"
+   ]
+  },
+  {
+   "id": "PR.PT-4",
+   "text": "Communications and control networks are protected",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.PT",
+   "categoryName": "Protective Technology",
+   "categoryText": "Technical security solutions are managed to ensure the security and resilience of systems and assets, consistent with related policies, procedures, and agreements.",
+   "controlsAsWritten": "AC-12, AC-17, AC-18, CP-8, SC-5, SC-7, SC-10, SC-11, SC-20, SC-21, SC-22, SC-23, SC-31, SC-37, SC-38, SC-47",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "AC-12",
+    "AC-17",
+    "AC-18",
+    "CP-8",
+    "SC-5",
+    "SC-7",
+    "SC-10",
+    "SC-11",
+    "SC-20",
+    "SC-21",
+    "SC-22",
+    "SC-23",
+    "SC-31",
+    "SC-37",
+    "SC-38",
+    "SC-47"
+   ]
+  },
+  {
+   "id": "PR.PT-5",
+   "text": "Mechanisms (e.g., failsafe, load balancing, hot swap) are implemented to achieve resilience requirements in normal and adverse situations",
+   "function": "PR",
+   "csf11Function": "PR",
+   "category": "PR.PT",
+   "categoryName": "Protective Technology",
+   "categoryText": "Technical security solutions are managed to ensure the security and resilience of systems and assets, consistent with related policies, procedures, and agreements.",
+   "controlsAsWritten": "CP-7, CP-8, CP-11, CP-12, CP-13, PE-11, PL-8, SC-6",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CP-7",
+    "CP-8",
+    "CP-11",
+    "CP-12",
+    "CP-13",
+    "PE-11",
+    "PL-8",
+    "SC-6"
+   ]
+  },
+  {
+   "id": "DE.AE-1",
+   "text": "A baseline of network operations and expected data flows for users and systems is established and managed",
+   "function": "DE",
+   "csf11Function": "DE",
+   "category": "DE.AE",
+   "categoryName": "Anomalies and Events",
+   "categoryText": "Anomalous activity is detected and the potential impact of events is understood.",
+   "controlsAsWritten": "AC-4, CA-3, CM-2, SC-16, SI-4",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "AC-4",
+    "CA-3",
+    "CM-2",
+    "SC-16",
+    "SI-4"
+   ]
+  },
+  {
+   "id": "DE.AE-2",
+   "text": "Detected events are analyzed to understand attack targets and methods",
+   "function": "DE",
+   "csf11Function": "DE",
+   "category": "DE.AE",
+   "categoryName": "Anomalies and Events",
+   "categoryText": "Anomalous activity is detected and the potential impact of events is understood.",
+   "controlsAsWritten": "AU-6, CA-7, RA-5, IR-4, SI-4",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "AU-6",
+    "CA-7",
+    "RA-5",
+    "IR-4",
+    "SI-4"
+   ]
+  },
+  {
+   "id": "DE.AE-3",
+   "text": "Event data are collected and correlated from multiple sources and sensors",
+   "function": "DE",
+   "csf11Function": "DE",
+   "category": "DE.AE",
+   "categoryName": "Anomalies and Events",
+   "categoryText": "Anomalous activity is detected and the potential impact of events is understood.",
+   "controlsAsWritten": "AU-6, CA-7, CP-2, IR-4, IR-5, IR-8, SI-4",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "AU-6",
+    "CA-7",
+    "CP-2",
+    "IR-4",
+    "IR-5",
+    "IR-8",
+    "SI-4"
+   ]
+  },
+  {
+   "id": "DE.AE-4",
+   "text": "Impact of events is determined",
+   "function": "DE",
+   "csf11Function": "DE",
+   "category": "DE.AE",
+   "categoryName": "Anomalies and Events",
+   "categoryText": "Anomalous activity is detected and the potential impact of events is understood.",
+   "controlsAsWritten": "CP-2, IR-4, RA-3, SI-4",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CP-2",
+    "IR-4",
+    "RA-3",
+    "SI-4"
+   ]
+  },
+  {
+   "id": "DE.AE-5",
+   "text": "Incident alert thresholds are established",
+   "function": "DE",
+   "csf11Function": "DE",
+   "category": "DE.AE",
+   "categoryName": "Anomalies and Events",
+   "categoryText": "Anomalous activity is detected and the potential impact of events is understood.",
+   "controlsAsWritten": "IR-4, IR-5, IR-8",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "IR-4",
+    "IR-5",
+    "IR-8"
+   ]
+  },
+  {
+   "id": "DE.CM-1",
+   "text": "The network is monitored to detect potential cybersecurity events",
+   "function": "DE",
+   "csf11Function": "DE",
+   "category": "DE.CM",
+   "categoryName": "Security Continuous Monitoring",
+   "categoryText": "The information system and assets are monitored to identify cybersecurity events and verify the effectiveness of protective measures.",
+   "controlsAsWritten": "AU-12, CA-7, CM-3, SC-5, SC-7, SI-4",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "AU-12",
+    "CA-7",
+    "CM-3",
+    "SC-5",
+    "SC-7",
+    "SI-4"
+   ]
+  },
+  {
+   "id": "DE.CM-2",
+   "text": "The physical environment is monitored to detect potential cybersecurity events",
+   "function": "DE",
+   "csf11Function": "DE",
+   "category": "DE.CM",
+   "categoryName": "Security Continuous Monitoring",
+   "categoryText": "The information system and assets are monitored to identify cybersecurity events and verify the effectiveness of protective measures.",
+   "controlsAsWritten": "CA-7, PE-6, PE-20",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CA-7",
+    "PE-6",
+    "PE-20"
+   ]
+  },
+  {
+   "id": "DE.CM-3",
+   "text": "Personnel activity is monitored to detect potential cybersecurity events",
+   "function": "DE",
+   "csf11Function": "DE",
+   "category": "DE.CM",
+   "categoryName": "Security Continuous Monitoring",
+   "categoryText": "The information system and assets are monitored to identify cybersecurity events and verify the effectiveness of protective measures.",
+   "controlsAsWritten": "AC-2, AU-12, AU-13, CA-7, CM-10, CM-11",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "AC-2",
+    "AU-12",
+    "AU-13",
+    "CA-7",
+    "CM-10",
+    "CM-11"
+   ]
+  },
+  {
+   "id": "DE.CM-4",
+   "text": "Malicious code is detected",
+   "function": "DE",
+   "csf11Function": "DE",
+   "category": "DE.CM",
+   "categoryName": "Security Continuous Monitoring",
+   "categoryText": "The information system and assets are monitored to identify cybersecurity events and verify the effectiveness of protective measures.",
+   "controlsAsWritten": "SC-44, SI-3, SI-4, SI-8",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "SC-44",
+    "SI-3",
+    "SI-4",
+    "SI-8"
+   ]
+  },
+  {
+   "id": "DE.CM-5",
+   "text": "Unauthorized mobile code is detected",
+   "function": "DE",
+   "csf11Function": "DE",
+   "category": "DE.CM",
+   "categoryName": "Security Continuous Monitoring",
+   "categoryText": "The information system and assets are monitored to identify cybersecurity events and verify the effectiveness of protective measures.",
+   "controlsAsWritten": "SC-18, SC-44, SI-4",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "SC-18",
+    "SC-44",
+    "SI-4"
+   ]
+  },
+  {
+   "id": "DE.CM-6",
+   "text": "External service provider activity is monitored to detect potential cybersecurity events",
+   "function": "DE",
+   "csf11Function": "DE",
+   "category": "DE.CM",
+   "categoryName": "Security Continuous Monitoring",
+   "categoryText": "The information system and assets are monitored to identify cybersecurity events and verify the effectiveness of protective measures.",
+   "controlsAsWritten": "CA-7, PS-7, SA-4, SA-9, SI-4",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CA-7",
+    "PS-7",
+    "SA-4",
+    "SA-9",
+    "SI-4"
+   ]
+  },
+  {
+   "id": "DE.CM-7",
+   "text": "Monitoring for unauthorized personnel, connections, devices, and software is performed",
+   "function": "DE",
+   "csf11Function": "DE",
+   "category": "DE.CM",
+   "categoryName": "Security Continuous Monitoring",
+   "categoryText": "The information system and assets are monitored to identify cybersecurity events and verify the effectiveness of protective measures.",
+   "controlsAsWritten": "AU-12, CA-7, CM-3, CM-8, PE-6, PE-20, SI-4",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "AU-12",
+    "CA-7",
+    "CM-3",
+    "CM-8",
+    "PE-6",
+    "PE-20",
+    "SI-4"
+   ]
+  },
+  {
+   "id": "DE.CM-8",
+   "text": "Vulnerability scans are performed",
+   "function": "DE",
+   "csf11Function": "DE",
+   "category": "DE.CM",
+   "categoryName": "Security Continuous Monitoring",
+   "categoryText": "The information system and assets are monitored to identify cybersecurity events and verify the effectiveness of protective measures.",
+   "controlsAsWritten": "RA-5",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "RA-5"
+   ]
+  },
+  {
+   "id": "DE.DP-1",
+   "text": "Roles and responsibilities for detection are well defined to ensure accountability",
+   "function": "DE",
+   "csf11Function": "DE",
+   "category": "DE.DP",
+   "categoryName": "Detection Processes",
+   "categoryText": "Detection processes and procedures are maintained and tested to ensure awareness of anomalous events.",
+   "controlsAsWritten": "CA-2, CA-7, PM-14",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CA-2",
+    "CA-7",
+    "PM-14"
+   ]
+  },
+  {
+   "id": "DE.DP-2",
+   "text": "Detection activities comply with all applicable requirements",
+   "function": "DE",
+   "csf11Function": "DE",
+   "category": "DE.DP",
+   "categoryName": "Detection Processes",
+   "categoryText": "Detection processes and procedures are maintained and tested to ensure awareness of anomalous events.",
+   "controlsAsWritten": "CA-1, CA-2, CA-7, PM-14, SI-1, SI-4, SR-1, SR-9, SR-10, all -1 controls",
+   "allFamiliesDashOne": true,
+   "controls": [
+    "CA-1",
+    "CA-2",
+    "CA-7",
+    "PM-14",
+    "SI-1",
+    "SI-4",
+    "SR-1",
+    "SR-9",
+    "SR-10",
+    "AC-1",
+    "AT-1",
+    "AU-1",
+    "CM-1",
+    "CP-1",
+    "IA-1",
+    "IR-1",
+    "MA-1",
+    "MP-1",
+    "PE-1",
+    "PL-1",
+    "PM-1",
+    "PS-1",
+    "PT-1",
+    "RA-1",
+    "SA-1",
+    "SC-1"
+   ]
+  },
+  {
+   "id": "DE.DP-3",
+   "text": "Detection processes are tested",
+   "function": "DE",
+   "csf11Function": "DE",
+   "category": "DE.DP",
+   "categoryName": "Detection Processes",
+   "categoryText": "Detection processes and procedures are maintained and tested to ensure awareness of anomalous events.",
+   "controlsAsWritten": "CA-2, CA-7, SI-3, SI-4, PM-14",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CA-2",
+    "CA-7",
+    "SI-3",
+    "SI-4",
+    "PM-14"
+   ]
+  },
+  {
+   "id": "DE.DP-4",
+   "text": "Event detection information is communicated",
+   "function": "DE",
+   "csf11Function": "DE",
+   "category": "DE.DP",
+   "categoryName": "Detection Processes",
+   "categoryText": "Detection processes and procedures are maintained and tested to ensure awareness of anomalous events.",
+   "controlsAsWritten": "AU-6, CA-2, CA-7, RA-5, SI-4",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "AU-6",
+    "CA-2",
+    "CA-7",
+    "RA-5",
+    "SI-4"
+   ]
+  },
+  {
+   "id": "DE.DP-5",
+   "text": "Detection processes are continuously improved",
+   "function": "DE",
+   "csf11Function": "DE",
+   "category": "DE.DP",
+   "categoryName": "Detection Processes",
+   "categoryText": "Detection processes and procedures are maintained and tested to ensure awareness of anomalous events.",
+   "controlsAsWritten": "CA-2, CA-7, PL-2, RA-5, SI-4, PM-14",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CA-2",
+    "CA-7",
+    "PL-2",
+    "RA-5",
+    "SI-4",
+    "PM-14"
+   ]
+  },
+  {
+   "id": "RS.RP-1",
+   "text": "Response plan is executed during or after an incident",
+   "function": "RS",
+   "csf11Function": "RS",
+   "category": "RS.RP",
+   "categoryName": "Response Planning",
+   "categoryText": "Response processes and procedures are executed and maintained, to ensure response to detected cybersecurity incidents.",
+   "controlsAsWritten": "CP-2, CP-10, IR-4, IR-8",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CP-2",
+    "CP-10",
+    "IR-4",
+    "IR-8"
+   ]
+  },
+  {
+   "id": "RS.CO-1",
+   "text": "Personnel know their roles and order of operations when a response is needed",
+   "function": "RS",
+   "csf11Function": "RS",
+   "category": "RS.CO",
+   "categoryName": "Communications",
+   "categoryText": "Response activities are coordinated with internal and external stakeholders (e.g. external support from law enforcement agencies).",
+   "controlsAsWritten": "CP-2, CP-3, IR-3, IR-8",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CP-2",
+    "CP-3",
+    "IR-3",
+    "IR-8"
+   ]
+  },
+  {
+   "id": "RS.CO-2",
+   "text": "Incidents are reported consistent with established criteria",
+   "function": "RS",
+   "csf11Function": "RS",
+   "category": "RS.CO",
+   "categoryName": "Communications",
+   "categoryText": "Response activities are coordinated with internal and external stakeholders (e.g. external support from law enforcement agencies).",
+   "controlsAsWritten": "AU-6, IR-6, IR-8",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "AU-6",
+    "IR-6",
+    "IR-8"
+   ]
+  },
+  {
+   "id": "RS.CO-3",
+   "text": "Information is shared consistent with response plans",
+   "function": "RS",
+   "csf11Function": "RS",
+   "category": "RS.CO",
+   "categoryName": "Communications",
+   "categoryText": "Response activities are coordinated with internal and external stakeholders (e.g. external support from law enforcement agencies).",
+   "controlsAsWritten": "CP-2, IR-4, IR-8",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CP-2",
+    "IR-4",
+    "IR-8"
+   ]
+  },
+  {
+   "id": "RS.CO-4",
+   "text": "Coordination with stakeholders occurs consistent with response plans",
+   "function": "RS",
+   "csf11Function": "RS",
+   "category": "RS.CO",
+   "categoryName": "Communications",
+   "categoryText": "Response activities are coordinated with internal and external stakeholders (e.g. external support from law enforcement agencies).",
+   "controlsAsWritten": "CP-2, PE-6, IR-4, IR-8",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CP-2",
+    "PE-6",
+    "IR-4",
+    "IR-8"
+   ]
+  },
+  {
+   "id": "RS.CO-5",
+   "text": "Voluntary information sharing occurs with external stakeholders to achieve broader cybersecurity situational awareness",
+   "function": "RS",
+   "csf11Function": "RS",
+   "category": "RS.CO",
+   "categoryName": "Communications",
+   "categoryText": "Response activities are coordinated with internal and external stakeholders (e.g. external support from law enforcement agencies).",
+   "controlsAsWritten": "SI-5, PM-15",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "SI-5",
+    "PM-15"
+   ]
+  },
+  {
+   "id": "RS.AN-1",
+   "text": "Notifications from detection systems are investigated",
+   "function": "RS",
+   "csf11Function": "RS",
+   "category": "RS.AN",
+   "categoryName": "Analysis",
+   "categoryText": "Analysis is conducted to ensure effective response and support recovery activities.",
+   "controlsAsWritten": "AU-6, CA-7, IR-4, IR-5, PE-6, RA-5, SI-4",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "AU-6",
+    "CA-7",
+    "IR-4",
+    "IR-5",
+    "PE-6",
+    "RA-5",
+    "SI-4"
+   ]
+  },
+  {
+   "id": "RS.AN-2",
+   "text": "The impact of the incident is understood",
+   "function": "RS",
+   "csf11Function": "RS",
+   "category": "RS.AN",
+   "categoryName": "Analysis",
+   "categoryText": "Analysis is conducted to ensure effective response and support recovery activities.",
+   "controlsAsWritten": "CP-2, IR-4, RA-3",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CP-2",
+    "IR-4",
+    "RA-3"
+   ]
+  },
+  {
+   "id": "RS.AN-3",
+   "text": "Forensics are performed",
+   "function": "RS",
+   "csf11Function": "RS",
+   "category": "RS.AN",
+   "categoryName": "Analysis",
+   "categoryText": "Analysis is conducted to ensure effective response and support recovery activities.",
+   "controlsAsWritten": "AU-7, IR-4",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "AU-7",
+    "IR-4"
+   ]
+  },
+  {
+   "id": "RS.AN-4",
+   "text": "Incidents are categorized consistent with response plans",
+   "function": "RS",
+   "csf11Function": "RS",
+   "category": "RS.AN",
+   "categoryName": "Analysis",
+   "categoryText": "Analysis is conducted to ensure effective response and support recovery activities.",
+   "controlsAsWritten": "CP-2, IR-4, IR-5, IR-8, RA-3",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CP-2",
+    "IR-4",
+    "IR-5",
+    "IR-8",
+    "RA-3"
+   ]
+  },
+  {
+   "id": "RS.AN-5",
+   "text": "Processes are established to receive, analyze and respond to vulnerabilities disclosed to the organization from internal and external sources (e.g. internal testing, security bulletins, or security researchers)",
+   "function": "RS",
+   "csf11Function": "RS",
+   "category": "RS.AN",
+   "categoryName": "Analysis",
+   "categoryText": "Analysis is conducted to ensure effective response and support recovery activities.",
+   "controlsAsWritten": "CA-1, CA-2, RA-1, PM-4, PM-15, RA-7, SI-5, SR-6",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CA-1",
+    "CA-2",
+    "RA-1",
+    "PM-4",
+    "PM-15",
+    "RA-7",
+    "SI-5",
+    "SR-6"
+   ]
+  },
+  {
+   "id": "RS.MI-1",
+   "text": "Incidents are contained",
+   "function": "RS",
+   "csf11Function": "RS",
+   "category": "RS.MI",
+   "categoryName": "Mitigation",
+   "categoryText": "Activities are performed to prevent expansion of an event, mitigate its effects, and resolve the incident.",
+   "controlsAsWritten": "IR-4",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "IR-4"
+   ]
+  },
+  {
+   "id": "RS.MI-2",
+   "text": "Incidents are mitigated",
+   "function": "RS",
+   "csf11Function": "RS",
+   "category": "RS.MI",
+   "categoryName": "Mitigation",
+   "categoryText": "Activities are performed to prevent expansion of an event, mitigate its effects, and resolve the incident.",
+   "controlsAsWritten": "IR-4",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "IR-4"
+   ]
+  },
+  {
+   "id": "RS.MI-3",
+   "text": "Newly identified vulnerabilities are mitigated or documented as accepted risks",
+   "function": "RS",
+   "csf11Function": "RS",
+   "category": "RS.MI",
+   "categoryName": "Mitigation",
+   "categoryText": "Activities are performed to prevent expansion of an event, mitigate its effects, and resolve the incident.",
+   "controlsAsWritten": "CA-2, CA-7, RA-3, RA-5, RA-7",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CA-2",
+    "CA-7",
+    "RA-3",
+    "RA-5",
+    "RA-7"
+   ]
+  },
+  {
+   "id": "RS.IM-1",
+   "text": "Response plans incorporate lessons learned",
+   "function": "RS",
+   "csf11Function": "RS",
+   "category": "RS.IM",
+   "categoryName": "Improvements",
+   "categoryText": "Organizational response activities are improved by incorporating lessons learned from current and previous detection/response activities.",
+   "controlsAsWritten": "CP-2, IR-4, IR-8",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CP-2",
+    "IR-4",
+    "IR-8"
+   ]
+  },
+  {
+   "id": "RS.IM-2",
+   "text": "Response strategies are updated",
+   "function": "RS",
+   "csf11Function": "RS",
+   "category": "RS.IM",
+   "categoryName": "Improvements",
+   "categoryText": "Organizational response activities are improved by incorporating lessons learned from current and previous detection/response activities.",
+   "controlsAsWritten": "CP-2, IR-4, IR-8",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CP-2",
+    "IR-4",
+    "IR-8"
+   ]
+  },
+  {
+   "id": "RC.RP-1",
+   "text": "Recovery plan is executed during or after a cybersecurity incident",
+   "function": "RC",
+   "csf11Function": "RC",
+   "category": "RC.RP",
+   "categoryName": "Recovery Planning",
+   "categoryText": "Recovery processes and procedures are executed and maintained to ensure restoration of systems or assets affected by cybersecurity incidents.",
+   "controlsAsWritten": "CP-10, IR-4, IR-8",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CP-10",
+    "IR-4",
+    "IR-8"
+   ]
+  },
+  {
+   "id": "RC.IM-1",
+   "text": "Recovery plans incorporate lessons learned",
+   "function": "RC",
+   "csf11Function": "RC",
+   "category": "RC.IM",
+   "categoryName": "Improvements",
+   "categoryText": "Recovery planning and processes are improved by incorporating lessons learned into future activities.",
+   "controlsAsWritten": "CP-2, IR-4, IR-8",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CP-2",
+    "IR-4",
+    "IR-8"
+   ]
+  },
+  {
+   "id": "RC.IM-2",
+   "text": "Recovery strategies are updated",
+   "function": "RC",
+   "csf11Function": "RC",
+   "category": "RC.IM",
+   "categoryName": "Improvements",
+   "categoryText": "Recovery planning and processes are improved by incorporating lessons learned into future activities.",
+   "controlsAsWritten": "CP-2, IR-4, IR-8",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CP-2",
+    "IR-4",
+    "IR-8"
+   ]
+  },
+  {
+   "id": "RC.CO-1",
+   "text": "Public relations are managed",
+   "function": "RC",
+   "csf11Function": "RC",
+   "category": "RC.CO",
+   "categoryName": "Communications",
+   "categoryText": "Restoration activities are coordinated with internal and external parties (e.g. coordinating centers, Internet Service Providers, owners of attacking systems, victims, other CSIRTs, and vendors).",
+   "controlsAsWritten": "IR-4",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "IR-4"
+   ]
+  },
+  {
+   "id": "RC.CO-2",
+   "text": "Reputation is repaired after an incident",
+   "function": "RC",
+   "csf11Function": "RC",
+   "category": "RC.CO",
+   "categoryName": "Communications",
+   "categoryText": "Restoration activities are coordinated with internal and external parties (e.g. coordinating centers, Internet Service Providers, owners of attacking systems, victims, other CSIRTs, and vendors).",
+   "controlsAsWritten": "IR-4",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "IR-4"
+   ]
+  },
+  {
+   "id": "RC.CO-3",
+   "text": "Recovery activities are communicated to internal and external stakeholders as well as executive and management teams",
+   "function": "RC",
+   "csf11Function": "RC",
+   "category": "RC.CO",
+   "categoryName": "Communications",
+   "categoryText": "Restoration activities are coordinated with internal and external parties (e.g. coordinating centers, Internet Service Providers, owners of attacking systems, victims, other CSIRTs, and vendors).",
+   "controlsAsWritten": "CP-2, IR-4",
+   "allFamiliesDashOne": false,
+   "controls": [
+    "CP-2",
+    "IR-4"
+   ]
+  }
+ ],
+ "controls": {
+  "AC-1": [
+   "GV",
+   "PR",
+   "DE"
+  ],
+  "AC-2": [
+   "PR",
+   "DE"
+  ],
+  "AC-3": [
+   "PR"
+  ],
+  "AC-4": [
+   "ID",
+   "PR",
+   "DE"
+  ],
+  "AC-5": [
+   "PR"
+  ],
+  "AC-6": [
+   "PR"
+  ],
+  "AC-10": [
+   "PR"
+  ],
+  "AC-12": [
+   "PR"
+  ],
+  "AC-14": [
+   "PR"
+  ],
+  "AC-16": [
+   "PR"
+  ],
+  "AC-17": [
+   "PR"
+  ],
+  "AC-18": [
+   "PR"
+  ],
+  "AC-19": [
+   "PR"
+  ],
+  "AC-20": [
+   "ID",
+   "PR"
+  ],
+  "AC-21": [
+   "PR"
+  ],
+  "AC-24": [
+   "PR"
+  ],
+  "AT-1": [
+   "GV",
+   "DE"
+  ],
+  "AT-2": [
+   "PR"
+  ],
+  "AT-3": [
+   "PR"
+  ],
+  "AU-1": [
+   "GV",
+   "PR",
+   "DE"
+  ],
+  "AU-2": [
+   "PR"
+  ],
+  "AU-3": [
+   "PR"
+  ],
+  "AU-4": [
+   "PR"
+  ],
+  "AU-6": [
+   "GV",
+   "PR",
+   "DE",
+   "RS"
+  ],
+  "AU-7": [
+   "PR",
+   "RS"
+  ],
+  "AU-12": [
+   "PR",
+   "DE"
+  ],
+  "AU-13": [
+   "PR",
+   "DE"
+  ],
+  "AU-14": [
+   "PR"
+  ],
+  "AU-16": [
+   "PR"
+  ],
+  "CA-1": [
+   "GV",
+   "DE",
+   "RS"
+  ],
+  "CA-2": [
+   "GV",
+   "ID",
+   "PR",
+   "DE",
+   "RS"
+  ],
+  "CA-3": [
+   "ID",
+   "DE"
+  ],
+  "CA-5": [
+   "ID"
+  ],
+  "CA-7": [
+   "GV",
+   "ID",
+   "PR",
+   "DE",
+   "RS"
+  ],
+  "CA-8": [
+   "ID",
+   "PR"
+  ],
+  "CA-9": [
+   "ID"
+  ],
+  "CM-1": [
+   "GV",
+   "PR",
+   "DE"
+  ],
+  "CM-2": [
+   "PR",
+   "DE"
+  ],
+  "CM-3": [
+   "PR",
+   "DE"
+  ],
+  "CM-4": [
+   "PR"
+  ],
+  "CM-5": [
+   "PR"
+  ],
+  "CM-6": [
+   "PR"
+  ],
+  "CM-7": [
+   "PR"
+  ],
+  "CM-8": [
+   "ID",
+   "PR",
+   "DE"
+  ],
+  "CM-9": [
+   "PR"
+  ],
+  "CM-10": [
+   "DE"
+  ],
+  "CM-11": [
+   "DE"
+  ],
+  "CP-1": [
+   "GV",
+   "PR",
+   "DE"
+  ],
+  "CP-2": [
+   "GV",
+   "ID",
+   "PR",
+   "DE",
+   "RS",
+   "RC"
+  ],
+  "CP-3": [
+   "PR",
+   "RS"
+  ],
+  "CP-4": [
+   "GV",
+   "PR"
+  ],
+  "CP-6": [
+   "PR"
+  ],
+  "CP-7": [
+   "PR"
+  ],
+  "CP-8": [
+   "GV",
+   "PR"
+  ],
+  "CP-9": [
+   "PR"
+  ],
+  "CP-10": [
+   "PR",
+   "RS",
+   "RC"
+  ],
+  "CP-11": [
+   "GV",
+   "PR"
+  ],
+  "CP-12": [
+   "PR"
+  ],
+  "CP-13": [
+   "PR"
+  ],
+  "IA-1": [
+   "GV",
+   "PR",
+   "DE"
+  ],
+  "IA-2": [
+   "PR"
+  ],
+  "IA-3": [
+   "PR"
+  ],
+  "IA-4": [
+   "PR"
+  ],
+  "IA-5": [
+   "PR"
+  ],
+  "IA-7": [
+   "PR"
+  ],
+  "IA-8": [
+   "PR"
+  ],
+  "IA-9": [
+   "PR"
+  ],
+  "IA-10": [
+   "PR"
+  ],
+  "IA-11": [
+   "PR"
+  ],
+  "IA-12": [
+   "PR"
+  ],
+  "IR-1": [
+   "GV",
+   "PR",
+   "DE"
+  ],
+  "IR-2": [
+   "PR"
+  ],
+  "IR-3": [
+   "GV",
+   "PR",
+   "RS"
+  ],
+  "IR-4": [
+   "GV",
+   "DE",
+   "RS",
+   "RC"
+  ],
+  "IR-5": [
+   "DE",
+   "RS"
+  ],
+  "IR-6": [
+   "RS"
+  ],
+  "IR-7": [
+   "PR"
+  ],
+  "IR-8": [
+   "GV",
+   "PR",
+   "DE",
+   "RS",
+   "RC"
+  ],
+  "IR-9": [
+   "GV",
+   "PR"
+  ],
+  "MA-1": [
+   "GV",
+   "PR",
+   "DE"
+  ],
+  "MA-2": [
+   "PR"
+  ],
+  "MA-3": [
+   "PR"
+  ],
+  "MA-4": [
+   "PR"
+  ],
+  "MA-5": [
+   "PR"
+  ],
+  "MA-6": [
+   "PR"
+  ],
+  "MP-1": [
+   "GV",
+   "PR",
+   "DE"
+  ],
+  "MP-2": [
+   "PR"
+  ],
+  "MP-3": [
+   "PR"
+  ],
+  "MP-4": [
+   "PR"
+  ],
+  "MP-5": [
+   "PR"
+  ],
+  "MP-6": [
+   "PR"
+  ],
+  "MP-7": [
+   "PR"
+  ],
+  "MP-8": [
+   "PR"
+  ],
+  "PE-1": [
+   "GV",
+   "PR",
+   "DE"
+  ],
+  "PE-2": [
+   "PR"
+  ],
+  "PE-3": [
+   "PR"
+  ],
+  "PE-4": [
+   "PR"
+  ],
+  "PE-5": [
+   "PR"
+  ],
+  "PE-6": [
+   "PR",
+   "DE",
+   "RS"
+  ],
+  "PE-8": [
+   "PR"
+  ],
+  "PE-9": [
+   "GV",
+   "PR"
+  ],
+  "PE-11": [
+   "GV",
+   "PR"
+  ],
+  "PE-16": [
+   "PR"
+  ],
+  "PE-19": [
+   "PR"
+  ],
+  "PE-20": [
+   "PR",
+   "DE"
+  ],
+  "PL-1": [
+   "GV",
+   "DE"
+  ],
+  "PL-2": [
+   "PR",
+   "DE"
+  ],
+  "PL-8": [
+   "ID",
+   "PR"
+  ],
+  "PM-1": [
+   "GV",
+   "DE"
+  ],
+  "PM-2": [
+   "GV",
+   "ID"
+  ],
+  "PM-3": [
+   "GV"
+  ],
+  "PM-4": [
+   "ID",
+   "RS"
+  ],
+  "PM-5": [
+   "ID"
+  ],
+  "PM-6": [
+   "PR"
+  ],
+  "PM-7": [
+   "GV"
+  ],
+  "PM-8": [
+   "GV"
+  ],
+  "PM-9": [
+   "GV",
+   "ID"
+  ],
+  "PM-10": [
+   "GV"
+  ],
+  "PM-11": [
+   "GV",
+   "ID"
+  ],
+  "PM-12": [
+   "ID"
+  ],
+  "PM-13": [
+   "PR"
+  ],
+  "PM-14": [
+   "PR",
+   "DE"
+  ],
+  "PM-15": [
+   "ID",
+   "RS"
+  ],
+  "PM-16": [
+   "ID"
+  ],
+  "PM-28": [
+   "GV",
+   "ID"
+  ],
+  "PM-29": [
+   "GV",
+   "ID"
+  ],
+  "PM-30": [
+   "GV"
+  ],
+  "PS-1": [
+   "GV",
+   "PR",
+   "DE"
+  ],
+  "PS-2": [
+   "PR"
+  ],
+  "PS-3": [
+   "PR"
+  ],
+  "PS-4": [
+   "PR"
+  ],
+  "PS-5": [
+   "PR"
+  ],
+  "PS-6": [
+   "PR"
+  ],
+  "PS-7": [
+   "GV",
+   "ID",
+   "PR",
+   "DE"
+  ],
+  "PS-8": [
+   "PR"
+  ],
+  "PS-9": [
+   "GV",
+   "PR"
+  ],
+  "PT-1": [
+   "GV",
+   "DE"
+  ],
+  "RA-1": [
+   "GV",
+   "PR",
+   "DE",
+   "RS"
+  ],
+  "RA-2": [
+   "GV",
+   "ID"
+  ],
+  "RA-3": [
+   "GV",
+   "ID",
+   "PR",
+   "DE",
+   "RS"
+  ],
+  "RA-5": [
+   "ID",
+   "PR",
+   "DE",
+   "RS"
+  ],
+  "RA-7": [
+   "ID",
+   "RS"
+  ],
+  "RA-9": [
+   "GV",
+   "ID"
+  ],
+  "RA-10": [
+   "ID"
+  ],
+  "SA-1": [
+   "GV",
+   "DE"
+  ],
+  "SA-2": [
+   "GV"
+  ],
+  "SA-3": [
+   "PR"
+  ],
+  "SA-4": [
+   "GV",
+   "PR",
+   "DE"
+  ],
+  "SA-5": [
+   "ID"
+  ],
+  "SA-8": [
+   "GV",
+   "PR"
+  ],
+  "SA-9": [
+   "GV",
+   "ID",
+   "PR",
+   "DE"
+  ],
+  "SA-10": [
+   "PR"
+  ],
+  "SA-11": [
+   "GV",
+   "ID",
+   "PR"
+  ],
+  "SA-15": [
+   "GV"
+  ],
+  "SA-17": [
+   "ID"
+  ],
+  "SA-20": [
+   "GV",
+   "ID"
+  ],
+  "SA-21": [
+   "PR"
+  ],
+  "SC-1": [
+   "GV",
+   "DE"
+  ],
+  "SC-5": [
+   "PR",
+   "DE"
+  ],
+  "SC-6": [
+   "ID",
+   "PR"
+  ],
+  "SC-7": [
+   "PR",
+   "DE"
+  ],
+  "SC-8": [
+   "PR"
+  ],
+  "SC-10": [
+   "PR"
+  ],
+  "SC-11": [
+   "PR"
+  ],
+  "SC-15": [
+   "PR"
+  ],
+  "SC-16": [
+   "DE"
+  ],
+  "SC-18": [
+   "DE"
+  ],
+  "SC-20": [
+   "PR"
+  ],
+  "SC-21": [
+   "PR"
+  ],
+  "SC-22": [
+   "PR"
+  ],
+  "SC-23": [
+   "PR"
+  ],
+  "SC-28": [
+   "PR"
+  ],
+  "SC-31": [
+   "PR"
+  ],
+  "SC-37": [
+   "PR"
+  ],
+  "SC-38": [
+   "PR"
+  ],
+  "SC-44": [
+   "DE"
+  ],
+  "SC-47": [
+   "PR"
+  ],
+  "SI-1": [
+   "GV",
+   "DE"
+  ],
+  "SI-2": [
+   "ID",
+   "PR"
+  ],
+  "SI-3": [
+   "DE"
+  ],
+  "SI-4": [
+   "ID",
+   "PR",
+   "DE",
+   "RS"
+  ],
+  "SI-5": [
+   "ID",
+   "RS"
+  ],
+  "SI-7": [
+   "PR"
+  ],
+  "SI-8": [
+   "DE"
+  ],
+  "SI-10": [
+   "PR"
+  ],
+  "SR-1": [
+   "GV",
+   "DE"
+  ],
+  "SR-2": [
+   "GV"
+  ],
+  "SR-3": [
+   "GV"
+  ],
+  "SR-5": [
+   "GV"
+  ],
+  "SR-6": [
+   "GV",
+   "RS"
+  ],
+  "SR-9": [
+   "DE"
+  ],
+  "SR-10": [
+   "DE"
+  ],
+  "SR-12": [
+   "PR"
+  ]
+ }
+}

@@ -1,0 +1,960 @@
+/* app.css — shared styles for every HuntVision page. */
+:root {
+  --bg: #f3f7fa;
+  --surface: #ffffff;
+  --surface-2: #edf3f8;
+  --border: #d9e3ec;
+  --text: #142a40;
+  --muted: #5f7489;
+  --accent: #2867df;
+  --accent-strong: #1a55c7;  /* filled buttons: white text stays above 4.5:1 */
+  --accent-text: #ffffff;
+  --field-border: #8a94a3;   /* form fields: 3:1 against the surface */
+  --ok: #1f7a4a;
+  --warn: #a35a00;
+  --err: #b3261e;
+  --bar: #2867df;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #081421;
+    --surface: #101e2d;
+    --surface-2: #192a3c;
+    --border: #2a3d51;
+    --text: #eaf2f8;
+    --muted: #a6b7c7;
+    --accent: #70aaff;
+    --accent-strong: #2465d7;
+    --accent-text: #ffffff;
+    --field-border: #6b7685;
+    --ok: #4cc38a;
+    --warn: #e0a447;
+    --err: #ff6b62;
+    --bar: #70aaff;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #081421; --surface: #101e2d; --surface-2: #192a3c; --border: #2a3d51;
+  --text: #eaf2f8; --muted: #a6b7c7; --accent: #70aaff; --accent-strong: #2465d7; --accent-text: #ffffff;
+  --field-border: #6b7685;
+  --ok: #4cc38a; --warn: #e0a447; --err: #ff7b76; --bar: #70aaff;
+}
+/* AI Agents 007 palette (azure is kept as the browser-storage key for compatibility). */
+:root[data-colour="azure"] { --accent: #2867df; --accent-strong: #1a55c7; --bar: #2867df; }
+@media (prefers-color-scheme: dark) {
+  :root[data-colour="azure"]:not([data-theme="light"]) { --accent: #70aaff; --accent-strong: #2465d7; --bar: #70aaff; }
+}
+:root[data-colour="azure"][data-theme="dark"] { --accent: #70aaff; --accent-strong: #2465d7; --bar: #70aaff; }
+/* KIS palette (crimson is retained as a stable stored key). */
+:root[data-colour="crimson"] { --accent: #79253f; --accent-strong: #632039; --bar: #8a304d; }
+@media (prefers-color-scheme: dark) {
+  :root[data-colour="crimson"]:not([data-theme="light"]) { --accent: #f29ab0; --accent-strong: #79253f; --bar: #f29ab0; }
+}
+:root[data-colour="crimson"][data-theme="dark"] { --accent: #f29ab0; --accent-strong: #79253f; --bar: #f29ab0; }
+/* boxes (cards, tiles, panels) are 20% see-through in every theme, so the backdrop shows faintly behind them;
+   a browser without color-mix() keeps them opaque */
+:root { --box: var(--surface); --box-2: var(--surface-2); --box-small: var(--surface); --box-small-on: var(--surface-2); }
+@supports (background: color-mix(in srgb, red 80%, transparent)) {
+  :root { --box: color-mix(in srgb, var(--surface) 80%, transparent);
+          --box-2: color-mix(in srgb, var(--surface-2) 80%, transparent);   /* a surface-2 panel or strip */
+          /* smaller boxes (KPI tiles, tactic headers, toggle buttons, chips): 30% see-through */
+          --box-small: color-mix(in srgb, var(--surface) 70%, transparent);
+          --box-small-on: color-mix(in srgb, var(--surface-2) 70%, transparent); }
+}
+
+/* backdrops: one line drawing per page (<body data-backdrop>) and colour theme, the back-most layer, at 50%: blue
+   drawings with Azure, red ones with Crimson (the default, so any page without data-colour="azure") */
+body[data-backdrop]::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .5;
+  background: no-repeat right bottom / cover;
+}
+body[data-backdrop="data"]::before { background-image: url("../assets/backdrops/crimson-data.webp"); }
+body[data-backdrop="war-room"]::before { background-image: url("../assets/backdrops/crimson-war-room.webp"); }
+body[data-backdrop="threat-modelling"]::before { background-image: url("../assets/backdrops/crimson-threat-modelling.webp"); }
+body[data-backdrop="cyber-simulation"]::before { background-image: url("../assets/backdrops/crimson-cyber-simulation.webp"); }
+:root[data-colour="azure"] body[data-backdrop="data"]::before { background-image: url("../assets/backdrops/azure-data.webp"); }
+:root[data-colour="azure"] body[data-backdrop="war-room"]::before { background-image: url("../assets/backdrops/azure-war-room.webp"); }
+:root[data-colour="azure"] body[data-backdrop="threat-modelling"]::before { background-image: url("../assets/backdrops/azure-threat-modelling.webp"); }
+:root[data-colour="azure"] body[data-backdrop="cyber-simulation"]::before { background-image: url("../assets/backdrops/azure-cyber-simulation.webp"); }
+/* text straight on the page, with no box behind it (intros, status lines, the footer, control notes), keeps its
+   contrast: the page colour behind it, feathered into the drawing at the edges. fit-content: the backing is only as
+   wide as the text, not the whole column. The footer's backing is its text column (footer .wrap's content box, below) */
+body[data-backdrop] :is(main > .sub, main > .toolbar > :is(.chk, .status-line), main > section > .status-line,
+  .cs-controls > p:not(.card), .cs-walkgroup > .cs-modewhy, .cs-walkpos, .cs-ops-head > .cs-ops-banner),
+body[data-backdrop] footer .wrap::before {
+  background: var(--bg); box-shadow: 0 0 4px 4px var(--bg);   /* 8px at most: no further than the gap to a neighbour */
+}
+body[data-backdrop] :is(main > .sub, main > section > .status-line) { width: fit-content; }
+body[data-backdrop] footer .wrap { position: relative; z-index: 0; }
+body[data-backdrop] footer .wrap::before { content: ""; position: absolute; z-index: -1; inset: 0 auto 0 16px;
+  width: min(89em, 100% - 32px); }
+/* Windows High Contrast and other forced colours: no drawing (decoration is not forced away), and the boxes are solid
+   system surfaces again, since a forced background colour keeps its alpha */
+@media (forced-colors: active) {
+  body[data-backdrop]::before { display: none; }
+  :root { --box: Canvas; --box-2: Canvas; --box-small: Canvas; --box-small-on: Canvas; }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }   /* author display rules must not override the hidden attribute */
+/* the vertical scrollbar is always there, so the header and the page don't move sideways between a page that scrolls
+   and one that doesn't (classic scrollbars: Windows, Linux). Not scrollbar-gutter: stable, whose empty gutter on a short
+   page is a blank strip a dialog's backdrop leaves undimmed, and which headless browsers reserve without a scrollbar */
+html { overflow-y: scroll; }
+/* that scrollbar (the page's own) follows light and dark mode, so an empty one is not a light strip on a dark page;
+   inside the page every control keeps the browser's light defaults, as before */
+:root { color-scheme: light dark; }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+body { color-scheme: normal; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+header {
+  border-bottom: 1px solid var(--border); background: var(--surface);
+  /* the header's content box is the page column (at most 1600px), so its container queries below measure the column
+     the items share, not the window: with larger text the header wraps on wide windows as it does on narrow ones */
+  padding-inline: max(0px, calc((100% - 1600px) / 2));
+}
+/* the one page width: every page's header, auth banner, content and footer, so the header items stay put between pages */
+.wrap { max-width: 1600px; margin: 0 auto; padding: 0 16px; }
+header .wrap { display: flex; align-items: center; gap: 16px; min-height: 60px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--text); text-decoration: none; font-weight: 700; letter-spacing: .2px; flex-grow: 1; text-wrap: balance; }
+.brand-accent { color: var(--accent); }
+/* the colour theme dropdown (theme.js): last in the header, shown at its upper-right corner.
+   16px or more: iPhone Safari zooms into smaller fields */
+.colour-pick { margin-left: auto; flex: none; font-size: 16px; border-color: var(--field-border); }
+.colour-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* screen: the header is a container, so the switch to one line follows the text size (65em: about 975 px at normal size) */
+@media screen {
+  header { container-type: inline-size; }
+  header .wrap { padding-block: 8px; }
+  @container (min-width: 65em) {
+    header .wrap { flex-wrap: nowrap; }
+    .brand, header nav { flex-shrink: 0; }
+  }
+  @container (max-width: 64.99em) {
+    /* on more than one line, the logo and the dropdown open the top one; without the minimum height the sign-in
+       page's only line is that top line too, so they sit as on the other pages */
+    header .wrap { min-height: 0; }
+    .brand { order: -2; flex-basis: calc(100% - 12em); }
+    .colour-pick { order: -1; }
+  }
+}
+nav { display: flex; gap: 4px; margin-left: auto; }
+nav a {
+  color: var(--muted); text-decoration: none; padding: 6px 10px; border-radius: 6px; font-size: 14px;
+}
+nav a[aria-current="page"] { color: var(--text); background: var(--surface-2); }
+nav a.disabled { pointer-events: none; opacity: .5; }
+
+main { padding: 24px 0 48px; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+h2 { font-size: 16px; margin: 0 0 12px; }
+.sub { color: var(--muted); margin: 0 0 20px; max-width: 70ch; }
+
+.toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+button {
+  font: inherit; border-radius: 8px; border: 1px solid var(--border); background: var(--surface);
+  color: var(--text); padding: 8px 14px; cursor: pointer;
+}
+button:hover:not(:disabled) { background: var(--surface-2); }
+button:disabled { opacity: .5; cursor: not-allowed; }
+/* on a page with a drawing behind it, a half-transparent disabled button would show the drawing through its fill and
+   label: the filled looks get the same dimmed colours, mixed with the page colour instead, and stay opaque */
+@supports (background: color-mix(in srgb, red 50%, transparent)) {
+  body[data-backdrop] :is(button:not([class]), button.primary, .cs-btn, .cs-eff-reset):disabled {
+    opacity: 1; background: color-mix(in srgb, var(--surface) 50%, var(--bg));
+    border-color: color-mix(in srgb, var(--field-border) 50%, var(--bg)); color: color-mix(in srgb, var(--text) 50%, var(--bg)); }
+  body[data-backdrop] button:not([class]):disabled { border-color: color-mix(in srgb, var(--border) 50%, var(--bg)); }
+  body[data-backdrop] button.primary:disabled {
+    background: color-mix(in srgb, var(--accent-strong) 50%, var(--bg)); border-color: color-mix(in srgb, var(--accent-strong) 50%, var(--bg));
+    color: color-mix(in srgb, var(--accent-text) 50%, var(--bg)); }
+}
+button.primary {
+  background: var(--accent-strong); border-color: var(--accent-strong); color: var(--accent-text); font-weight: 600;
+  padding: 10px 22px;
+}
+button.primary:hover:not(:disabled) { filter: brightness(1.08); background: var(--accent-strong); }
+button.link { border: none; background: none; color: var(--muted); padding: 4px 6px; text-decoration: underline; }
+label.chk { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: 14px; }
+.status-line { color: var(--muted); font-size: 14px; }
+
+/* 20em: 300px at normal size, in em so that larger text gets fewer, wider cards a row instead of cards sticking out past
+   the page; min(100%, …): a card is never wider than the column */
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20em), 1fr)); gap: 16px; }
+.card {
+  background: var(--box); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+}
+.card.signin-card { background: var(--surface); }   /* the sign-in page has no backdrop */
+.card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.card-head h2 { margin: 0; }
+.pill {
+  font-size: 12px; border-radius: 999px; padding: 2px 10px; border: 1px solid currentColor; white-space: nowrap;
+}
+.pill.ok { color: var(--ok); }
+.pill.warn { color: var(--warn); }
+.pill.err { color: var(--err); }
+.pill.muted { color: var(--muted); }
+.card-head .pill { margin-left: auto; }
+dl.kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0 0 12px; font-size: 14px; }
+dl.kv dt { color: var(--muted); }
+dl.kv dd { margin: 0; font-variant-numeric: tabular-nums; }
+select {
+  font: inherit; font-size: 14px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--text);
+}
+.progress { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin: 8px 0 4px; }
+.progress > div { height: 100%; width: 0; background: var(--bar); transition: width .15s; }
+.progress.indeterminate > div { width: 30%; animation: slide 1.1s infinite ease-in-out; }
+@keyframes slide { 0% { margin-left: -30%; } 100% { margin-left: 100%; } }
+.stage { font-size: 13px; color: var(--muted); min-height: 1.4em; }
+.card-note { margin: -4px 0 10px; font-size: 13px; color: var(--muted); }
+
+table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+th { color: var(--muted); font-weight: 500; }
+td.num, th.num { text-align: right; }
+.table-scroll { overflow-x: auto; }
+
+section { margin-top: 28px; }
+.search-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.search-row input {
+  flex: 1 1 240px; font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--text);
+}
+code, .mono { font-family: var(--mono); font-size: 13px; }
+a { color: var(--accent); }
+.log { font-family: var(--mono); font-size: 12px; color: var(--muted); max-height: 180px; overflow: auto;
+       background: var(--surface-2); border-radius: 8px; padding: 8px 10px; white-space: pre-wrap; margin: 0; }
+.empty { color: var(--muted); font-size: 14px; padding: 8px 0; }
+footer { color: var(--muted); font-size: 12px; padding: 24px 0; border-top: 1px solid var(--border); }
+/* the small print starts at the page column's left edge but its lines stop at 89em (1068px of 12px text: the length they
+   had before the pages shared one width) instead of running across a wide column */
+footer .wrap { padding-right: max(16px, min(100%, 1600px) - 16px - 89em); }
+
+/* ---------- sign-in (login.html) ---------- */
+main.signin { display: flex; flex-direction: column; align-items: center; padding-top: 56px; }
+.signin-card { width: min(380px, 100%); padding: 24px; }
+.signin-card .sub { margin-bottom: 12px; }
+.auth-form { display: flex; flex-direction: column; gap: 6px; }
+.auth-form label:not(.chk) { font-size: 14px; font-weight: 600; margin-top: 8px; }
+.auth-form input:not([type="checkbox"]) {
+  font: inherit; font-size: 16px;   /* 16px or more: iPhone Safari zooms into smaller fields */
+  padding: 9px 11px; border-radius: 8px; border: 1px solid var(--field-border);
+  background: var(--surface); color: var(--text); width: 100%;
+}
+.auth-form input[aria-invalid="true"] { border-color: var(--err); }
+.auth-form .chk { margin-top: 6px; }
+.auth-form button.primary { margin-top: 14px; }
+.auth-form h2 { margin-bottom: 4px; }
+.form-error { color: var(--err); font-size: 14px; margin: 8px 0 0; }
+.form-status { font-size: 14px; margin: 0 0 8px; }
+.form-status:empty { margin: 0; }
+.signin-note { font-size: 12.5px; color: var(--muted); max-width: 380px; text-align: center; margin: 16px 0 0; }
+
+/* ---------- account controls on signed-in pages ---------- */
+.account { display: flex; align-items: center; gap: 2px; font-size: 14px; flex-wrap: wrap; }
+.account .who { font-weight: 600; padding: 0 6px; overflow-wrap: anywhere; }   /* a long username wraps, not the page */
+.account .account-note { color: var(--ok); font-size: 13px; padding: 0 6px; }
+.account .account-note:empty { padding: 0; }
+.account .account-note.err { color: var(--err); }
+.account button.link { font-size: 14px; }
+.auth-banner { background: color-mix(in srgb, var(--warn) 14%, var(--surface)); border-bottom: 1px solid var(--border); }
+.auth-banner .wrap { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; font-size: 14px; }
+.auth-banner button { padding: 5px 12px; font-size: 14px; }
+.auth-dialog {
+  border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text);
+  width: min(420px, calc(100vw - 32px)); padding: 20px;
+}
+.auth-dialog::backdrop { background: rgba(0, 0, 0, .45); }
+.auth-dialog .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.auth-dialog .dialog-actions button.primary { margin-top: 0; }
+@media print { .account, .auth-banner, .colour-pick, body[data-backdrop]::before { display: none; } }   /* no drawing on paper */
+
+/* ===================== Cyber Simulation tab (cybersim.html) =====================
+   Scoped .cybersim / .cs-* block. Colour comes ONLY from tokens (the per-node coverage cue adds one scoped
+   --cs-detect teal), so Crimson<->Azure and OS light/dark need no bespoke cybersim colour code. The per-state
+   glyph (✓ M D ✕ · ∅) carries meaning under forced-colors; the colour is a redundant cue. */
+.cybersim { margin: 16px 0 48px; }
+.cs-banner { margin-bottom: 16px; }
+.cs-banner h1 { font-size: 20px; margin: 0 0 8px; }
+.cs-banner p { margin: 0 0 8px; color: var(--muted); }
+.cs-banner p:last-child { margin-bottom: 0; }
+.cs-banner strong { color: var(--text); }
+.cs-skip a { color: var(--accent); }
+
+.cs-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px; }
+.cs-control-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.cs-control-sub { flex: 1 1 100%; margin: 0; font-size: 12px; color: var(--muted); }
+.cs-btn { font: inherit; padding: 6px 12px; border: 1px solid var(--field-border); border-radius: 6px;
+  background: var(--surface); color: var(--text); cursor: pointer; }
+.cs-btn:hover { background: var(--surface-2); }
+.cs-btn:disabled { opacity: .55; cursor: default; }
+
+/* posture strip: a segmented button group that wraps at narrow width */
+.cs-posture { display: inline-flex; flex-wrap: wrap; gap: 2px; border: 1px solid var(--border);
+  border-radius: 8px; padding: 2px; background: var(--box-2); }
+.cs-preset { font: inherit; padding: 6px 12px; border: 0; border-radius: 6px; background: transparent;
+  color: var(--muted); cursor: pointer; }
+.cs-preset[aria-pressed="true"] { background: var(--surface); color: var(--text); font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--border); }
+.cs-preset:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* CTRLEFF: the Control Effectiveness group (an uploaded architecture only) — one row beside the scenario strip, in the
+   same chrome and at the same height (surface-2 panel, 8px radius, 2px padding, 36px-high items): the legend, then each
+   slider's label, slider and % readout, then Reset. The explanations are screen-reader text (aria-describedby) and the
+   sliders' tooltips. On a narrow window the row wraps. */
+.cs-eff { flex: 0 1 auto; min-width: 0; margin: 0; padding: 2px 2px 2px 12px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--box-2); display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; position: relative; }
+.cs-eff[hidden] { display: none; }
+/* a floated legend is laid out inside the box (not on its border), as a flex item on the row */
+.cs-eff-legend { float: left; padding: 0; margin: 0; font-weight: 600; font-size: 13px; color: var(--text); white-space: nowrap; }
+.cs-eff-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cs-eff-lab { font-size: 13px; color: var(--text); white-space: nowrap; cursor: help; }
+.cs-eff-range { width: 128px; min-width: 0; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.cs-eff-range:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cs-eff-out { min-width: 2.6em; font-size: 13px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; color: var(--text); }
+/* Reset: a command button (the .cs-btn look), 1px less padding for its border so the row keeps the strip's height */
+.cs-eff-reset { font: inherit; padding: 5px 11px; border: 1px solid var(--field-border); border-radius: 6px; background: var(--surface);
+  color: var(--text); cursor: pointer; }
+.cs-eff-reset:hover { background: var(--surface-2); }
+.cs-eff-reset:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* narrow windows (the one-row group needs ~800px: 767px plus the page gutters — a 1536px screen at 200% zoom is 768px):
+   each slider on its own line, stretched to the width, the labels aligned */
+@media (max-width: 800px) {
+  .cs-eff { flex: 1 1 100%; }
+  .cs-eff-row { flex: 1 1 100%; }
+  .cs-eff-lab { min-width: 8.6em; }
+  .cs-eff-range { flex: 1 1 auto; width: auto; }
+}
+@media (forced-colors: active) {
+  .cs-eff { border-color: CanvasText; background: Canvas; }
+  .cs-eff-legend, .cs-eff-lab, .cs-eff-out, .cs-eff-reset { color: CanvasText; }
+  .cs-eff-reset { border-color: CanvasText; }
+  .cs-eff-range { accent-color: auto; }
+  .cs-eff-range:focus-visible { outline: 2px solid Highlight; }
+}
+
+/* step 7: the Bands | Wire-diagram view toggle (drawio only) — a segmented control, same chrome as the posture strip */
+.cs-viewtoggle-wrap { display: inline-flex; }
+.cs-viewtoggle, .cs-walkmode { display: inline-flex; gap: 2px; border: 1px solid var(--border); border-radius: 8px;
+  padding: 2px; background: var(--box-2); }
+.cs-viewbtn, .cs-modebtn { font: inherit; padding: 6px 12px; border: 0; border-radius: 6px; background: transparent;
+  color: var(--muted); cursor: pointer; }
+.cs-viewbtn[aria-pressed="true"], .cs-modebtn[aria-pressed="true"] { background: var(--surface); color: var(--text); font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--border); }
+.cs-viewbtn:focus-visible, .cs-modebtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.cs-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* boards: one per domain, stacked, non-connected */
+.cs-board { border: 1px solid var(--border); border-radius: 10px; background: var(--box);
+  padding: 12px 14px; margin-bottom: 16px; }
+.cs-board-h { font-size: 16px; margin: 0 0 4px; }
+.cs-hud { margin: 0 0 6px; font-size: 13px; color: var(--muted); }
+.cs-hud-note { margin: 0 0 12px; font-size: 12px; }
+
+.cs-prestrip { margin: 0 0 12px; padding: 8px 10px; border: 1px dashed var(--border); border-radius: 8px;
+  background: var(--box-2); }
+.cs-prestrip-h { font-size: 13px; margin: 0 0 6px; color: var(--muted); }
+.cs-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.cs-canvas { position: relative; }
+.cs-underlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cs-underlay .cs-baseline { stroke: var(--border); stroke-width: 2; opacity: .5; }
+.cs-underlay .cs-sep { stroke: var(--border); stroke-width: 1; stroke-dasharray: 4 6; opacity: .6; }
+/* drawio DATA-flow wires: aria-hidden decoration between two nodes' seeded positions (never attacker paths). The
+   nodes stay the real focusable buttons; the fixed honesty caption + SVG <title> carry the meaning. */
+.cs-underlay .cs-wire { stroke: var(--accent); stroke-width: 1.5; opacity: .4; }
+.cs-underlay .cs-wire-bi { stroke-width: 2.25; opacity: .5; }
+.cs-flowcap { font-size: 11px; color: var(--muted); margin: 8px 0 0; }
+
+/* step 7: the WIRE DIAGRAM canvas (drawio only) — a network-graph field. The node buttons are absolutely
+   positioned at their deterministic graph x,y over a prominent STATIC data-flow wire layer, so the wires connect
+   the nodes. The SVG is aria-hidden decoration; the buttons stay the real focusable controls. Colour via tokens. */
+/* The Wire Diagram is a dark "simulation console" panel (the ARTEX aesthetic) regardless of the page theme: a dark
+   field with the DARK-variant coverage tokens re-declared locally so coloured nodes pop, and faint neutral data-flow
+   wires. The coverage MEANING stays tokenised (--ok/--warn/--err/--cs-detect/--muted); only the fixed console chrome
+   is hard-coded, and forced-colors (below) overrides it to system colours. */
+.cs-wirecanvas { position: relative; width: 100%; aspect-ratio: var(--cs-wire-ar, 1.4); min-height: 460px;
+  margin-top: 8px; border: 1px solid #143222; border-radius: 10px; overflow: hidden; color: #dfe7e3;
+  background: radial-gradient(120% 110% at 50% -10%, #0a1a13 0%, #030806 70%);
+  --text: #dfe7e3; --muted: #7f948a; --surface: #0c1612; --surface-2: #10201a; --border: #1d3a2b;
+  --ok: #3ddc84; --warn: #e6a94e; --err: #ff5a52; --cs-detect: #5eded0;
+  /* the console is dark in EVERY page theme, so the page accent (light crimson/azure) would give a sub-3:1 focus ring
+     here — re-declare it to a bright console ring so :focus-visible (and the walk glow) clear WCAG 1.4.11 on the nodes. */
+  --accent: #8ef0c0; }
+/* the axis, wire and node layers share ONE inner box inset from the canvas edge: wires and nodes stay aligned (both
+   are % / viewBox of the same box) and an edge node's label (up to ~140px) never clips under overflow:hidden. */
+.cs-waxis { position: absolute; top: 0; left: 72px; width: calc(100% - 144px); height: 100%; pointer-events: none; z-index: 0; }
+.cs-wirelayer, .cs-wnodes { position: absolute; top: 46px; left: 72px; width: calc(100% - 144px); height: calc(100% - 78px); }
+.cs-wirelayer { pointer-events: none; z-index: 1; }
+.cs-wnodes { z-index: 2; }
+/* data-flow wires: FAINT console-green — static context, never an attacker path */
+.cs-wirelayer .cs-wire { stroke: #2ecc71; stroke-width: 1; opacity: .26; }
+.cs-wirelayer .cs-wire-bi { stroke: #4fe08f; stroke-width: 1.4; opacity: .36; }
+/* faint kill-chain stage axis (0→3) — the stages still read left→right, a tactic grouping, not your topology */
+.cs-waxis-col { position: absolute; top: 6px; transform: translateX(-50%); display: flex; flex-direction: column;
+  align-items: center; gap: 2px; color: var(--muted); opacity: .8; max-width: 23%; text-align: center; }
+.cs-waxis-i { font-size: 11px; font-weight: 600; width: 18px; height: 18px; line-height: 18px;
+  border: 1px solid var(--border); border-radius: 999px; }
+.cs-waxis-l { font-size: 10px; line-height: 1.1; }
+/* ARTEX-style network node: the device ICON is the node — a dark circular tile with a glowing ring, the label
+   UNDERNEATH (no rectangle). The ring + icon take the COVERAGE colour; the glyph (✓ M D ✕ · ∅) rides as a small corner
+   badge and stays the forced-colors carrier. The tile is centred on the graph point so the wires meet the icon. */
+.cs-node.cs-wnode { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 5px;
+  width: auto; padding: 0; border: 0; border-radius: 0; background: none; color: var(--text);
+  transform: translate(-50%, -19px); --ring: #2ecc71; }
+.cs-node.cs-wnode[data-cov] { box-shadow: none; }        /* no rectangle coverage stripe — the ring carries it */
+.cs-node.cs-wnode:hover { background: none; }
+.cs-wnode[data-cov="covered"]   { --ring: var(--ok); }
+.cs-wnode[data-cov="mitigated"] { --ring: var(--warn); }
+.cs-wnode[data-cov="detected"]  { --ring: var(--cs-detect); }
+.cs-wnode[data-cov="gap"]       { --ring: var(--err); }
+.cs-wnode[data-cov="unmapped"], .cs-wnode[data-cov="inert"] { --ring: var(--muted); }
+.cs-wtile { position: relative; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, #102119 0%, #060e0a 78%);
+  border: 1.5px solid var(--ring); box-shadow: 0 0 12px -3px var(--ring), inset 0 0 8px rgba(0,0,0,.6); }
+.cs-wnode:hover .cs-wtile { background: radial-gradient(circle at 50% 40%, #16301f 0%, #08140e 78%); }
+.cs-wtile .cs-ico { width: 20px; height: 20px; color: var(--ring); }
+.cs-wtile .cs-glyph { position: absolute; top: -5px; right: -7px; width: 15px; height: 15px; line-height: 13px;
+  font-size: 9px; font-weight: 700; border-radius: 50%; background: #050a08; border: 1px solid var(--ring); text-align: center; }
+.cs-wtile .cs-direct { position: absolute; bottom: -3px; right: -5px; margin: 0; font-size: 7px; opacity: .7; }
+.cs-wtile .cs-glow { inset: -6px; border-radius: 50%; }
+.cs-wnode .cs-nlabel { max-width: 140px; font-family: inherit; font-size: 10.5px; line-height: 1.2; text-align: center;
+  color: var(--text); text-shadow: 0 1px 2px #000, 0 0 4px #000; }
+.cs-wnode:focus-visible { outline: none; }
+/* step 11 (B): KEV tags around wire nodes as the walk steps — the current node lists its CTID-mapped KEV CVE ids,
+   visited nodes keep a compact "KEV ×N". Decoration (aria-hidden; the CVEs are in text on the Threat Actor panel). */
+/* anchored BESIDE the node's own tile (bottom-aligned with it, growing upward) and drawn UNDER the node layer, so a
+   tag never covers another node's icon or label */
+.cs-wnodes > .cs-wnode { z-index: 2; }
+.cs-wkev { position: absolute; z-index: 1; transform: translate(30px, calc(-100% + 19px));
+  display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
+.cs-wkev.cs-wkev-l { transform: translate(calc(-100% - 30px), calc(-100% + 19px)); align-items: flex-end; }
+/* below variants (top-aligned with the tile, growing downward) — chosen when the spot above collides */
+.cs-wkev.cs-wkev-d { transform: translate(30px, -19px); }
+.cs-wkev.cs-wkev-l.cs-wkev-d { transform: translate(calc(-100% - 30px), -19px); }
+/* centred above the tile, or below the element's own label — the last two spots tried */
+.cs-wkev.cs-wkev-u { transform: translate(-50%, calc(-100% - 26px)); align-items: center; }
+.cs-wkev.cs-wkev-b { transform: translate(-50%, 44px); align-items: center; }
+.cs-wkev:not(.cs-wkev-cur), .cs-wkev.cs-wkev-compact { flex-direction: row; gap: 0; }
+.cs-wkev:not(.cs-wkev-cur) span + span { border-left: 0; }
+.cs-wkev span { font-family: var(--mono, ui-monospace, monospace); font-size: 9.5px; line-height: 1.35; white-space: nowrap;
+  color: #ffd0cc; background: rgba(58,12,12,.92); border: 1px solid #b3332c; border-radius: 3px; padding: 0 4px; }
+.cs-wkev .cs-wkev-h { font-weight: 700; color: #fff; background: #b3332c; }
+.cs-wkev .cs-wkev-more { color: #ff9d97; }
+.cs-wkev.cs-wkev-cur { z-index: 3; filter: drop-shadow(0 0 6px rgba(255,70,60,.55)); }
+.cs-wkev:not(.cs-wkev-cur) { opacity: .85; }
+
+.cs-wnode:focus-visible .cs-wtile { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* upload + mode-switch controls (phase B) */
+.cs-upload { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.cs-upload-label { display: inline-flex; align-items: center; gap: 6px; }
+.cs-upload-label input[type="file"] { max-width: 180px; font-size: 12px; }
+.cs-upstatus { flex: 1 1 100%; margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+.cs-upstatus[data-kind="err"] { color: var(--err); }
+.cs-upstatus[data-kind="ok"] { color: var(--ok); }
+.cs-dfd { flex: 1 1 100%; margin: 4px 0 0; font-size: 12px; color: var(--muted);
+  border-left: 3px solid var(--border); padding-left: 8px; }
+/* the hypothetical scenario banner (Virtual Patching): visible, accented, never styled as fact */
+.cs-scenario-note { flex: 1 1 100%; margin: 8px 0 0; padding: 8px 10px; font-size: 12px;
+  border-left: 3px solid var(--accent); color: var(--fg); background: var(--box-2); }
+.cs-panel-scenario { font-size: 12px; color: var(--muted); border-left: 3px solid var(--accent); padding-left: 8px; }
+.cs-panel-zone { font-size: 12px; color: var(--muted); }
+.cs-panel-tech { font-size: 12px; }
+
+.cs-cols { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.cs-band { min-width: 0; padding: 4px; }
+.cs-band-h { font-size: 13px; margin: 0 0 2px; }
+.cs-kindnote { font-size: 11px; color: var(--muted); margin: 0 0 8px; }
+.cs-nodes { display: flex; flex-direction: column; gap: 8px; }
+
+/* a node: a real focusable button. icon is a currentColor mask (aria-hidden); glyph is the forced-colors carrier */
+.cs-node { position: relative; display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
+  font: inherit; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface); color: var(--text); cursor: pointer; }
+.cs-node:hover { background: var(--surface-2); }
+.cs-node:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cs-chip { width: auto; padding: 4px 8px; border-radius: 999px; font-size: 12px; }
+.cs-glow { position: absolute; inset: -3px; border-radius: inherit; pointer-events: none; opacity: 0;
+  box-shadow: 0 0 0 2px var(--accent), 0 0 10px 2px var(--accent); }
+.cs-ico { flex: none; width: 22px; height: 22px; background-color: currentColor;
+  -webkit-mask: var(--cs-mask) center / contain no-repeat; mask: var(--cs-mask) center / contain no-repeat;
+  color: var(--muted); }
+.cs-glyph { flex: none; width: 1.1em; text-align: center; color: var(--muted); }
+.cs-nlabel { font-size: 12px; font-family: var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-direct { flex: none; margin-left: auto; font-size: 11px; color: var(--accent); }   /* ◆ directly used by a selected actor */
+
+/* phase C per-node coverage colour: from tokens only, so Crimson<->Azure and light/dark resolve with no new colour
+   code. The glyph (✓ M D ✕ · ∅) is the forced-colors carrier; the colour is a redundant cue, never the only one. The
+   `--cs-detect` teal distinguishes detection-only from the green covered and the brand accent. `unmapped` is grey
+   under EVERY preset (the honesty interception); `inert` is faint. */
+/* defined at :root (like --ok/--warn/--err), so it resolves for the detail panel too (#csPanel sits outside .cybersim) */
+:root { --cs-detect: #0f766e; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --cs-detect: #5eded0; } }
+:root[data-theme="dark"] { --cs-detect: #5eded0; }
+.cs-node[data-cov="covered"]   { box-shadow: inset 3px 0 0 var(--ok); }
+.cs-node[data-cov="mitigated"] { box-shadow: inset 3px 0 0 var(--warn); }
+.cs-node[data-cov="detected"]  { box-shadow: inset 3px 0 0 var(--cs-detect); }
+.cs-node[data-cov="gap"]       { box-shadow: inset 3px 0 0 var(--err); }
+.cs-node[data-cov="unmapped"]  { box-shadow: inset 3px 0 0 var(--muted); }
+.cs-node[data-cov="inert"]     { opacity: .7; }
+.cs-node[data-cov="covered"]   .cs-glyph { color: var(--ok); }
+.cs-node[data-cov="mitigated"] .cs-glyph { color: var(--warn); }
+.cs-node[data-cov="detected"]  .cs-glyph { color: var(--cs-detect); }
+.cs-node[data-cov="gap"]       .cs-glyph { color: var(--err); }
+.cs-node[data-cov="unmapped"]  .cs-glyph,
+.cs-node[data-cov="inert"]     .cs-glyph { color: var(--muted); }
+
+.cs-overflow { margin-top: 8px; }
+.cs-overflow > summary { cursor: pointer; font-size: 12px; color: var(--accent); }
+.cs-overflow-note { font-size: 11px; color: var(--muted); margin: 6px 0; }
+.cs-nodes-overflow { margin-top: 6px; }
+
+/* the summary table: canonical SR surface + the single-column view below ~560px */
+.cs-table-wrap { border: 1px solid var(--border); border-radius: 10px; background: var(--box); padding: 12px 14px;
+  overflow-x: auto; }   /* wide table scrolls inside its own box, never the page */
+.cs-table-wrap h2 { font-size: 16px; margin: 0 0 4px; }
+.cs-table-note { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
+.cs-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.cs-table th, .cs-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border);
+  vertical-align: top; }
+.cs-table th { color: var(--muted); font-weight: 600; }
+
+/* detail panel */
+.cs-scrim { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 40; }
+.cs-panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 92vw); z-index: 41;
+  background: var(--surface); border-left: 1px solid var(--border); padding: 16px; overflow: auto; }
+.cs-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.cs-panel-head h2 { font-size: 16px; margin: 0; }
+.cs-panel-close { font: inherit; font-size: 20px; line-height: 1; border: 0; background: transparent;
+  color: var(--muted); cursor: pointer; }
+.cs-panel-meta { font-size: 12px; color: var(--muted); }
+.cs-panel-cov { font-size: 13px; }
+.cs-panel-cov .cs-glyph { display: inline-block; }
+.cs-panel-cov[data-cov="covered"]   .cs-glyph { color: var(--ok); }
+.cs-panel-cov[data-cov="mitigated"] .cs-glyph { color: var(--warn); }
+.cs-panel-cov[data-cov="detected"]  .cs-glyph { color: var(--cs-detect); }
+.cs-panel-cov[data-cov="gap"]       .cs-glyph { color: var(--err); }
+.cs-panel-cov[data-cov="unmapped"]  .cs-glyph,
+.cs-panel-cov[data-cov="inert"]     .cs-glyph { color: var(--muted); }
+.cs-panel-direct { font-size: 12px; color: var(--accent); }
+.cs-panel-kev { font-size: 12px; }
+.cs-panel-hint { font-size: 12px; color: var(--muted); }
+.cs-panel-note { font-size: 12px; color: var(--muted); }
+
+/* the walk (step 9): the current move's node carries a STATIC ring (the aria-hidden .cs-glow at full opacity), so
+   it reads in every motion mode; only a one-time enter fade-in is motion, applied under no-preference. The ring
+   colour is --accent (the bright console accent in the wire view; the theme accent in bands). Never a wire. */
+.cs-node.cs-step-on .cs-glow { opacity: .9; }
+@media (prefers-reduced-motion: no-preference) {
+  .cs-node.cs-step-on .cs-glow { animation: cs-step-in .45s ease-out; }
+}
+@keyframes cs-step-in { from { opacity: 0; } to { opacity: .9; } }
+
+/* the walk stepper controls */
+.cs-walkgroup { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.cs-walkbar { display: inline-flex; align-items: center; gap: 6px; }
+.cs-btn-sm { padding: 4px 9px; font-size: 13px; }
+.cs-walkpos { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 72px; text-align: center; }
+/* kept in the a11y tree even when empty (never display:none / hidden) so the FIRST move is announced as a change to
+   an existing role=status region, not as initial content; :empty just removes the visual gap. */
+.cs-walknow { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+.cs-walknow:empty { margin: 0; }
+
+/* step 12 / 15: the MODELLED ROUTE — an assumed route over the data flows (decoration; the step table is the text
+   equivalent). Step 15: each step carries its MODELLED BLOCK RATE p (the user's model). Encoded by more than colour: the
+   segment INTO a step and its badge take the step's band — gap (p = 0, solid red), low (0 < p < 0.5, long dash), mid
+   (0.5 ≤ p < 0.9, short dash), high (p ≥ 0.9, dotted) — and the badge carries the band glyph (○ △ ▲ ●) + the percentage
+   as text (the forced-colors carrier); ⇢ on the starting point and ★ on the objective. Revealed step by step while walking. */
+.cs-routelayer { position: absolute; top: 46px; left: 72px; width: calc(100% - 144px); height: calc(100% - 78px); z-index: 1; pointer-events: none; }
+.cs-rseg { stroke-width: 3.5; stroke-linecap: round; opacity: 0; }
+.cs-rseg.is-shown { opacity: .95; }
+.cs-rseg-gap { stroke: #ff4d4d; }
+.cs-rseg-low { stroke: #ff8a3d; stroke-dasharray: 14 5; }
+.cs-rseg-mid { stroke: #f5c542; stroke-dasharray: 7 6; }
+.cs-rseg-high { stroke: #3ccf8e; stroke-dasharray: 2 6; }
+/* step 14: two threat-model sequence steps with no drawn data flow between them — a dash-dot, said so in the text */
+.cs-rseg.cs-rseg-noflow { stroke-dasharray: 12 5 2 5; }
+/* a carrier network crossed between sites: an external party (not rated) — grey, dashed */
+.cs-rseg.cs-rseg-transit { stroke: #8a94a6; stroke-dasharray: 6 6; }
+@media (prefers-reduced-motion: no-preference) { .cs-rseg { transition: opacity .25s ease; } }
+.cs-rbadge { position: absolute; left: -12px; top: -9px; min-width: 16px; height: 16px; line-height: 14px; font-size: 10px; font-weight: 800;
+  padding: 0 4px; box-sizing: border-box; text-align: center; border-radius: 8px; background: #050a08; border: 1.5px solid currentColor; color: #ff4d4d;
+  white-space: nowrap; opacity: 0; z-index: 3; }
+.cs-rbadge-g { font-weight: 400; }
+.cs-wnode.cs-r-on.is-shown .cs-rbadge { opacity: 1; }
+.cs-rbadge[data-band="gap"] { color: #ff6b6b; }
+.cs-rbadge[data-band="low"] { color: #ff9f5a; }
+.cs-rbadge[data-band="mid"] { color: #f5c542; }
+.cs-rbadge[data-band="high"] { color: #3ccf8e; }
+.cs-rbadge[data-band="origin"] { color: #8ec5ff; }
+.cs-wnode[data-rres="not-modelled"] .cs-rbadge { border-style: dashed; }
+.cs-wnode.cs-r-on.is-shown[data-rband="gap"] .cs-wtile { box-shadow: 0 0 18px -2px #ff4d4d, inset 0 0 8px rgba(0,0,0,.6); }
+/* while a route is shown, everything OFF the route fades — a straight route line never seems to pass THROUGH an
+   unrelated element (or its coverage badge); a faded element is still a focusable button and returns to full on focus */
+.cs-wirecanvas.cs-route-active .cs-wnode:not(.cs-r-on):not(.cs-r-goal) { opacity: .3; }
+.cs-wirecanvas.cs-route-active .cs-wnode:not(.cs-r-on):not(.cs-r-goal):focus-visible,
+.cs-wirecanvas.cs-route-active .cs-wnode:not(.cs-r-on):not(.cs-r-goal):hover { opacity: 1; }
+.cs-wirecanvas.cs-route-active .cs-wirelayer { opacity: .55; }
+/* the starting point (an external party) is never evaluated by the route — hide its board coverage badge */
+.cs-wirecanvas.cs-route-active .cs-wnode[data-rres="origin"] .cs-glyph { display: none; }
+.cs-wnode.cs-r-goal .cs-wtile::after { content: '★'; position: absolute; left: -15px; top: 50%; transform: translateY(-50%);
+  font-size: 13px; color: #ffd166; text-shadow: 0 0 4px #000; }
+
+/* the walk-mode switch + the route panel */
+.cs-walkmode { margin-right: 6px; }
+.cs-modebtn[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+.cs-modewhy { font-size: 12px; color: var(--muted); }
+.cs-route { margin: 14px 0; padding: 14px 16px; }
+.cs-route-h { font-size: 15px; margin: 0 0 4px; }
+.cs-route-cap, .cs-route-note, .cs-route-na { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+.cs-route-objrow { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 13px; flex-wrap: wrap; }
+.cs-route-sel { max-width: 100%; }
+.cs-route-cmp { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 0 0 8px; }
+.cs-route-row { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 10px; text-align: left; padding: 8px 10px;
+  border: 1px solid var(--border); border-left-width: 4px; border-radius: 8px; background: var(--card, transparent); color: var(--text); cursor: pointer; font-size: 13px; }
+/* pressed = a filled row + accent edge; focus = a separate outline ring (never the same look) */
+.cs-route-row[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 10%, var(--surface)); box-shadow: inset 0 0 0 1px var(--accent); }
+.cs-route-row[aria-pressed="true"] .cs-route-sc::before { content: '▸ '; }
+.cs-route-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+/* step 15: a scenario row's edge follows its cumulative P_stop band */
+.cs-route-row[data-band="gap"] { border-left-color: #e5484d; }
+.cs-route-row[data-band="low"] { border-left-color: #f76b15; }
+.cs-route-row[data-band="mid"] { border-left-color: #f5a524; }
+.cs-route-row[data-band="high"] { border-left-color: #30a46c; }
+.cs-route-row[data-kind="no-route"] { border-left-color: #8b8d98; }
+.cs-route-sc { font-weight: 600; }
+.cs-route-out { min-width: 0; }
+.cs-route-list { margin: 6px 0 8px; padding-left: 22px; font-size: 13px; }
+.cs-route-li { margin: 2px 0; }
+.cs-route-li[aria-current="step"] { font-weight: 600; background: color-mix(in srgb, var(--accent) 14%, transparent); border-radius: 4px; }
+.cs-route-tech, .cs-route-res { color: var(--muted); }
+.cs-route-rules { font-size: 12px; color: var(--muted); }
+.cs-route-rules summary { cursor: pointer; color: var(--text); }
+.cs-route-rules li { margin: 3px 0; }
+/* step 15: the step table (one row per evaluated step) + the cumulative row; scrolls sideways inside its own box on a
+   narrow screen (never the page) */
+.cs-steps-wrap { max-width: 100%; overflow-x: auto; margin: 4px 0 10px; border: 1px solid var(--border); border-radius: 8px; }
+.cs-steps-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cs-steps { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 12.5px; }
+.cs-steps th, .cs-steps td { text-align: left; vertical-align: top; padding: 5px 8px; border-bottom: 1px solid var(--border); }
+.cs-steps th { font-size: 11.5px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+.cs-steps td:first-child { white-space: nowrap; color: var(--muted); }
+.cs-steps tfoot td, .cs-steps tfoot td:first-child { white-space: normal; color: var(--text); }
+.cs-steps-p { white-space: nowrap; }
+.cs-steps-cve { white-space: nowrap; }   /* seqcons: a KEV id never breaks at its hyphens */
+.cs-steps-kev { min-width: 11em; }
+.cs-steps-p strong { font-size: 13px; }
+.cs-steps-f, .cs-steps-miss, .cs-steps-note, .cs-steps-over { color: var(--muted); }
+.cs-steps-f { display: block; white-space: normal; font-size: 11px; }
+.cs-steps-mits { color: var(--text); }
+.cs-steps-tag { font-size: 10.5px; color: var(--accent); }
+.cs-steps-cum td { border-bottom: 0; background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.cs-steps tr[aria-current="step"] td { background: color-mix(in srgb, var(--accent) 14%, transparent); font-weight: 600; }
+/* step 15 review: on a narrow screen the step table becomes stacked cards (each cell labelled), so the rate and the
+   cumulative row wrap to the viewport instead of hiding behind a sideways scroll */
+@media (max-width: 600px) {
+  .cs-steps { min-width: 0; }
+  .cs-steps, .cs-steps tbody, .cs-steps tfoot, .cs-steps tr, .cs-steps td { display: block; width: auto; }
+  .cs-steps thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .cs-steps tbody tr { border-bottom: 1px solid var(--border); padding: 4px 0; }
+  .cs-steps td { border-bottom: 0; padding: 2px 10px; white-space: normal; }
+  .cs-steps td:first-child { white-space: normal; }
+  .cs-steps td[data-label]::before { content: attr(data-label) ": "; color: var(--muted); font-size: 11px; font-weight: 600; }
+  .cs-steps-p { white-space: normal; }
+  .cs-steps tfoot td { padding: 8px 10px; overflow-wrap: anywhere; }
+}
+.cs-pband { display: inline-block; width: 1.1em; text-align: center; }
+.cs-pband[data-band="gap"] { color: #e5484d; } .cs-pband[data-band="low"] { color: #f76b15; }
+.cs-pband[data-band="mid"] { color: #c78a00; } .cs-pband[data-band="high"] { color: #30a46c; }
+.cs-route-start { font-size: 12.5px; color: var(--muted); padding: 2px 4px; }
+.cs-rate-cap { border-left: 3px solid var(--accent); padding-left: 8px; }
+/* step 14: threat model sequences — the same panel, plus the step title and the run / profile notes */
+.cs-seq-title { color: var(--text); }
+.cs-seq-profile, .cs-seq-stale { border-left: 3px solid #f5a524; padding-left: 8px; }
+#csSeqWhy { flex-basis: 100%; }
+@media (max-width: 720px) { .cs-route-row { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
+/* console line kinds for the route */
+.ln-own .ln-tag, .ln-own .ln-text { color: #ff8a80; }
+.ln-det .ln-tag { color: #ffb020; } .ln-det .ln-text { color: #ffd38a; }
+.ln-block .ln-tag { color: #c3ccd8; } .ln-block .ln-text { color: #dfe7e3; }
+.ln-out .ln-tag { color: #8ec5ff; } .ln-out .ln-text { color: #e7ebf1; font-weight: 700; }
+/* step 15: the attempt's modelled block-rate line, coloured by band (the [%] tag + the words carry it without colour) */
+.ln-rate .ln-tag { color: #8ec5ff; } .ln-rate .ln-text { color: #e7ebf1; }
+/* step 15 addendum: the analyst's running cumulative line */
+.ln-sum .ln-tag { color: #c6a8ff; } .ln-sum .ln-text { color: #e7ebf1; }
+.ln-rate-gap .ln-tag { color: #ff6b6b; } .ln-rate-low .ln-tag { color: #ff9f5a; }
+.ln-rate-mid .ln-tag { color: #f5c542; } .ln-rate-high .ln-tag { color: #3ccf8e; }
+.cs-pv-wrap { white-space: normal; }
+.cs-kevclass { font: inherit; font-size: 10.5px; align-self: center; white-space: nowrap; cursor: pointer; color: #a3b6ac; background: none;
+  border: 0; padding: 0 2px; text-decoration: underline dotted; text-underline-offset: 2px; }
+.cs-kevclass:focus-visible { outline: 2px solid #8ef0c0; outline-offset: 1px; border-radius: 3px; }
+.cs-kevfull { flex-basis: 100%; font-size: 10.5px; }
+.cs-kevfull[hidden] { display: none; }
+@media (forced-colors: active) {
+  .cs-rseg { stroke: CanvasText; }
+  .cs-rseg-gap { stroke: Highlight; }
+  .cs-rbadge, .cs-rbadge[data-band] { color: CanvasText; background: Canvas; border-color: CanvasText; forced-color-adjust: none; }
+  .cs-pband, .cs-pband[data-band] { color: CanvasText; }
+  .cs-steps tr[aria-current="step"] td { outline: 2px solid Highlight; outline-offset: -2px; }
+  .cs-route-row { border-color: CanvasText; }
+  /* box-shadow is forced away here: mark "pressed" with a border, keep "focus" an outline ring further out */
+  .cs-route-row[aria-pressed="true"] { border: 2px solid Highlight; border-left-width: 6px; }
+  .cs-route-row:focus-visible { outline: 2px solid CanvasText; outline-offset: 3px; }
+  .cs-modebtn[aria-pressed="true"] { border: 2px solid Highlight; }
+  .cs-modebtn:focus-visible { outline: 2px solid CanvasText; outline-offset: 2px; }
+  .cs-modebtn[aria-disabled="true"] { color: GrayText; }
+}
+
+/* step 10-11: the simulated Threat Actor + Security Analyst dual-screen — illustrative, driven by the step-through walk.
+   Two equal columns: [panel · /clear · terminal]. Every box has a FIXED size (content scrolls inside, nothing resizes
+   with the number of commands). The screens are deliberate dark consoles in every theme; forced-colors falls back. */
+/* fixed heights that never depend on the number of commands */
+.cs-ops { margin: 14px 0; --term-h: 188px; --panel-h: 138px; --mono-f: var(--mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace); }
+.cs-ops-h { font-size: 15px; margin: 0 0 4px; }
+.cs-ops-banner { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+.cs-ops-status, .cs-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.cs-ops-idle { font-size: 13px; color: var(--muted); border: 1px dashed var(--border); border-radius: 10px; padding: 18px; text-align: center; background: var(--box); }
+.cs-ops-screens { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.cs-ops-col { display: flex; flex-direction: column; min-width: 0; }
+.cs-ops-col > section { margin: 0; }   /* the global `section` top margin must not open gaps inside the dock */
+
+/* the panels above each terminal (Target / Telemetry) */
+.cs-ops-panel { height: var(--panel-h); display: flex; flex-direction: column; border: 1px solid #1d2b23; border-radius: 10px;
+  background: #0b1310; color: #dfe7e3; overflow: hidden; }
+.cs-ops-psub { text-transform: none; letter-spacing: 0; font-weight: 500; color: #a3b6ac; }
+.cs-ops-phead { flex: none; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #7f948a;
+  padding: 6px 10px 4px; border-bottom: 1px solid #16231c; }
+.cs-ops-pbody { flex: 1; overflow: auto; padding: 5px 10px 6px; font-size: 12px; }
+.cs-ops-pbody:focus-visible { outline: 2px solid #8ef0c0; outline-offset: -2px; }
+.cs-pv-row { display: flex; gap: 8px; align-items: baseline; margin: 0 0 2px; min-width: 0; }
+.cs-pv-k { flex: none; width: 70px; color: #a3b6ac; font-size: 11px; }
+.cs-pv-v { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-pv-dim, .cs-ops-pbody .cs-pv-dim { color: #a3b6ac; margin: 0; }
+.cs-kevchips { display: flex; flex-wrap: wrap; gap: 4px 6px; white-space: normal; overflow: visible; }
+.cs-kevchip { font-family: var(--mono-f); font-size: 10.5px; color: #ffd0cc; background: #3a0f0f; border: 1px solid #a3302a;
+  border-radius: 4px; padding: 0 5px; }
+.cs-kevmore { font-size: 11px; color: #ff9d97; }
+.cs-tele-sum { margin: 0 0 4px; color: #a3b6ac; font-size: 11px; }
+.cs-tele-list { list-style: none; margin: 0; padding: 0; font-family: var(--mono-f); font-size: 11px; }
+.cs-tele-row { display: grid; grid-template-columns: 14px minmax(0, 1.4fr) minmax(0, 1.4fr) minmax(0, .6fr); gap: 6px;
+  padding: 1px 0; color: #9db0a6; }
+/* cells WRAP (the panel scrolls, its height stays fixed) so an Event ID / channel is never cut off */
+.cs-tele-row > span { white-space: normal; overflow-wrap: break-word; }   /* breaks at the <wbr> separators first */
+.cs-tele-row.is-marked { color: #dfe7e3; }
+.cs-tele-mark { color: #a3b6ac; }
+.cs-tele-row.is-marked .cs-tele-mark { color: #3ddc84; }
+.cs-tele-ch { color: #e6c27a; }
+.cs-tele-pl { color: #a3b6ac; }
+.cs-tele-dc { margin: 4px 0 0; font-size: 11px; color: #a3b6ac; }
+
+/* /clear sits OUTSIDE each terminal, between the panel and the terminal */
+.cs-ops-tools { display: flex; justify-content: flex-end; margin: 4px 0; }
+.cs-clear.cs-btn-sm { font-family: var(--mono-f); font-size: 12px; padding: 2px 9px; }
+
+/* the terminals: fixed height, scrolling history, never resizing with content */
+.cs-screen { position: relative; border: 1px solid #1d2b23; border-radius: 10px; overflow: hidden; color: #e7ebf1;
+  background: radial-gradient(130% 120% at 50% -20%, rgba(16,26,21,.94) 0%, rgba(4,8,6,.97) 75%); }
+.cs-screen-head { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 7px 12px;
+  border-bottom: 1px solid #1d2b23; background: rgba(12,19,16,.92); font-size: 12px; }
+.cs-screen-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: #e0a447; }
+.cs-attacker .cs-screen-dot { background: #ff5a52; }
+.cs-soc .cs-screen-dot { background: #3ddc84; }
+.cs-screen-title { font-weight: 600; }
+.cs-screen-tag { margin-left: auto; font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid #2b3645; color: #9aa7b8; }
+.cs-screen-tag:empty { display: none; }
+.cs-tag-illus { color: #e6b45e; border-color: #5a4a2a; }
+.cs-tag-ok { color: #6dd39e; border-color: #2c5a42; }
+.cs-tag-off { color: #9aa7b8; }
+.cs-screen-body.cs-tbody { position: relative; z-index: 1; height: var(--term-h); overflow-y: auto; overflow-x: hidden;
+  padding: 8px 12px 10px; font-family: var(--mono-f); font-size: 12px; line-height: 1.5; }
+.cs-tbody:focus-visible { outline: 2px solid #8ef0c0; outline-offset: -2px; }
+/* HuntVision's terminal has no third-party logo or product watermark. */
+.ln { white-space: pre-wrap; word-break: break-word; }
+/* a dark halo keeps every line readable over the 25% watermark strokes */
+.cs-attacker .ln { text-shadow: 0 0 2px #000, 0 0 4px #000; }
+.ln-sep { color: #8fa79a; margin-top: 6px; }
+.cs-tblock:first-child .ln-sep { margin-top: 0; }
+.ps-frame { color: #5aa7ff; }
+.ps-user { color: #ff5a52; font-weight: 700; }
+.ps-dir { color: #e7ebf1; font-weight: 700; }
+.ps-hash { color: #ff5a52; font-weight: 700; }
+.ln-cmd .ln-text { color: #e7ebf1; }
+.ln-tag { font-weight: 700; }
+.ln-info .ln-tag { color: #5aa7ff; }
+.ln-info .ln-text { color: #c9f0d2; }
+.ln-kev .ln-tag, .ln-kev .ln-text { color: #ff8a80; }
+.ln-note { color: #a9bdb3; }
+.ln-note .ln-tag { color: #a9bdb3; }
+.ln-shell .ps-user { color: #3ddc84; }
+.ln-shell .ln-text { color: #c9f0d2; }
+.ln-alert .ln-tag { color: #ff5a52; }
+.ln-alert .ln-text { color: #ffd38a; }
+.ln-quiet { color: #a9bdb3; }
+/* step 13: synthetic log lines + SigmaHQ rule lines in the analyst console */
+.ln-log { color: #9fb3c8; font-size: 11px; }
+.ln-log .ln-tag { color: #6aa9ff; }
+.ln-sigma .ln-tag { color: #c792ea; }
+.ln-sigma .ln-text { color: #e3c8f5; }
+/* step 13: the Telemetry panel's synthetic events → SigmaHQ rules section */
+.cs-sig { margin-top: 8px; padding-top: 6px; border-top: 1px solid #16231c; }
+.cs-sig-sum { margin: 0 0 4px; color: #dfe7e3; font-size: 11px; font-weight: 600; }
+.cs-sig-ev { margin: 0 0 6px; }
+.cs-sig-src { font-size: 11px; color: #a3b6ac; }
+.cs-sig-tag { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: #e6b45e; border: 1px solid #5a4a2a; border-radius: 4px; padding: 0 4px; }
+.cs-sig-line { display: block; font-family: var(--mono-f); font-size: 10.5px; color: #9fb3c8; white-space: normal; overflow-wrap: anywhere; margin: 2px 0; }
+.cs-sig-rules { list-style: none; margin: 2px 0 0; padding: 0; }
+.cs-sig-rule { font-size: 11px; margin: 0 0 3px; color: #dfe7e3; }
+.cs-sig-title { color: #e3c8f5; }
+.cs-sig-meta { color: #a3b6ac; }
+.cs-sig-lvl { font-family: var(--mono-f); font-size: 10px; padding: 0 5px; border-radius: 4px; border: 1px solid #3a4a42; color: #dfe7e3; }
+.cs-sig-lvl.lvl-critical { border-color: #ff5a52; color: #ffb3ae; }
+.cs-sig-lvl.lvl-high { border-color: #ff8a5a; color: #ffc4a8; }
+.cs-sig-lvl.lvl-medium { border-color: #e6c27a; color: #f2dcaa; }
+.cs-sig-lvl.lvl-low, .cs-sig-lvl.lvl-informational { border-color: #6aa9ff; color: #b9d5ff; }
+.cs-sig-why summary { cursor: pointer; color: #a3b6ac; font-size: 10.5px; }
+.cs-sig-why summary:focus-visible { outline: 2px solid #8ef0c0; outline-offset: 1px; }
+.cs-sig-yaml { font-family: var(--mono-f); font-size: 10.5px; color: #c9f0d2; background: #07100c; border: 1px solid #16231c; border-radius: 6px; padding: 4px 6px; margin: 3px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cs-sig-lic, .cs-sig-note, .cs-sig-none { font-size: 10.5px; overflow-wrap: anywhere; }   /* a rule-file path has no spaces: break it, not the panel */
+.cs-sig-foot { margin: 6px 0 0; font-size: 10.5px; color: #a3b6ac; }
+.cs-sig a { color: #8ec5ff; }
+.cs-sig a.cs-sig-title { color: #e3c8f5; text-decoration: underline; }   /* the rule title keeps the console's [SIGMA] lilac, still underlined as a link */
+.cs-ttail { margin-top: 6px; }
+.cs-cursor { color: #c9f0d2; }
+@media (prefers-reduced-motion: no-preference) { .cs-cursor { animation: cs-blink 1.1s steps(1) infinite; } }
+@keyframes cs-blink { 50% { opacity: 0; } }
+
+/* while the walk runs the section is a STICKY console dock: stepping scrolls the (tall) wire graph to the current
+   node beneath it, so the screens stay on screen. Opaque; its own ◀ ▶ ■ controls. */
+.cs-ops-ctl { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; }
+.cs-ops-scen { margin-left: 10px; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); }
+.cs-ops-scen.is-hyp { border-color: #c98a1a; color: #c98a1a; }
+.cs-ops-scen.is-none { border-style: dashed; }
+.cs-ops-pos { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 78px; text-align: center; white-space: nowrap; }
+.cs-ops.cs-ops-live { position: sticky; top: 8px; z-index: 20; background: var(--bg); padding: 8px 10px 10px;
+  border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 28px rgba(0,0,0,.28); }
+.cs-ops.cs-ops-live .cs-ops-h { display: none; }
+.cs-ops.cs-ops-live .cs-ops-banner { font-size: 11px; margin-bottom: 6px; }
+/* stepping AND keyboard focus scroll nodes into view BELOW the dock: the ops module publishes the pinned dock's height
+   (0 when it is not pinned). A scroll MARGIN on the nodes only — a page-wide scroll padding would also apply to the
+   dock's own controls and throw the page around whenever focus moves inside the dock. */
+.cs-node { scroll-margin-top: calc(var(--cs-dock-h, 0px) + 16px); }
+/* only while the dock is actually pinned (wide + tall enough): shrink on SHORT viewports so the docked console always
+   leaves room for the wire graph beneath it — still a fixed size, never driven by the number of commands */
+/* the Target / Telemetry panels: at least the size that shows Element, Technique, rate and Mitigations, and taller (up to
+   138px, which also shows the KEV row) only while the graph under the pinned dock keeps at least 240px (from ~740px tall) */
+@media (min-width: 721px) and (min-height: 561px) {
+  .cs-ops.cs-ops-live { --term-h: clamp(110px, calc(100vh - 520px), 188px); --panel-h: clamp(80px, min(max(calc((100vh - 380px) / 3), calc(100vh - 604px)), max(104px, calc(100vh - 604px))), 138px); }
+}
+@media (max-width: 720px) {
+  .cs-ops-screens { grid-template-columns: minmax(0, 1fr); }
+  .cs-ops.cs-ops-live { position: static; box-shadow: none; }   /* stacked screens are too tall to pin on a phone */
+}
+/* very short viewports: even the shrunken dock would leave too little graph, so it scrolls with the page */
+@media (max-height: 560px) { .cs-ops.cs-ops-live { position: static; box-shadow: none; } }
+@media (forced-colors: active) {
+  /* gradients and watermarks are not forced away, so reset the console backgrounds to system colours */
+  .cs-screen, .cs-screen-head, .cs-screen-body, .cs-ops-panel, .cs-wirecanvas { background: Canvas; color: CanvasText; }
+  .cs-attacker::before { display: none; }
+  .cs-wkev span { color: CanvasText; background: Canvas; border-color: CanvasText; }
+  .cs-screen, .cs-screen-head, .cs-screen-tag, .cs-ops-panel, .cs-kevchip { border-color: CanvasText; }
+  .cs-screen-dot { background: CanvasText; }
+  .cs-tbody .ln, .cs-tbody .ln *, .cs-ops-pbody, .cs-ops-pbody *, .cs-ops-phead, .cs-screen-tag, .cs-wnode .cs-nlabel { color: CanvasText; text-shadow: none; background: transparent; }
+  .cs-sig-lvl, .cs-sig-tag, .cs-sig-yaml { border-color: CanvasText; }
+  .cs-sig a, .cs-sig a.cs-sig-title { color: LinkText; }
+}
+
+/* 390px: boards stack single column, 16px gutter, no horizontal PAGE scroll. Below 560px the canvas collapses to
+   the table (the canonical SR surface), which the narrow view relies on. */
+@media (max-width: 560px) {
+  /* the band canvas AND the wire-diagram canvas both collapse to the table (the canonical SR surface + narrow
+     fallback — a graph of positioned nodes is not keyboard/SR-usable at phone width); the caption goes with them */
+  .cs-canvas, .cs-wirecanvas, .cs-flowcap { display: none; }
+  .cs-table-wrap { margin-top: 0; }
+}
+
+/* forced-colors: masks are unreliable, so the glyph + text carry meaning; the selection ring is an outline. */
+@media (forced-colors: active) {
+  .cs-ico { background-color: CanvasText; }
+  .cs-node:focus-visible, .cs-preset:focus-visible { outline: 2px solid Highlight; }
+  .cs-glow { box-shadow: 0 0 0 2px Highlight; }
+  /* box-shadow is dropped in forced-colors, so the walk's current-move ring (which does NOT follow focus) carries
+     an OUTLINE here — otherwise there is no on-board cue for which node is the current move. */
+  .cs-node.cs-step-on { outline: 3px solid Highlight; outline-offset: 2px; }
+  .cs-underlay .cs-wire, .cs-wirelayer .cs-wire { stroke: CanvasText; }
+  /* icon nodes: the tile ring + badge go to system colours; focus / current-move rings move onto the tile */
+  .cs-wtile, .cs-wtile .cs-glyph { border-color: CanvasText; background: Canvas; box-shadow: none; }
+  .cs-wnode:focus-visible .cs-wtile { outline: 2px solid Highlight; }
+  .cs-node.cs-wnode.cs-step-on { outline: none; }
+  .cs-node.cs-wnode.cs-step-on .cs-wtile { outline: 3px solid Highlight; outline-offset: 4px; }
+}
+
+/* ---------- Threat Library page (index.html): the SigmaHQ detection rules card. Scoped to #sigmaCards / .sigma-card ---------- */
+/* one card: as wide as its text reads well, not the whole column */
+#sigmaCards { grid-template-columns: minmax(0, 52em); }
+.sigma-card .sigma-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 2px 0 6px; }
+.sigma-card button[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.sigma-card button.primary[aria-disabled="true"]:hover { filter: none; }
+.sigma-card button:not(.primary)[aria-disabled="true"]:hover { background: var(--surface); }
+.sigma-card button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sigma-card details { font-size: 13px; color: var(--muted); margin: -4px 0 10px; }
+.sigma-card details summary { cursor: pointer; width: fit-content; }
+.sigma-card details ul { margin: 6px 0 0; padding-left: 18px; }
+.sigma-card details code { font-size: 12px; overflow-wrap: anywhere; }
+.sigma-card .sigma-skipped { margin-top: 4px; }
+.sigma-card .card-note a, .sigma-card dd a { color: inherit; }
+.sigma-card .sigma-licence { margin: 8px 0 0; }
+.sigma-card .sigma-strong, .sigma-card .sigma-strong summary { font-weight: 600; }
+/* during the download the visible count (every file) replaces the live region (every tenth), which stays for screen readers */
+.sigma-card .sigma-count { font-size: 13px; color: var(--muted); min-height: 1.4em; font-variant-numeric: tabular-nums; }
+.sigma-card .stage.sigma-sr { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* HuntVision identity: compact analyst navigation, crisp typography, and restrained surfaces. */
+body { font-family: Manrope, Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; line-height: 1.55; }
+header { box-shadow: 0 8px 26px rgba(18, 42, 64, .055); }
+header .wrap { min-height: 72px; gap: 18px; }
+.brand { flex-grow: 0; flex-shrink: 0; }
+.brand-mark { display: grid; place-items: center; flex: 0 0 38px; width: 38px; height: 38px; border-radius: 12px 12px 12px 4px;
+  background: linear-gradient(145deg, var(--accent), color-mix(in srgb, var(--accent) 68%, #14a7a0)); color: #fff;
+  font-size: 17px; font-weight: 800; letter-spacing: -.04em; box-shadow: 0 6px 15px color-mix(in srgb, var(--accent) 20%, transparent); }
+.brand-lockup { display: grid; gap: 3px; min-width: 0; }
+.brand-name { color: var(--text); font-size: 20px; line-height: 1; letter-spacing: -.045em; }
+.brand-accent { color: var(--accent) !important; }
+.brand-caption { color: var(--muted); font: 600 8px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .12em; white-space: nowrap; }
+nav { align-items: center; gap: 3px; }
+nav a { padding: 8px 11px; border-radius: 9px; font-size: 13px; font-weight: 650; transition: color .15s, background .15s, box-shadow .15s; }
+nav a:hover { color: var(--accent-strong); background: var(--surface-2); }
+nav a[aria-current="page"] { color: var(--accent-strong); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 20%, var(--border)); }
+.colour-pick { min-height: 38px; border-radius: 10px; padding: 6px 10px; font-size: 13px; font-weight: 650; background: var(--surface); }
+main { padding-top: 30px; }
+h1 { font-size: clamp(24px, 2.3vw, 32px); line-height: 1.16; letter-spacing: -.035em; }
+h2 { font-size: 17px; line-height: 1.3; letter-spacing: -.018em; }
+.sub { font-size: 15px; line-height: 1.65; }
+.card { border-radius: 14px; box-shadow: 0 8px 25px rgba(18, 42, 64, .045); }
+body[data-backdrop]::before { opacity: .16; }
+.signin-card { box-shadow: 0 20px 60px rgba(18, 42, 64, .09); }
+button, select, input, textarea { border-radius: 9px; }
+button.primary { box-shadow: 0 6px 15px color-mix(in srgb, var(--accent-strong) 18%, transparent); }
+@media (max-width: 800px) {
+  header .wrap { gap: 10px 12px; }
+  .brand { flex-basis: calc(100% - 11em); }
+  .brand-caption { letter-spacing: .08em; }
+  nav { order: 1; margin-left: 0; width: 100%; overflow-x: auto; padding-bottom: 2px; }
+  nav a { flex: 0 0 auto; }
+  .colour-pick { order: -1; margin-left: auto; }
+}
+.workbench-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px 34px; margin: 0 0 22px; padding: 4px 0 18px;
+  border-bottom: 1px solid var(--border); }
+.workbench-heading > div:first-child { min-width: 0; }
+.workbench-heading h1 { margin: 0 0 7px; }
+.workbench-heading .sub { margin: 0; max-width: 66ch; }
+.workbench-kicker { margin: 0 0 8px; color: var(--accent); font: 700 10px/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .14em; }
+.workbench-frameworks { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 7px; flex: 0 0 auto; max-width: 350px; }
+.workbench-frameworks span { border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--muted); padding: 7px 11px; font-size: 11px; font-weight: 650; white-space: nowrap; }
+@media (max-width: 800px) { .workbench-heading { align-items: flex-start; flex-direction: column; } .workbench-frameworks { justify-content: flex-start; max-width: none; } }

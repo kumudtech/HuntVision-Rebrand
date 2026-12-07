@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HuntVision · Threat Library</title>
+<script src="js/auth.js"></script>
+<script src="js/theme.js"></script>
+<link rel="stylesheet" href="css/app.css">
+<style>
+  /* the mapping group sits under the knowledge-base cards */
+  #mappingGroup > h2, #catalogGroup > h2 { margin-bottom: 4px; }
+  #mappingSource, #catalogSource { margin: 0 0 12px; max-width: 80ch; }
+  #mappingSource a, #catalogSource a { color: inherit; }
+  #mappingCountsWrap { margin-top: 12px; }
+  /* long version labels: the picker shrinks with the card instead of widening the page */
+  #mappingCards dl.kv dd, #catalogCards dl.kv dd { min-width: 0; }
+  #mappingCards select, #catalogCards select { max-width: 100%; }
+</style>
+</head>
+<body data-backdrop="data">
+<header>
+  <div class="wrap">
+    <a class="brand" href="index.html" aria-label="HuntVision home"><span class="brand-mark" aria-hidden="true">H</span><span class="brand-lockup"><span class="brand-name">Hunt<span class="brand-accent">Vision</span></span><small class="brand-caption">THREAT INTELLIGENCE · HUNT PLANNING</small></span></a>
+    <nav aria-label="Primary navigation">
+      <a href="index.html" aria-current="page">Threat Library</a>
+      <a href="simulator.html">Hunt Planning</a>
+      <a href="threatmodel.html">Threat Modeling</a>
+      <a href="cybersim.html">Cyber Simulation</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>Threat intelligence library</h1>
+  <p class="sub">
+    Pulls the official ATT&amp;CK STIX 2.1 bundles from
+    <a href="https://github.com/mitre-attack/attack-stix-data" target="_blank" rel="noopener">mitre-attack/attack-stix-data</a>
+    and the ATLAS release files from
+    <a href="https://github.com/mitre-atlas/atlas-data" target="_blank" rel="noopener">mitre-atlas/atlas-data</a>
+    into a local database in this browser. The Hunt Planning tab reads adversaries (ATT&amp;CK groups, software and campaigns;
+    ATLAS case studies, entities and software), techniques, mitigations and detection strategies from here.
+    It also pulls the Center for Threat-Informed Defense's mappings to ATT&amp;CK techniques of NIST SP 800-53 Rev 5
+    controls and of a selection of the CVEs in CISA's Known Exploited Vulnerabilities catalog, from
+    <a href="https://github.com/center-for-threat-informed-defense/mappings-explorer" target="_blank" rel="noopener">center-for-threat-informed-defense/mappings-explorer</a>,
+    which the Hunt Planning tab shows beside its results, and NIST's catalogue of every SP 800-53 Rev 5 control and
+    control enhancement from <a href="https://github.com/usnistgov/oscal-content" target="_blank" rel="noopener">usnistgov/oscal-content</a>,
+    which the Hunt Planning tab's NIST Maturity Assessment lists in full.
+    And it pulls SigmaHQ's open detection rules from
+    <a href="https://github.com/SigmaHQ/sigma" target="_blank" rel="noopener">SigmaHQ/sigma</a>,
+    which the Cyber Simulation checks against the synthetic log events it composes for each move.
+  </p>
+
+  <div class="toolbar">
+    <button id="pullBtn" class="primary" disabled>Pull</button>
+    <button id="checkBtn">Check for updates</button>
+    <label class="chk"><input type="checkbox" id="forceChk"> Re-pull even if up to date</label>
+    <span id="globalStatus" class="status-line"></span>
+  </div>
+
+  <div id="domainCards" class="grid"></div>
+
+  <section id="mappingGroup">
+    <h2>Control and vulnerability mappings (CTID)</h2>
+    <p id="mappingSource" class="status-line"></p>
+    <div id="mappingCards" class="grid"></div>
+  </section>
+
+  <section id="catalogGroup" hidden>
+    <h2>Control catalogue (NIST)</h2>
+    <p id="catalogSource" class="status-line"></p>
+    <div id="catalogCards" class="grid"></div>
+  </section>
+
+  <section id="sigmaGroup" hidden>
+    <h2>Detection rules</h2>
+    <div id="sigmaCards" class="grid"></div>
+  </section>
+
+  <section>
+    <h2>What's stored</h2>
+    <div class="card table-scroll"><table id="countsTable"></table></div>
+    <div id="mappingCountsWrap" class="card table-scroll"><table id="mappingCountsTable"></table></div>
+  </section>
+
+  <section>
+    <h2>Browse the local data</h2>
+    <div class="card">
+      <div class="search-row">
+        <input id="q" type="search" placeholder="Search name, ID or alias — e.g. APT28, T1059, Industroyer, AML.T0051, prompt injection">
+        <select id="qDomain"></select>
+        <select id="qKind"></select>
+      </div>
+      <div class="table-scroll"><table id="results"></table></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Pull history</h2>
+    <div class="card">
+      <div class="table-scroll"><table id="historyTable"></table></div>
+      <div class="toolbar" style="margin:12px 0 0">
+        <span id="storageInfo" class="status-line"></span>
+        <button id="clearBtn" class="link" style="margin-left:auto">Clear local database</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    MITRE ATT&amp;CK® data © The MITRE Corporation, used under the ATT&amp;CK Terms of Use.
+    MITRE ATLAS™ data © The MITRE Corporation, used under the Apache License 2.0.
+    Control and vulnerability mappings from the Center for Threat-Informed Defense's
+    <a href="https://ctid.mitre.org/mappings/" target="_blank" rel="noopener">Mappings Explorer</a>
+    © The MITRE Corporation, used under the Apache License 2.0.
+    NIST SP 800-53 and its OSCAL catalogue are publications of the National Institute of Standards and Technology; the Known Exploited
+    Vulnerabilities catalog is published by CISA.
+    Sigma detection rules © their authors, <a href="https://github.com/SigmaHQ/sigma" target="_blank" rel="noopener">SigmaHQ</a>,
+    used under the <a href="https://github.com/SigmaHQ/Detection-Rule-License" target="_blank" rel="noopener">Detection Rule License 1.1</a>.
+    Data stays in this browser's IndexedDB (<code>mitre-attack-db</code>, <code>threatsim-mappings</code>,
+    <code>threatsim-nist-catalog</code> and <code>threatsim-sigma</code>, legacy browser database identifiers retained for compatibility).
+  </div>
+</footer>
+
+<script src="js/vendor/js-yaml.min.js"></script>
+<script src="js/attack-db.js"></script>
+<script src="js/mappings-db.js"></script>
+<script src="js/nist-catalog.js"></script>
+<script src="js/sigma-db.js"></script>
+<script src="js/data-manager.js"></script>
+</body>
+</html>

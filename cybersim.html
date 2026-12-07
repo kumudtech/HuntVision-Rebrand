@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HuntVision · Cyber Simulation</title>
+<script src="js/auth.js"></script>
+<script src="js/theme.js"></script>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body data-backdrop="cyber-simulation">
+<header>
+  <div class="wrap">
+    <a class="brand" href="index.html" aria-label="HuntVision home"><span class="brand-mark" aria-hidden="true">H</span><span class="brand-lockup"><span class="brand-name">Hunt<span class="brand-accent">Vision</span></span><small class="brand-caption">THREAT INTELLIGENCE · HUNT PLANNING</small></span></a>
+    <nav aria-label="Primary navigation">
+      <a href="index.html">Threat Library</a>
+      <a href="simulator.html">Hunt Planning</a>
+      <a href="threatmodel.html">Threat Modeling</a>
+      <a href="cybersim.html" aria-current="page">Cyber Simulation</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="csEmpty" class="card empty-state" hidden></div>
+
+  <div id="csApp" class="cybersim" hidden>
+    <div class="cs-banner card" role="note">
+      <h1>Illustrative coverage map</h1>
+      <p id="csBannerGen">Each node is one ATT&amp;CK technique your selected adversaries use, coloured by whether the controls you
+         marked in the Hunt Planning mitigate or detect it. <strong>No exploit is run, and the colours are coverage, not a
+         likelihood of success.</strong> The bands are a tactic grouping, not a network tier; a grey node is a technique
+         ATT&amp;CK maps no control to, and a coloured node is a claim you made in the Hunt Planning, redrawn — not
+         verified implementation or efficacy.</p>
+      <p class="cs-banner-drawio" id="csBannerDrawio" hidden><strong>Uploaded architecture:</strong> each node is one of
+         <em>your</em> diagrammed elements, carrying one in-scope technique your adversaries use (or inert — no fitting
+         technique). The bands group your elements by kill-chain stage — a tactic grouping, not your network topology;
+         your real trust zone is shown on each element. The lines are your data flows (tm-parse), not attacker-reachable
+         paths. Only the techniques that land on an element are shown — this is not your whole posture.
+         The modelled route and the threat model sequences give each step a <em>modelled block rate</em> — it grows
+         with the share of the step’s relevant mitigations in place (Virtual Patching, hypothetical: <span class="cs-eff-vptxt">95%</span> on perimeter
+         steps), and the chances combine across the steps — the model you set, an assumption, not a measured likelihood.
+         <strong>No exploit is run.</strong></p>
+      <p class="cs-skip"><a href="#csTable">Skip to coverage table</a></p>
+    </div>
+
+    <div class="cs-controls" role="region" aria-label="Simulation controls">
+      <div id="csPosture"></div>
+      <!-- CTRLEFF: the two block-rate coefficients the route and the threat model sequences use (an uploaded architecture
+           only — a generated estate has no route and no rates, so the group stays hidden there). js/cybersim.js wires it. -->
+      <fieldset id="csEff" class="cs-eff" hidden>
+        <legend class="cs-eff-legend">Control Effectiveness</legend>
+        <div class="cs-eff-row">
+          <label class="cs-eff-lab" for="csEffBase">Baseline</label>
+          <input type="range" id="csEffBase" class="cs-eff-range" min="0.6" max="0.9" step="0.01" value="0.8"
+            aria-valuetext="80%" aria-describedby="csEffBaseHelp csEffNote">
+          <output class="cs-eff-out" id="csEffBaseOut" for="csEffBase">80%</output>
+          <p class="cs-eff-help cs-sr" id="csEffBaseHelp">The block rate of a step when all its relevant mitigations are in place;
+             fewer in place, proportionally less (60–90%).</p>
+        </div>
+        <div class="cs-eff-row">
+          <label class="cs-eff-lab" for="csEffVp">Virtual Patching<span class="cs-sr"> (hypothetical)</span></label>
+          <input type="range" id="csEffVp" class="cs-eff-range" min="0.91" max="0.98" step="0.01" value="0.95"
+            aria-valuetext="95%" aria-describedby="csEffVpHelp csEffNote">
+          <output class="cs-eff-out" id="csEffVpOut" for="csEffVp">95%</output>
+          <p class="cs-eff-help cs-sr" id="csEffVpHelp">The block rate of a perimeter step under the Virtual Patching scenario;
+             its other steps use the Baseline rate (91–98%).</p>
+        </div>
+        <p class="cs-eff-note cs-sr" id="csEffNote">An assumption you set — not a measured likelihood.</p>
+        <button type="button" id="csEffReset" class="cs-eff-reset">Reset<span class="cs-sr"> to defaults</span></button>
+      </fieldset>
+      <p class="cs-scenario-note card" id="csScenarioNote" role="note" hidden></p>
+      <div class="cs-control-btns">
+        <div id="csViewToggle" class="cs-viewtoggle-wrap" hidden></div>
+        <button id="csRefresh" type="button" class="cs-btn"
+          title="Re-roll the illustrative depiction: same threats and coverage, a different estate">Refresh Architecture</button>
+        <div id="csWalkGroup" class="cs-walkgroup" role="group"
+          aria-label="Step through your in-scope techniques in kill-chain stage order — a stage ordering, not an executed attack path; no exploit is run, and coverage is not a likelihood of success">
+          <div id="csWalkMode" class="cs-walkmode" role="group" aria-label="Walk mode">
+            <button type="button" class="cs-modebtn" data-mode="route" aria-pressed="true" tabindex="0"
+              title="Step an ASSUMED breach → pivot → objective route over your data flows (modelled block rates you set; not a verified attack path or a measured likelihood)">Modelled route</button>
+            <button type="button" class="cs-modebtn" data-mode="tour" aria-pressed="false" tabindex="-1"
+              title="Step every element in kill-chain stage order (a stage ordering, not a path)">Kill-chain tour</button>
+            <button type="button" class="cs-modebtn" data-mode="tmseq" aria-pressed="false" tabindex="-1" aria-disabled="true" aria-describedby="csSeqWhy"
+              title="Replay an attack sequence of your Threat Modeling run step for step, each step given a modelled block rate for the technique it cites (an assumed path from the threat model; not a verified attack path or a measured likelihood)">Threat model sequences</button>
+          </div>
+          <span id="csModeWhy" class="cs-modewhy" hidden></span>
+          <span id="csSeqWhy" class="cs-modewhy" hidden></span>
+          <button id="csWalk" type="button" class="cs-btn"
+            title="Step through each in-scope technique in kill-chain order (a stage ordering, not an attack path)">Step through walk</button>
+          <div id="csWalkBar" class="cs-walkbar" hidden>
+            <button id="csWalkPrev" type="button" class="cs-btn cs-btn-sm" aria-label="Previous move">◀ Prev</button>
+            <span id="csWalkPos" class="cs-walkpos" aria-hidden="true">Move 0 / 0</span>
+            <button id="csWalkNext" type="button" class="cs-btn cs-btn-sm" aria-label="Next move">Next ▶</button>
+            <button id="csWalkReset" type="button" class="cs-btn cs-btn-sm" aria-label="Reset to the first move">Reset</button>
+          </div>
+        </div>
+      </div>
+      <p class="cs-walknow" id="csWalkNow" role="status" aria-live="polite"></p>
+      <div class="cs-upload">
+        <label class="cs-btn cs-upload-label" for="csFile">Upload architecture
+          <input type="file" id="csFile" accept=".drawio,.xml,.pptx,.potx,.png,.jpg,.jpeg,.gif,.webp,.svg,.json">
+        </label>
+        <button id="csExample" type="button" class="cs-btn"
+          title="Load the bundled Sovereign AI reference architecture">Use the example architecture</button>
+        <button id="csBackGen" type="button" class="cs-btn" hidden
+          title="Return to the generated infrastructure">Back to generated infrastructure</button>
+      </div>
+      <p class="cs-control-sub" id="csModeSub">Refresh Architecture re-rolls the depiction only — same threats and coverage, a different illustrative estate. Or upload your own architecture (.drawio / .pptx / JSON) to draw your real elements.</p>
+      <p class="cs-upstatus" id="csUpStatus" role="status" aria-live="polite" hidden></p>
+      <p class="cs-dfd" id="csDfd" role="note" hidden></p>
+    </div>
+
+    <div id="csLive" class="cs-live" aria-live="polite"></div>
+
+    <section id="csOps" class="cs-ops" aria-label="Threat Actor and Security Analyst view — illustrative, driven by the step-through walk">
+      <div class="cs-ops-head">
+        <h2 class="cs-ops-h">Threat Actor &amp; Security Analyst</h2>
+        <p class="cs-ops-banner" role="note">Illustrative only. These example commands are associated with the ATT&amp;CK technique class — none is run against your system. The Security Analyst view reflects what your marked detections would plausibly surface. No exploit is executed; any block rate shown is the model you set (it grows with the share of relevant mitigations in place; Virtual Patching, hypothetical: <span class="cs-eff-vptxt">95%</span> on perimeter steps), not a measured likelihood.</p>
+      </div>
+    </section>
+
+    <section id="csRoute" class="cs-route card" aria-label="Modelled route" hidden></section>
+
+    <div id="csBoards"></div>
+    <div id="csTable" tabindex="-1"></div>
+  </div>
+</main>
+
+<div id="csScrim" class="cs-scrim" hidden></div>
+<aside id="csPanel" class="cs-panel" hidden role="dialog" aria-modal="true" aria-labelledby="csPanelTitle"></aside>
+
+<script src="js/attack-db.js"></script>
+<script src="js/sim-engine.js"></script>
+<script src="js/mappings-db.js"></script>
+<script src="js/tm-parse.js"></script>
+<script src="js/tm-dfdcheck.js"></script>
+<script src="js/cybersim-map.js"></script>
+<script src="js/cybersim-load.js"></script>
+<script src="js/attack-surface.js"></script>
+<script src="js/cybersim-estate.js"></script>
+<script src="js/cybersim-path.js"></script>
+<script src="js/cybersim-kev.js"></script>
+<script src="js/sigma-eval.js"></script>
+<script src="js/sigma-db.js"></script>
+<script src="js/cybersim-telemetry.js"></script>
+<script src="js/cybersim-tmseq.js"></script>
+<script src="js/cybersim.js"></script>
+<script src="js/cybersim-playbook.js"></script>
+<script src="js/cybersim-ops.js"></script>
+</body>
+</html>

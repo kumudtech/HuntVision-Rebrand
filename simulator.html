@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HuntVision · Hunt Planning</title>
+<script src="js/auth.js"></script>
+<script src="js/theme.js"></script>
+<link rel="stylesheet" href="css/app.css">
+<style>
+  /* ---- data-viz tokens: sequential blue (usage) + status (coverage) ---- */
+  :root {
+    --seq-1: #cde2fb; --seq-ink-1: #0b0b0b;
+    --seq-2: #9ec5f4; --seq-ink-2: #0b0b0b;
+    --seq-3: #6da7ec; --seq-ink-3: #0b0b0b;
+    --seq-4: #2a78d6; --seq-ink-4: #ffffff;
+    --seq-5: #1c5cab; --seq-ink-5: #ffffff;
+    --seq-6: #104281; --seq-ink-6: #ffffff;
+    --good: #0ca30c; --warning: #fab219; --critical: #d03b3b;
+    --status-ink-on-warning: #0b0b0b;
+    --cell-idle: var(--surface-2);
+    --series-1: #2a78d6;   /* the coverage chart's one series (categorical slot 1) */
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --seq-1: #104281; --seq-ink-1: #f0efec;
+      --seq-2: #184f95; --seq-ink-2: #f0efec;
+      --seq-3: #1c5cab; --seq-ink-3: #f0efec;
+      --seq-4: #2a78d6; --seq-ink-4: #ffffff;
+      --seq-5: #6da7ec; --seq-ink-5: #0b0b0b;
+      --seq-6: #9ec5f4; --seq-ink-6: #0b0b0b;
+      --series-1: #3987e5;
+    }
+  }
+  :root[data-theme="dark"] {
+    --seq-1: #104281; --seq-ink-1: #f0efec;
+    --seq-2: #184f95; --seq-ink-2: #f0efec;
+    --seq-3: #1c5cab; --seq-ink-3: #f0efec;
+    --seq-4: #2a78d6; --seq-ink-4: #ffffff;
+    --seq-5: #6da7ec; --seq-ink-5: #0b0b0b;
+    --seq-6: #9ec5f4; --seq-ink-6: #0b0b0b;
+    --series-1: #3987e5;
+  }
+
+  .sim { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 20px; align-items: start; }
+  @media (max-width: 1000px) { .sim { grid-template-columns: minmax(0, 1fr); } }
+
+  /* ---- profile builder ---- */
+  .builder { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 14px; }
+  @media (max-width: 1000px) { .builder { position: static; } }
+  .builder h2 { margin: 0 0 8px; }
+  .builder .card { padding: 14px; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; flex-wrap: wrap; }
+  .seg button { border: none; border-radius: 0; padding: 6px 12px; font-size: 14px; background: var(--box-small); }
+  .seg button + button { border-left: 1px solid var(--border); }
+  .seg button:hover:not(:disabled) { background: var(--box-small-on); }   /* hover stays as see-through as pressed */
+  .seg button[aria-pressed="true"], .seg button[aria-selected="true"] { background: var(--box-small-on); font-weight: 600; }
+  .seg .count { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+  .domain-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chipbox { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 999px;
+             padding: 4px 12px; font-size: 14px; cursor: pointer; }
+  .chipbox input { margin: 0; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 8px; }
+  .filters input[type="search"] { flex: 1 1 100%; font: inherit; font-size: 14px; padding: 7px 10px; border-radius: 8px;
+             border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+  .list-actions { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); margin-bottom: 6px; flex-wrap: wrap; }
+  .list-actions button { font-size: 13px; padding: 3px 10px; }
+  .list-actions .spacer { flex: 1; }
+  .pick-list { max-height: min(46vh, 520px); overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+  .pick { display: grid; grid-template-columns: auto 1fr auto; gap: 2px 8px; align-items: start; padding: 7px 10px;
+          border-bottom: 1px solid var(--border); cursor: pointer; font-size: 14px; }
+  .pick:last-child { border-bottom: none; }
+  .pick:hover { background: var(--surface-2); }
+  .pick input { margin: 3px 0 0; }
+  .pick .nm { font-weight: 500; overflow-wrap: anywhere; }
+  .pick .meta { grid-column: 2 / 4; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pick .tc { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .dbadge { font-size: 11px; border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; margin-left: 4px; color: var(--muted); font-weight: 400; }
+  .opt { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; margin: 6px 0; }
+  .opt input { margin-top: 4px; }
+  .opt small { display: block; color: var(--muted); font-size: 12px; }
+  details.dd summary { cursor: pointer; font-size: 14px; margin-top: 8px; }
+  .plat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; margin-top: 6px; font-size: 13px; }
+  .plat-grid label { display: flex; gap: 6px; align-items: center; }
+  .plat-grid .plat-h { grid-column: 1 / -1; margin-top: 6px; font-size: 12px; color: var(--muted); }
+  .plat-grid .plat-h:first-child { margin-top: 0; }
+  .pick-family { margin-bottom: 8px; }
+
+  /* ---- results ---- */
+  .profile-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 14px; min-height: 32px; }
+  .profile-bar .label { color: var(--muted); font-size: 14px; margin-right: 4px; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; background: var(--box-small); border: 1px solid var(--border);
+          border-radius: 999px; padding: 2px 4px 2px 10px; font-size: 13px; }
+  .chip .k { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+  .chip button { border: none; background: none; padding: 0 6px; font-size: 15px; line-height: 1; color: var(--muted); border-radius: 999px; }
+  .chip .nm { cursor: pointer; }
+  .chip .nm:hover { text-decoration: underline; }
+
+  /* KPI tiles two by two, the coverage tile on a row of its own below them (four tiles in a row from 720px); from
+     920px the four tiles sit two by two beside the coverage tile. In the coverage tile the headline figure comes
+     first, then the spider chart, then the chart's key; from 560px the figure and the key sit to the left of the chart */
+  .kpis-wrap { container: kpis / inline-size; margin-bottom: 16px; }
+  .kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .kpis .hero { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "chart" "key";
+                gap: 12px 28px; }
+  .kpis .hero-head { grid-area: head; min-width: 0; }
+  .kpis .hero .spider { grid-area: chart; }
+  .kpis .hero .sp-key { grid-area: key; min-width: 0; }
+  @container kpis (min-width: 560px) {
+    .kpis .hero { grid-template-columns: minmax(180px, .9fr) minmax(0, 2fr); grid-template-rows: auto 1fr; grid-template-areas: "head chart" "key chart"; }
+  }
+  @container kpis (min-width: 720px) {
+    .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .kpis .hero { grid-template-columns: minmax(210px, 1fr) minmax(0, 2.5fr); }
+  }
+  @container kpis (min-width: 920px) {
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 4fr); }
+    .kpis .hero { grid-column: 3; grid-row: 1 / span 2; grid-template-columns: minmax(200px, 1fr) minmax(0, 2.2fr); }
+  }
+  .tile { background: var(--box-small); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+  .tile.hero { background: var(--box); }   /* the coverage card with the chart is a large box: 20% */
+  .tile .lbl { color: var(--muted); font-size: 13px; }
+  .tile .val { font-size: 28px; font-weight: 600; line-height: 1.2; margin-top: 2px; }
+  .tile .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .hero .val { font-size: 40px; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; }
+  .hero .val small { font-size: 16px; font-weight: 500; color: var(--muted); }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+
+  /* the spider chart: coverage level per tactic (rings 1-3), one series */
+  .sp-key ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+  .sp-key li { display: flex; align-items: center; gap: 8px; }
+  .sp-key .sp-icons { min-width: 36px; }
+  /* forced colours (Windows high contrast) keep the chart's ring and dot colours: keep the key's too, so they match */
+  .sp-key .stat-badge, .sp-track { forced-color-adjust: none; }
+  .sp-how { margin-top: 10px; font-size: 12px; color: var(--muted); }
+  .sp-how summary { cursor: pointer; font-size: 12.5px; width: fit-content; }
+  .sp-how p { margin: 6px 0 0; max-width: 48ch; }
+  .spider { margin: 0; min-width: 0; }
+  .sp-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; }
+  .sp-title { font-weight: 600; }
+  .sp-domain { color: var(--muted); }
+  .sp-head .seg button { padding: 3px 10px; font-size: 13px; }
+  .sp-foot { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 12px; margin-top: 4px; }
+  .sp-foot .sp-notes { flex: 1 1 220px; min-width: 0; }
+  /* a toggle, like the .seg ones: 30% see-through */
+  .sp-btn { flex: none; padding: 3px 10px; font-size: 13px; background: var(--box-small); }
+  .sp-btn:hover:not(:disabled), .sp-btn[aria-pressed="true"] { background: var(--box-small-on); }
+  .sp-btn[aria-pressed="true"] { font-weight: 600; }
+  .sp-plot { margin-top: 8px; }
+  .sp-svg { display: block; width: 100%; height: auto; }
+  .sp-svg:focus { outline: none; }
+  .sp-svg:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+  .sp-band { fill: transparent; }
+  .sp-band.on { fill: var(--text); fill-opacity: .06; }
+  .sp-spoke { stroke: var(--border); stroke-width: 1; }
+  .sp-spoke.on { stroke: var(--muted); }
+  .sp-ring { fill: none; stroke-width: 1.5; stroke-linejoin: round; }
+  .sp-ring.l1 { stroke: var(--critical); } .sp-ring.l2 { stroke: var(--warning); } .sp-ring.l3 { stroke: var(--good); }
+  .sp-ringnum { fill: var(--muted); font-size: 10.5px; font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+  .sp-area { fill: var(--series-1); fill-opacity: .1; stroke: var(--series-1); stroke-width: 2; stroke-linejoin: round; }
+  .sp-dot { stroke: var(--surface); stroke-width: 2; }
+  .sp-dot.l1 { fill: var(--critical); } .sp-dot.l2 { fill: var(--warning); } .sp-dot.l3 { fill: var(--good); }
+  .sp-label { fill: var(--text); }
+  .sp-label.on { text-decoration: underline; }
+  .sp-hit { fill: transparent; }
+  .sp-notes { font-size: 12px; color: var(--muted); }
+  .sp-notes p { margin: 0; }
+  .sp-notes p + p { margin-top: 4px; }
+  .sp-crowd { margin: 0 0 6px; font-size: 12px; color: var(--muted); }
+  .spider .sp-table-wrap:not(.vh) { margin-top: 10px; }
+  /* wider than a phone the table has a row of its own under the KPI tiles, as wide as all of them (simulator.js moves
+     it there from under the chart), looking like a tile */
+  .kpis > .sp-table-wrap { grid-column: 1 / -1; min-width: 0; }
+  .kpis > .sp-table-wrap:not(.vh) { background: var(--box); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+  .kpis > .sp-table-wrap .sp-table { width: auto; }   /* six columns read better at their own width than spread over the row */
+  /* while hidden, the table's sideways scroller must not scroll: a scroller is a Tab stop, and this one is invisible */
+  .sp-table-wrap.vh .table-scroll { overflow: visible; }
+  .sp-table { font-size: 13px; }
+  .sp-table-note { margin: 0 0 6px; font-size: 12px; color: var(--muted); }
+  .sp-table tbody th { color: var(--text); font-weight: 400; }
+  .tip .tip-val { color: var(--text); font-size: 14px; }
+  /* fewer than three tactics: a dot per tactic on a 1-3 line */
+  .sp-rows { display: grid; grid-template-columns: minmax(0, max-content) minmax(120px, 1fr) auto; align-items: center; gap: 8px 12px;
+             font-size: 13px; margin: 10px 0 6px; }
+  .sp-row { display: contents; }
+  .sp-scale { position: relative; height: 14px; margin: 0 6px; font-size: 11px; font-weight: 600; color: var(--muted); }
+  .sp-scale span { position: absolute; top: 0; transform: translateX(-50%); }
+  .sp-scale .l1 { left: 0; } .sp-scale .l2 { left: 50%; } .sp-scale .l3 { left: 100%; }
+  .sp-row-name { overflow-wrap: anywhere; }
+  .sp-track { position: relative; height: 18px; margin: 0 6px; }
+  .sp-track::before { content: ""; position: absolute; left: 0; right: 0; top: 8px; height: 2px; background: var(--border); }
+  .sp-tick { position: absolute; top: 3px; width: 2px; height: 12px; margin-left: -1px; border-radius: 1px; }
+  .sp-tick.l1 { left: 0; background: var(--critical); } .sp-tick.l2 { left: 50%; background: var(--warning); } .sp-tick.l3 { left: 100%; background: var(--good); }
+  .sp-mark { position: absolute; top: 3px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; box-shadow: 0 0 0 2px var(--surface); }
+  .sp-mark.l1 { background: var(--critical); } .sp-mark.l2 { background: var(--warning); } .sp-mark.l3 { background: var(--good); }
+  .sp-row-val { font-variant-numeric: tabular-nums; }
+
+  /* eight tabs on one row at 1280px (results column about 868px): 14px labels, compact padding, short labels for the
+     mapping tabs. Narrower screens wrap the row so every tab stays visible; from 1280px up (where it fits even for
+     the largest profiles) it never wraps, and scrolls sideways in the rare case it is still too wide */
+  .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 12px; flex-wrap: wrap; }
+  @media (min-width: 1280px) { .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; } }
+  .tabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 8px 10px; color: var(--muted);
+                 font-size: 14px; white-space: nowrap; flex: none; }
+  .tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+  .tabs .count { font-weight: 400; font-variant-numeric: tabular-nums; font-size: 13px; }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+  /* export toolbar beside the profile (not in the tab bar, so the tabs keep one row) */
+  /* "Threat profile" on the left of the export buttons, the selected threats on the row below it */
+  .results-head { display: grid; grid-template-columns: max-content minmax(0, 1fr); grid-template-areas: "title export" "chips chips";
+                  gap: 8px 16px; align-items: start; margin-bottom: 14px; }
+  .profile-title { grid-area: title; color: var(--muted); font-size: 14px; padding-top: 6px; white-space: nowrap; }
+  .results-head .export-bar { grid-area: export; justify-self: end; }
+  .results-head .profile-bar { grid-area: chips; margin-bottom: 0; min-height: 0; }
+  .results-head .profile-bar:empty { display: none; }
+  .profile-bar .clear-all { margin-left: auto; }
+  @media (max-width: 700px) {
+    .results-head { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "chips" "export"; }
+    .results-head .profile-title { white-space: normal; }
+    .results-head .export-bar { align-items: flex-start; justify-self: start; }
+    .results-head .export-buttons { justify-content: flex-start; }
+    .results-head .export-status { text-align: left; }
+  }
+  .export-bar { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; max-width: 100%; }
+  .export-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+  .export-bar button { border: 1px solid var(--border); border-radius: 8px; padding: 5px 10px; font-size: 13px; color: var(--text); white-space: nowrap; }
+  .export-bar button.primary { background: var(--accent-strong); border-color: var(--accent-strong); color: var(--accent-text); font-weight: 600; }
+  .export-bar button.primary:hover:not([aria-disabled="true"]) { background: var(--accent-strong); filter: brightness(1.08); }
+  .export-bar button[aria-disabled="true"] { opacity: .65; cursor: progress; }
+  /* width 0 + min-width 100%: the status line takes the button row's width and never widens the toolbar, so a long
+     message cannot push the toolbar onto its own row (and the buttons out from under the pointer); the file name
+     ellipsizes and is in full in the title */
+  .export-status { min-height: 1.4em; width: 0; min-width: 100%; font-size: 12px; color: var(--muted); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .export-status.err { color: var(--err); white-space: normal; }
+  .tab-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; font-size: 14px; }
+  /* the tabs, the tab's notes and "Clear all" sit straight on the page: the page colour behind them, feathered into the
+     drawing (as app.css does for the intro, status lines and footer). The tabs touch each other and the bar's line, so
+     theirs is not feathered */
+  .tab-tools > :is(.toggle, .scale, .hint), .profile-bar .clear-all,
+  #tabBody > :is(p.hint, details.mapnote) { background: var(--bg); box-shadow: 0 0 4px 4px var(--bg); }
+  #tabBody > :is(p.hint, details.mapnote) { width: fit-content; }   /* the tab's own notes: only as wide as the text */
+  .tabs > button { background: var(--bg); }
+  .tab-tools .spacer { flex: 1; }
+  .tab-tools input[type="search"] { font: inherit; font-size: 14px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border);
+        background: var(--surface); color: var(--text); min-width: 220px; }
+  .tab-tools button { font-size: 14px; padding: 6px 12px; }
+  .hint { color: var(--muted); font-size: 13px; }
+
+  /* matrix */
+  .matrix-scroll { overflow-x: auto; padding-bottom: 8px; }
+  .matrix { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(150px, 1fr); gap: 6px; min-width: min-content; }
+  .mcol h3 { font-size: 13px; margin: 0 0 6px; padding: 6px 8px; background: var(--box-small); border: 1px solid var(--border); border-radius: 6px; }
+  .mcol h3 .n { display: block; color: var(--muted); font-weight: 400; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .mgroup { margin-bottom: 4px; }
+  .cell { display: block; width: 100%; text-align: left; font-size: 12px; line-height: 1.3; padding: 5px 7px; border-radius: 4px;
+          border: 1px solid transparent; background: var(--cell-idle); color: var(--muted); margin-bottom: 2px; position: relative; }
+  .cell:hover:not(:disabled) { outline: 2px solid var(--text); outline-offset: -1px; background: var(--cell-idle); }
+  .cell .id { display: block; font-family: var(--mono); font-size: 10.5px; opacity: .85; }
+  .cell.sub { margin-left: 10px; width: calc(100% - 10px); }
+  .cell.used { color: var(--text); }
+  .cell .badge { position: absolute; top: 4px; right: 5px; font-size: 10.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .cell .st { font-weight: 700; margin-right: 4px; }
+  .cell.u1 { background: var(--seq-1); color: var(--seq-ink-1); } .cell.u1:hover { background: var(--seq-1); }
+  .cell.u2 { background: var(--seq-2); color: var(--seq-ink-2); } .cell.u2:hover { background: var(--seq-2); }
+  .cell.u3 { background: var(--seq-3); color: var(--seq-ink-3); } .cell.u3:hover { background: var(--seq-3); }
+  .cell.u4 { background: var(--seq-4); color: var(--seq-ink-4); } .cell.u4:hover { background: var(--seq-4); }
+  .cell.u5 { background: var(--seq-5); color: var(--seq-ink-5); } .cell.u5:hover { background: var(--seq-5); }
+  .cell.u6 { background: var(--seq-6); color: var(--seq-ink-6); } .cell.u6:hover { background: var(--seq-6); }
+  .cell.s-covered, .cell.s-mitigated, .cell.s-detected, .cell.s-gap { color: var(--text); border-left-width: 4px; }
+  .cell.s-covered   { background: color-mix(in srgb, var(--good) 18%, var(--surface)); border-left-color: var(--good); }
+  .cell.s-mitigated, .cell.s-detected { background: color-mix(in srgb, var(--warning) 20%, var(--surface)); border-left-color: var(--warning); }
+  .cell.s-gap       { background: color-mix(in srgb, var(--critical) 16%, var(--surface)); border-left-color: var(--critical); }
+  .scale { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .scale .ramp { display: inline-flex; gap: 2px; }
+  .scale .ramp span { width: 18px; height: 10px; border-radius: 2px; display: inline-block; }
+
+  .stat-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; white-space: nowrap; }
+  .stat-badge .ic { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 4px; font-size: 10.5px; font-weight: 700; color: #fff; }
+  .ic.covered { background: var(--good); }
+  .ic.mitigated, .ic.detected { background: var(--warning); color: var(--status-ink-on-warning); }
+  .ic.gap { background: var(--critical); }
+
+  /* tables */
+  .data td, .data th { vertical-align: top; }
+  .data th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+  .data th.sortable:hover { color: var(--text); }
+  /* the header's sort control: a button (Tab stop, Enter/Space) that reads as the header text */
+  .data th.sortable .sortbtn { font: inherit; color: inherit; background: none; border: none; border-radius: 4px; padding: 0; margin: 0;
+    cursor: pointer; text-align: inherit; white-space: nowrap; }
+  .data th.sortable .sortbtn:hover:not(:disabled) { background: none; }
+  .data th.sortable .sortbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .data th[aria-sort="ascending"]::after { content: " ▲"; font-size: 10px; }
+  .data th[aria-sort="descending"]::after { content: " ▼"; font-size: 10px; }
+  .data tr.click { cursor: pointer; }
+  .data tr.click:hover td { background: var(--surface-2); }
+  .data tr.inplace td { background: color-mix(in srgb, var(--good) 8%, transparent); }
+  .data .muted { color: var(--muted); }
+  .data .small { font-size: 12px; color: var(--muted); }
+  .meter { display: flex; align-items: center; gap: 8px; min-width: 140px; }
+  .meter .track { flex: 1; height: 6px; background: var(--seq-1); border-radius: 3px; overflow: hidden; }
+  .meter .fill { height: 100%; background: var(--seq-4); border-radius: 3px; }
+  .meter .v { font-variant-numeric: tabular-nums; font-size: 13px; min-width: 64px; text-align: right; }
+  .tags { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tag { font-size: 11.5px; border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; color: var(--muted); white-space: nowrap; }
+  h3.domain-h { font-size: 15px; margin: 18px 0 8px; }
+  h3.domain-h:first-child { margin-top: 0; }
+
+  /* empty state */
+  .empty-state { text-align: center; padding: 48px 16px; color: var(--muted); }
+  .empty-state h2 { color: var(--text); font-size: 18px; }
+  .examples { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; }
+
+  /* tooltip (in a window under 336px, narrower than the window, so it keeps 8px clear of both edges) */
+  .tip { position: fixed; z-index: 50; pointer-events: none; background: var(--surface); color: var(--text); border: 1px solid var(--border);
+         border-radius: 8px; padding: 8px 10px; font-size: 12.5px; max-width: min(320px, 100vw - 16px); box-shadow: 0 6px 24px rgba(0,0,0,.18); }
+  .tip b { display: block; font-size: 13px; }
+  .tip .row { color: var(--muted); }
+
+  /* drawer */
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 40; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(640px, 100vw); z-index: 41; background: var(--bg);
+            border-left: 1px solid var(--border); overflow-y: auto; padding: 18px 20px 40px; }
+  .drawer .close { position: sticky; top: 0; float: right; z-index: 1; }
+  .drawer h2 { font-size: 20px; margin: 4px 40px 4px 0; }
+  .drawer .kicker { color: var(--muted); font-size: 13px; }
+  .drawer section { margin-top: 20px; }
+  .drawer h3 { font-size: 14px; margin: 0 0 8px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .drawer .item { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; font-size: 14px; }
+  .drawer .item .hd { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .drawer .item .hd .grow { flex: 1; }
+  .drawer .md { font-size: 14px; color: var(--text); }
+  .drawer .md p { margin: 6px 0; }
+  .drawer .md ul { margin: 6px 0; padding-left: 20px; }
+  .drawer .md pre { margin: 6px 0; padding: 8px 10px; background: var(--surface-2); border-radius: 6px; font-size: 12.5px;
+                    white-space: pre-wrap; overflow-wrap: anywhere; }
+  .drawer .md blockquote { margin: 6px 0; padding-left: 10px; border-left: 3px solid var(--border); color: var(--muted); }
+  .drawer .md .md-table { overflow-x: auto; margin: 6px 0; }
+  .drawer .md table { border-collapse: collapse; font-size: 12.5px; }
+  .drawer .md th, .drawer .md td { border: 1px solid var(--border); padding: 3px 6px; text-align: left; vertical-align: top; }
+  .drawer .facts { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+  .drawer .facts div { overflow-wrap: anywhere; }
+  .drawer .facts b { color: var(--text); font-weight: 600; }
+  .drawer details { margin-top: 6px; }
+  .drawer details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+  .drawer .ls { width: 100%; font-size: 12.5px; margin-top: 6px; }
+  .drawer .ls td { padding: 4px 6px; }
+  .drawer ul.refs { margin: 6px 0; padding-left: 20px; font-size: 13px; }
+  .drawer ul.refs li { margin: 2px 0; }
+  .linkish { background: none; border: none; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; text-align: left; }
+  .linkish.mono { font-family: var(--mono); font-size: 13px; }
+  /* a table cell that opens the drawer: reads as text, underlined on hover and focus */
+  .cellbtn { background: none; border: none; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 0; }
+  button.cellbtn:hover:not(:disabled), button.cellbtn:focus-visible { text-decoration: underline; background: none; }
+  .data td .mono { white-space: nowrap; }
+
+  /* NIST 800-53 and KEV (CTID mappings) */
+  .map-cover { margin: 0 0 8px; }
+  details.mapnote { margin: 0 0 10px; font-size: 13px; }
+  details.mapnote summary { cursor: pointer; color: var(--muted); }
+  details.mapnote ul.refs { margin: 6px 0; padding-left: 20px; }
+  details.mapnote ul.refs li { margin: 2px 0; }
+  details.mapnote .kicker { color: var(--muted); font-size: 12px; margin: 8px 0 0; text-transform: uppercase; letter-spacing: .04em; }
+  button.tag { background: none; font: inherit; font-size: 11.5px; line-height: 1.5; cursor: pointer; }
+  button.tag:hover { background: var(--surface-2); color: var(--text); }
+  .tag.mono { font-family: var(--mono); font-size: 11px; }
+  .tag.via, .tag.nomap { border-style: dashed; }
+  .drawer .note-line { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; margin-top: 4px; }
+  .drawer .note-line .md, .drawer .note-line .kicker { flex: 1 1 100%; }
+  .drawer .muted { color: var(--muted); }
+  .drawer .small { font-size: 12px; }
+  .drawer .small-print { margin-top: 20px; font-size: 12px; color: var(--muted); }
+  .toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+  /* the 5-step implementation slider (Mitigations / Detections tabs and the drawer): level name under the track, on one
+     line. In a table it is narrow (the tables fit where they did with a checkbox, rows about their old height; level 0's
+     name is shortened there); in the drawer it has room. */
+  .lvl { display: inline-flex; flex-direction: column; align-items: stretch; width: 70px; min-width: 70px; vertical-align: top; }
+  .lvl input[type=range] { width: 100%; min-width: 0; height: 22px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+  .lvl input[type=range]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .lvl .lvl-name { font-size: 10.5px; line-height: 12px; white-space: nowrap; color: var(--text); text-align: center; }
+  .lvl[data-level="0"] .lvl-name { color: var(--muted); }
+  .data td.lvl-cell { padding: 2px 4px; }
+  .data td.lvl-cell .lvl-name { margin: 0 -4px; }   /* the name may use the cell's side padding: room for "Risk-Informed" in any UI font */
+  .lvl-toggle { align-items: center; }
+  .lvl-toggle .lvl { width: 132px; min-width: 132px; }
+  .lvl-toggle .lvl .lvl-name { font-size: 11px; line-height: 1.25; margin-top: 1px; }
+  @media (forced-colors: active) { .lvl input[type=range] { accent-color: auto; } }
+</style>
+</head>
+<body data-backdrop="war-room">
+<header>
+  <div class="wrap">
+    <a class="brand" href="index.html" aria-label="HuntVision home"><span class="brand-mark" aria-hidden="true">H</span><span class="brand-lockup"><span class="brand-name">Hunt<span class="brand-accent">Vision</span></span><small class="brand-caption">THREAT INTELLIGENCE · HUNT PLANNING</small></span></a>
+    <nav aria-label="Primary navigation">
+      <a href="index.html">Threat Library</a>
+      <a href="simulator.html" aria-current="page">Hunt Planning</a>
+      <a href="threatmodel.html">Threat Modeling</a>
+      <a href="cybersim.html">Cyber Simulation</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="workbench-heading">
+    <div>
+      <p class="workbench-kicker">HUNT PLANNING · ATT&amp;CK + ATLAS</p>
+      <h1>Build an analyst-ready threat profile</h1>
+      <p class="sub">Select relevant adversaries, inspect their techniques, and turn coverage gaps into focused hunt leads.</p>
+    </div>
+    <div class="workbench-frameworks" aria-label="Included threat knowledge bases"><span>ATT&amp;CK Enterprise · ICS · Mobile</span><span>MITRE ATLAS</span></div>
+  </div>
+  <div id="noData" class="card empty-state" hidden>
+    <h2>No ATT&amp;CK or ATLAS data stored yet</h2>
+    <p>Pull the Enterprise ATT&amp;CK, ICS ATT&amp;CK and ATLAS datasets first, then come back here.</p>
+    <p><a href="index.html">Go to the Threat Library page →</a></p>
+  </div>
+
+  <div id="app" class="sim" hidden>
+    <!-- ============ profile builder ============ -->
+    <aside class="builder" aria-label="Threat profile builder">
+      <div class="card">
+        <h2>Domains</h2>
+        <div id="domainChips" class="domain-chips"></div>
+        <div id="dataVersion" class="hint" style="margin-top:8px"></div>
+      </div>
+
+      <div class="card">
+        <h2>Threats</h2>
+        <div class="seg pick-family" id="pickFamily" role="group" aria-label="Knowledge base" hidden></div>
+        <div class="seg" role="tablist" id="pickTabs"></div>
+        <div class="filters">
+          <input id="pickSearch" type="search" placeholder="Filter by name, ID or alias">
+          <label class="toggle"><input type="checkbox" id="pickDesc"> Also match descriptions (e.g. “energy”, “Ukraine”)</label>
+          <select id="swType" hidden aria-label="Software type">
+            <option value="">Malware &amp; tools</option><option value="malware">Malware</option><option value="tool">Tools</option>
+          </select>
+          <select id="swPlatform" hidden aria-label="Software platform"></select>
+          <select id="swCategory" hidden aria-label="Software category"></select>
+          <select id="csType" hidden aria-label="Case study type"></select>
+          <select id="entType" hidden aria-label="Entity type"></select>
+          <select id="purpose" hidden aria-label="ATLAS activity purpose"></select>
+          <select id="campSince" hidden aria-label="Active since"></select>
+        </div>
+        <div class="list-actions">
+          <span id="pickShown"></span><span class="spacer"></span>
+          <button id="pickAll">Select all shown</button>
+          <button id="pickNone">Clear selection</button>
+        </div>
+        <div id="pickList" class="pick-list" role="listbox" aria-multiselectable="true"></div>
+      </div>
+
+      <div class="card">
+        <h2>Scope</h2>
+        <label class="opt"><input type="checkbox" id="optSoftware">
+          <span>Include software they use<small id="optSoftwareHint">Add techniques from malware and tools linked to selected groups and campaigns</small></span></label>
+        <label class="opt"><input type="checkbox" id="optCampaigns">
+          <span><span id="optCampaignsLabel">Include attributed campaigns</span><small id="optCampaignsHint">Add techniques from campaigns attributed to selected groups</small></span></label>
+        <details class="dd" id="platDetails">
+          <summary>Platforms: <span id="platSummary">all</span></summary>
+          <div id="platGrid" class="plat-grid"></div>
+          <div class="list-actions" style="margin-top:6px"><button id="platClear">All platforms</button></div>
+        </details>
+      </div>
+    </aside>
+
+    <!-- ============ results ============ -->
+    <section id="results" aria-live="polite">
+      <div class="results-head">
+        <div class="profile-title" id="profileTitle">Threat profile</div>
+        <div class="profile-bar" id="profileBar"></div>
+        <div class="export-bar" id="exportBar" role="toolbar" aria-label="Export" hidden>
+          <div class="export-buttons">
+            <button id="exportReview" aria-disabled="false"
+              title="Security Architecture Review (.xlsx): the executive summary with a spider chart of mitigation and detection coverage by tactic, and the NIST SP 800-53 Rev 5 controls in scope for this threat profile with their related mitigations, detections and known exploited CVEs, a control status from the mitigations marked in place, and blank Current controls and Recommendations columns to complete">Security Architecture Review</button>
+            <button id="exportMaturity" aria-disabled="false"
+              title="NIST Maturity Assessment (.xlsx): every NIST SP 800-53 Rev 5 control and enhancement with its description, the related ATT&amp;CK mitigations of this threat profile and their implementation levels, the techniques behind them, a priority, a Current State from the levels set on the Mitigations tab, Target State, Observations, and an executive summary with a NIST CSF maturity spider chart (Govern, Identify, Protect, Detect, Respond, Recover)">NIST Maturity Assessment</button>
+            <button class="primary" id="exportWorkpaper" aria-disabled="false"
+              title="Excel workpaper (.xlsx): executive summary, matrix, techniques, mitigations, detections, ICS assets, telemetry and analytics, NIST 800-53 controls and known exploited CVEs, with editable statuses">Export workpaper</button>
+            <button id="exportCsv" title="Techniques with their mitigations, detections and coverage (.csv)">CSV</button>
+            <button id="exportNavigator" title="Layer for MITRE ATT&amp;CK Navigator (ATLAS Navigator for ATLAS), one JSON file per domain">Navigator</button>
+          </div>
+          <div id="exportStatus" class="export-status" role="status"></div>
+        </div>
+      </div>
+
+      <div id="emptyProfile" class="card empty-state" hidden>
+        <h2>Build a threat profile</h2>
+        <p>Pick groups, software or campaigns on the left. You'll see the ATT&amp;CK techniques they use, and the
+           mitigations and detections that apply to them.</p>
+        <div class="examples" id="examples"></div>
+      </div>
+
+      <div id="analysis" hidden>
+        <div class="kpis-wrap"><div class="kpis" id="kpis"></div></div>
+
+        <div class="tabs" role="tablist" id="tabs"></div>
+        <div id="tabTools" class="tab-tools"></div>
+        <div id="tabBody" role="tabpanel"></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div id="tip" class="tip" hidden></div>
+<div id="scrim" class="scrim" hidden></div>
+<aside id="drawer" class="drawer" hidden aria-modal="true" role="dialog" aria-labelledby="drawerTitle"></aside>
+<!-- the stops of the implementation sliders (Mitigations / Detections): the browser draws a tick at each -->
+<datalist id="levelTicks"><option value="0" label="Not Implemented"></option><option value="1" label="Partial"></option><option value="2" label="Risk-Informed"></option><option value="3" label="Repeatable"></option><option value="4" label="Adaptive"></option></datalist>
+
+<script src="js/attack-db.js"></script>
+<script src="js/sim-engine.js"></script>
+<script src="js/mappings-db.js"></script>
+<script src="js/workpaper.js"></script>
+<script src="js/sar-review.js"></script>
+<script src="js/nist-catalog.js"></script>
+<script src="js/nist-maturity.js"></script>
+<script src="js/simulator.js"></script>
+</body>
+</html>

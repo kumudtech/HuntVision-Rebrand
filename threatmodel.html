@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HuntVision · Threat Modeling</title>
+<script src="js/auth.js"></script>
+<script src="js/theme.js"></script>
+<link rel="stylesheet" href="css/app.css">
+<style>
+  :root {
+    /* CSA register severity colours (the deliverables use the same) */
+    --sev-high: #c00000; --sev-high-ink: #ffffff;
+    --sev-medium: #ed7d31; --sev-medium-ink: #0b0b0b;
+    --sev-low: #ffc000; --sev-low-ink: #0b0b0b;
+    --sev-high-text: #c00000;   /* the High red as text on the page's surface */
+    /* the DFD preview: CSA notation (blue shapes, red dashed zones, dark red outer zones) on paper */
+    --dfd-paper: #ffffff; --dfd-ink: #1b1f24; --dfd-shape: #41719c; --dfd-zone: #e00000; --dfd-outer: #c00000;
+    --dfd-flow: #3a3f46; --dfd-flow-ink: #3a3f46;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --sev-high-text: #ff6b62;
+      --dfd-paper: #161b22; --dfd-ink: #e6e9ee; --dfd-shape: #7fb2e5; --dfd-zone: #ff6b62; --dfd-outer: #ff9a8f;
+      --dfd-flow: #aab4c0; --dfd-flow-ink: #c9d1d9;
+    }
+  }
+  :root[data-theme="dark"] {
+    --sev-high-text: #ff6b62;
+    --dfd-paper: #161b22; --dfd-ink: #e6e9ee; --dfd-shape: #7fb2e5; --dfd-zone: #ff6b62; --dfd-outer: #ff9a8f;
+    --dfd-flow: #aab4c0; --dfd-flow-ink: #c9d1d9;
+  }
+  .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+  .step > h2 { display: flex; align-items: baseline; gap: 10px; font-size: 17px; }
+  .step > h2 .n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+                  background: var(--surface-2); font-size: 14px; flex: none; }
+  .step .lead { color: var(--muted); font-size: 14px; margin: -4px 0 12px; max-width: 90ch; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .row + .row { margin-top: 10px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { font-size: 13px; border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; background: var(--box-2); }
+  .note { font-size: 13px; color: var(--muted); }
+  .warn-list { margin: 10px 0 0; padding-left: 20px; font-size: 14px; color: var(--warn); }
+  .warn-list li + li { margin-top: 4px; }
+
+  /* drop zone */
+  .drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center;
+          border: 2px dashed var(--field-border); border-radius: 12px; padding: 24px 16px; cursor: pointer; }
+  .drop:hover, .drop.over { background: var(--surface-2); }
+  .drop:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .drop.busy { opacity: .6; cursor: progress; }
+  .drop strong { font-size: 15px; }
+  .drop input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .formats { font-size: 13px; color: var(--muted); }
+
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+  /* the picture: beside the DFD preview (Claude's reading), or on its own above the editor (decomposed by hand) */
+  .picture { margin: 12px 0 0; }
+  .picture > summary { cursor: pointer; font-size: 14px; color: var(--muted); }
+  .picture .dfd-fig { margin-top: 8px; }
+  .picture .dfd-fig figcaption { display: none; }   /* the summary says what it is */
+  .picture-frame { max-height: 70vh; overflow: auto; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+  .picture-frame img { display: block; max-width: 100%; height: auto; }
+  /* not at full size: the whole picture in the frame, scaled to fit its height too, centred (2px: the frame's border) */
+  .picture-frame:not(.full) img { max-height: calc(70vh - 2px); margin: 0 auto; }
+  .picture-frame.full img { max-width: none; }
+  /* the picture is its own zoom toggle: a button, so a keyboard can use it too */
+  .picture-zoom { display: block; width: 100%; padding: 0; border: 0; border-radius: 0; background: none; cursor: zoom-in; }
+  .picture-zoom:hover:not(:disabled) { background: none; }
+  .picture-frame.full .picture-zoom { width: max-content; cursor: zoom-out; }
+  .picture-zoom:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+  /* the DFD check: what was fixed, what is left to look at, the DFD itself */
+  .dfd-check { margin: 14px 0 6px; border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: var(--box); }
+  .dfd-head { display: flex; gap: 8px 12px; align-items: baseline; flex-wrap: wrap; }
+  .dfd-head h3 { font-size: 15px; margin: 0; }
+  .dfd-head .chips { font-variant-numeric: tabular-nums; }
+  .dfd-about { margin: 6px 0 0; max-width: 100ch; }
+  .dfd-summary { margin: 8px 0 0; font-size: 14px; max-width: 100ch; }
+  .dfd-block { margin-top: 12px; }
+  .dfd-block-head { display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; margin: 0 0 6px; }
+  .dfd-block-head h4, .dfd-block > h4 { display: flex; gap: 8px; align-items: center; font-size: 14px; margin: 0; }
+  .dfd-block > h4 { margin: 0 0 6px; }
+  .dfd-block h4 .count { font-weight: 400; color: var(--muted); font-size: 13px; }
+  .dfd-block-head .dfd-acts { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+  .dfd-block-head button { font-size: 13px; padding: 3px 10px; font-weight: 400; }
+  .dfd-block > p { margin: 0 0 6px; font-size: 13.5px; }
+  .dfd-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .dfd-item { border-left: 3px solid var(--border); padding: 2px 0 2px 10px; font-size: 13.5px; }
+  .dfd-item.err { border-left-color: var(--err); }
+  .dfd-item.warn { border-left-color: var(--warn); }
+  .dfd-item.done { border-left-color: var(--ok); }
+  .dfd-item .t { margin: 0; }
+  .dfd-item .t strong { font-weight: 600; }
+  .dfd-item .f { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  .dfd-item ul { margin: 2px 0 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
+  .dfd-go { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+  .dfd-go button { font-size: 12.5px; padding: 2px 9px; border-radius: 999px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dfd-level { font-size: 12px; font-weight: 700; letter-spacing: .02em; }
+  .dfd-level.err { color: var(--err); }
+  .dfd-level.warn { color: var(--warn); }
+  .dfd-notes { margin-top: 10px; font-size: 13.5px; }
+  .dfd-notes summary { cursor: pointer; color: var(--muted); }
+  .dfd-notes ul { margin: 6px 0 0; padding-left: 20px; }
+  .dfd-preview { margin-top: 12px; }
+  .dfd-preview > summary { cursor: pointer; font-size: 14px; color: var(--muted); }
+  .dfd-compare { display: grid; gap: 12px; margin-top: 8px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 900px) { .dfd-compare.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+  .dfd-fig { margin: 0; min-width: 0; }
+  .dfd-fig figcaption { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-bottom: 4px; min-height: 26px; }
+  .dfd-fig figcaption button { font-size: 12.5px; padding: 2px 9px; }
+  .dfd-fig figcaption button[aria-pressed="true"] { background: var(--surface-2); border-color: var(--accent); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .25); }
+  .dfd-frame { max-height: 70vh; overflow: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--dfd-paper); }
+  .dfd-frame svg { display: block; width: 100%; height: auto; }
+  /* not at full size: the whole drawing in the frame (it scrolls only at full size), scaled to fit its height too */
+  .dfd-frame:not(.full) svg { max-height: calc(70vh - 2px); }
+  .dfd-frame.full svg { max-width: none; }
+  .dfd-frame:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* a rebuilt diagram: a click inside a zone checks it (js/threatmodel.js zoneClicked); a checked zone is lightly tinted */
+  .dfd-frame.zones-clickable svg { cursor: pointer; }
+  .dfd-frame.zones-clickable svg [data-el], .dfd-frame.zones-clickable svg [data-flow], .dfd-frame.zones-clickable svg .dfd-legend { cursor: auto; }
+  .dfd-frame .dfd-zone.dfd-checked, .dfd-frame .dfd-outer.dfd-checked { fill: var(--ok); fill-opacity: .07; }
+  .dfd-frame .dfd-tick { fill: var(--ok); }
+  .dfd-empty { margin: 0; padding: 16px; font-size: 13.5px; color: var(--muted); }
+  .dfd-actions { margin-top: 12px; }
+  /* the reconstruction: the review list, the crown jewels, the checks, the deliverables (on the card's own backing) */
+  .page-row { margin-top: 10px; font-size: 14px; }
+  .recon-actions { margin-top: 8px; }
+  .recon-actions button { font-size: 13px; padding: 3px 10px; }
+  .beta-banner { margin: 8px 0; padding: 8px 12px; border: 1px solid var(--warn, #b26a00); border-left-width: 4px; border-radius: 6px; }
+  .beta-banner p { margin: 2px 0; }
+  .compare-tools { margin-top: 8px; }
+  .claude-upgrade { margin-top: 6px; align-items: baseline; }
+  .claude-upgrade button { font-size: 12.5px; padding: 2px 9px; }
+  .compare-tools button { font-size: 12.5px; padding: 2px 9px; }
+  .compare-tools button[aria-pressed="true"] { background: var(--surface-2); border-color: var(--accent); }
+  .dfd-compare.stacked { grid-template-columns: minmax(0, 1fr) !important; }
+  .wire-frame { background: #ffffff; }
+  .wire-key { margin: 4px 0 0; font-size: 12.5px; }
+  .zone-ticks { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; font-size: 13px; align-items: center; }
+  .zone-ticks button { font-size: 12.5px; padding: 2px 9px; border-radius: 999px; }
+  .zone-ticks button[aria-pressed="true"] { border-color: var(--ok); background: var(--box-small); }
+  .review-list, .crown-confirm, .checks, .dfd-deliver { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; background: var(--box-2); }
+  .review-list h4, .crown-confirm h4 { font-size: 14px; margin: 0 0 6px; }
+  .review-list details.group { margin-top: 8px; }
+  .review-list details.group > summary { cursor: pointer; font-size: 13.5px; font-weight: 600; }
+  /* minmax(0, 1fr): a long name (or one with no spaces) wraps, or is cut with an ellipsis on a button, inside the card */
+  .review-list .rrow { display: grid; grid-template-columns: 2.2em minmax(0, 1fr); gap: 2px 8px; align-items: start; }
+  .review-list .rrow > * { min-width: 0; }
+  .review-list .t, .review-list .f, .review-list .why, .review-list summary, .crown-confirm li { overflow-wrap: anywhere; }
+  .review-list .dfd-go { min-width: 0; }
+  .review-list .rnum { font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; color: var(--warn); }
+  .review-list .rrow.accepted .rnum, .review-list .rrow.changed .rnum { color: var(--ok); }
+  .review-list .rrow.hl { background: var(--box-small); outline: 2px solid var(--warn); outline-offset: 1px; }
+  .review-list .rstate { font-size: 12px; color: var(--ok); margin-left: 6px; }
+  .review-list details.sub { margin-top: 6px; }
+  .review-list details.sub > summary { cursor: pointer; font-size: 13px; }
+  .review-list .why { font-size: 12.5px; color: var(--muted); }
+  .review-list .why summary { cursor: pointer; }
+  .review-list .dfd-go select, .review-list .dfd-go input[type="text"] { font-size: 12.5px; padding: 2px 6px; max-width: 22em; }
+  .checks > summary { cursor: pointer; font-size: 14px; font-weight: 600; }
+  .recon-check li.ok { border-left-color: var(--ok); }
+  .crown-confirm ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; }
+  .crown-confirm .cj-why { color: var(--muted); font-size: 12.5px; }
+  .dfd-deliver { margin-top: 10px; font-size: 13.5px; white-space: pre-wrap; font-variant-numeric: tabular-nums; }
+  .dfd-svg .dfd-zone, .dfd-svg .dfd-outer { pointer-events: stroke; }
+  .wire-frame svg .hl, .wire-frame svg [data-hl] { stroke: #ff6f00 !important; stroke-width: 4px; }
+  .dfd-svg .dfd-mark { cursor: pointer; }
+  /* the row a finding's button went to, for a moment */
+  @keyframes dfd-flash { from { background: var(--surface-2); box-shadow: inset 0 0 0 2px var(--accent); } to { background: transparent; box-shadow: none; } }
+  tr.dfd-flash > td { animation: dfd-flash 1.8s ease-out; }
+  @media (prefers-reduced-motion: reduce) { tr.dfd-flash > td { animation: none; box-shadow: inset 0 2px 0 var(--accent), inset 0 -2px 0 var(--accent); } }
+
+  /* decomposition editor */
+  .editor-head { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; margin-bottom: 12px; }
+  .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+  .field input { font: inherit; font-size: 15px; color: var(--text); padding: 7px 10px; border-radius: 8px;
+                 border: 1px solid var(--field-border); background: var(--surface); min-width: min(360px, 80vw); }
+  .ed-section { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 10px; }
+  .ed-section > summary { cursor: pointer; list-style-position: inside; }
+  .ed-section > summary h3 { display: inline-flex; gap: 8px; align-items: baseline; font-size: 15px; margin: 0; }
+  .ed-section > summary .count { color: var(--muted); font-weight: 400; font-size: 13px; }
+  .ed-section[open] > summary { margin-bottom: 6px; }
+  .ed-section > p { margin: 0 0 8px; font-size: 13px; color: var(--muted); max-width: 100ch; }
+  table.edit { font-size: 13px; }
+  /* a long table off-screen is not styled or laid out until it is scrolled to (or a control in it is focused), so a
+     large decomposition doesn't hold the page up when it is read or when a dialog opens over it (§10.1) */
+  #editor .table-scroll.long { content-visibility: auto; }
+  table.edit th { white-space: nowrap; font-size: 12px; }
+  table.edit td { padding: 3px 4px; vertical-align: top; }
+  table.edit input[type="text"], table.edit select, table.edit textarea {
+    font: inherit; font-size: 13px; width: 100%; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--field-border);
+    background: var(--surface); color: var(--text);
+  }
+  table.edit textarea { resize: vertical; min-height: 30px; line-height: 1.3; }
+  /* narrow enough that the whole elements table, Remove included, fits a 1280 px window */
+  table.edit .w-label { min-width: 160px; }
+  table.edit .w-type { min-width: 112px; }
+  table.edit .w-zone { min-width: 125px; }
+  table.edit .w-flag { min-width: 100px; }
+  table.edit .w-ctx { min-width: 112px; }
+  table.edit .w-flow { min-width: 150px; }
+  table.edit td.del { width: 1%; }
+  table.edit td.del button, table.edit .dir button { padding: 2px 8px; font-size: 13px; }
+  table.edit .dir { display: flex; gap: 8px; align-items: center; white-space: nowrap; }
+  table.edit tr.missing td:first-child { box-shadow: inset 3px 0 0 var(--warn); }
+  .ed-add { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .ed-add button, .ed-tools button { font-size: 14px; padding: 6px 12px; }
+  .ed-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .ed-tools .spacer { flex: 1; }
+  /* what the last edit did (Undo, context loaded…): kept in view at the foot of the window while editing */
+  .ed-status { position: sticky; bottom: -1px; z-index: 2; margin: 12px -16px -16px; padding: 8px 16px; flex-wrap: wrap;
+               background: var(--surface); border-top: 1px solid var(--border); border-radius: 0 0 12px 12px; }
+  /* resting at the foot of the card (js/threatmodel.js): the card's own see-through background; stuck, it stays opaque */
+  .ed-status.at-rest { background: transparent; }
+  .ed-status:empty { min-height: 0; padding: 0; border-top-color: transparent; }
+
+  /* results */
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0; }
+  .kpi { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--box); }
+  .kpi .v { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .kpi .l { font-size: 12.5px; color: var(--muted); }
+  .sev { display: inline-block; min-width: 64px; text-align: center; border-radius: 6px; padding: 1px 8px; font-size: 12.5px; font-weight: 600; }
+  .sev.High { background: var(--sev-high); color: var(--sev-high-ink); }
+  .sev.Medium { background: var(--sev-medium); color: var(--sev-medium-ink); }
+  .sev.Low { background: var(--sev-low); color: var(--sev-low-ink); }
+  .downloads { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 14px 0 4px; }
+  #runWarnings { margin: 0 0 12px; }
+  .result-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin: 16px 0 10px; flex-wrap: wrap; }
+  .result-tabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 8px 12px; color: var(--muted); }
+  .result-tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+  .result-body { max-height: 70vh; overflow: auto; }
+  .result-body:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .result-body table { font-size: 13px; }
+  .result-body td { vertical-align: top; }
+  .result-body td.techs { font-family: var(--mono); font-size: 12px; white-space: nowrap; }
+  .mark { font-size: 12px; color: var(--muted); }
+  /* what Claude wrote in the results, for the analyst to review */
+  .by-claude { display: inline-block; margin-left: 6px; padding: 0 7px; border: 1px solid var(--border); border-radius: 999px;
+               font-size: 11.5px; font-weight: 400; color: var(--muted); white-space: nowrap; vertical-align: 1px; }
+  .cov td.X { background: #c6e0b4; color: #0b0b0b; text-align: center; }
+  .cov td.o { background: #fff2cc; color: #0b0b0b; text-align: center; }
+  .cov td.na { background: var(--surface-2); color: var(--muted); text-align: center; }
+  .seq { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+  .seq h4 { margin: 0 0 4px; font-size: 14px; color: var(--sev-high-text); }
+  .seq p { margin: 4px 0 0; font-size: 13.5px; }
+  /* attack sequences: the exposure points and crown jewels they cover, the steps, the likelihood */
+  .seq-intro { margin: 0 0 10px; max-width: 110ch; }
+  .seq-cover { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; background: var(--box); }
+  .seq-cover h4 { margin: 0 0 6px; font-size: 14px; }
+  .seq-cover h4 + table { margin-bottom: 10px; }
+  #seqOrigins td:first-child { white-space: nowrap; font-family: var(--mono); font-size: 12px; }
+  .seq-steps { margin-top: 6px; }
+  .seq-steps .id { font-family: var(--mono); font-size: 12px; }
+  .seq-steps td.cve div { white-space: nowrap; }
+  .seq-steps td.num { text-align: right; }
+  .seq .why { font-size: 12.5px; color: var(--muted); }
+  .rating { display: inline-block; border-radius: 6px; padding: 0 8px; font-size: 12px; font-weight: 600; border: 1px solid var(--border); vertical-align: 1px; }
+  .rating.probable { background: var(--surface-2); color: var(--text); border-color: var(--sev-high-text); }
+  .rating.possible { background: var(--surface-2); color: var(--muted); }
+  .flag { font-size: 11.5px; color: var(--warn); white-space: nowrap; }
+  .busy-line { display: flex; align-items: center; gap: 8px; min-height: 1.5em; font-size: 14px; color: var(--muted); }
+  .busy-line.err { color: var(--err); }
+  .busy-line.warn { color: var(--warn); }
+  .busy-line.ok { color: var(--ok); }
+  .busy-line button { font-size: 13px; padding: 3px 10px; }
+  .busy-line button[aria-disabled="true"] { opacity: .6; cursor: default; }
+  .busy-line progress.load-bar { flex: 0 0 10em; width: 10em; height: .8em; accent-color: var(--accent, #2b6cb0); }
+  .spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--border); border-top-color: var(--accent); animation: spin 1s linear infinite; flex: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+  #runHint { margin: 8px 0 0; }
+  /* the Sectorial Threat Profile box and how each line reads */
+  .stp { margin: 0 0 14px; max-width: 100ch; }
+  .stp-label { display: block; font-weight: 600; font-size: 15px; margin-bottom: 2px; }
+  .stp-label .note { font-weight: 400; }
+  .stp > .note { margin: 0 0 6px; }
+  .stp textarea { display: block; width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; line-height: 1.4; color: var(--text);
+                  background: var(--surface); border: 1px solid var(--field-border); border-radius: 8px; padding: 8px 10px; resize: vertical; min-height: 84px; }
+  .stp textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .stp-read { margin-top: 6px; font-size: 13.5px; }
+  .stp-read p { margin: 0; }
+  .stp-lenses { margin: 4px 0 0; padding-left: 22px; }
+  .stp-lenses li + li { margin-top: 2px; }
+  .stp-threat { font-weight: 600; overflow-wrap: anywhere; }
+  .lens-note { margin: -4px 0 12px; max-width: 110ch; }
+  .result-body .lens-id { font-family: var(--mono); font-size: 12px; white-space: nowrap; }
+  .result-body .match { margin-top: 4px; white-space: nowrap; }
+  .omit-head { font-size: 15px; margin: 18px 0 6px; }
+  .omit td:first-child, .omit td:nth-child(2) { white-space: nowrap; }
+  /* Claude's review: proposals to accept or reject */
+  .review { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin: 0 0 14px; background: var(--box); }
+  .review h3 { font-size: 15px; margin: 0 0 4px; }
+  .review > .note { margin: 0 0 10px; max-width: 110ch; }
+  .review .proposals { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px;
+                       max-height: 60vh; overflow: auto; }
+  .review .proposal { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; background: var(--surface-2);
+                      box-shadow: inset 3px 0 0 var(--border); overflow-wrap: anywhere; }
+  .review .proposal[data-decided="accepted"] { box-shadow: inset 3px 0 0 var(--ok); }
+  .review .proposal[data-decided="rejected"] { box-shadow: inset 3px 0 0 var(--muted); }
+  .review .nowrap { white-space: nowrap; }
+  .review .proposal h4 { margin: 0 0 4px; font-size: 14px; }
+  .review .proposal p { margin: 4px 0 0; font-size: 13.5px; }
+  .review .p-actions { margin-top: 8px; }
+  .review .p-actions button { font-size: 13px; padding: 3px 12px; }
+  .review button[aria-pressed="true"] { background: var(--accent-strong); color: var(--accent-text); border-color: var(--accent-strong); }
+  .review .notes-head { font-size: 14px; margin: 14px 0 0; }
+  .by-review { border-style: dashed; }
+  .auth-dialog p { margin: 0 0 10px; font-size: 14px; }
+  .auth-dialog .dialog-actions { flex-wrap: wrap; }
+</style>
+</head>
+<body data-backdrop="threat-modelling">
+<header>
+  <div class="wrap">
+    <a class="brand" href="index.html" aria-label="HuntVision home"><span class="brand-mark" aria-hidden="true">H</span><span class="brand-lockup"><span class="brand-name">Hunt<span class="brand-accent">Vision</span></span><small class="brand-caption">THREAT INTELLIGENCE · HUNT PLANNING</small></span></a>
+    <nav aria-label="Primary navigation">
+      <a href="index.html">Threat Library</a>
+      <a href="simulator.html">Hunt Planning</a>
+      <a href="threatmodel.html" aria-current="page">Threat Modeling</a>
+      <a href="cybersim.html">Cyber Simulation</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>Cyber threat modeling</h1>
+  <p class="sub">
+    Upload an architecture or network diagram. This page breaks it into elements, data flows and trust zones
+    (CSA Guide to Cyber Threat Modeling §3.2), walks every element through STRIDE-LM using the threat profile
+    from the Hunt Planning tab (§3.3), and maps each threat to MITRE ATT&amp;CK — and, for AI elements, to MAESTRO
+    and MITRE ATLAS. You get two downloads: the threat register and the data-flow diagram with its threats.
+  </p>
+
+  <ol class="steps">
+    <li class="card step" id="stepProfile">
+      <h2><span class="n" aria-hidden="true">1</span> Threat profile</h2>
+      <div id="profileBody"><div class="busy-line"><span class="spinner" aria-hidden="true"></span> Loading the MITRE data in this browser…</div></div>
+    </li>
+
+    <li class="card step" id="stepDiagram">
+      <h2><span class="n" aria-hidden="true">2</span> Architecture diagram</h2>
+      <p class="lead">Choose an architecture or network diagram: draw.io, PowerPoint, PDF or a picture. HuntVision rebuilds
+        it in your browser as a data-flow diagram, writes it as a draw.io file, and reads that file for the threat model;
+        nothing is sent anywhere unless you choose one of the Claude options. Alternatively, you may decompose it from the
+        ground up.</p>
+      <label class="drop" id="drop">
+        <input type="file" id="fileInput" accept=".drawio,.xml,.pptx,.pdf,.png,.jpg,.jpeg,.gif,.webp,.svg,.json">
+        <strong>Choose a diagram or drop it here</strong>
+        <span class="formats">.drawio · .xml · draw.io .png / .svg · .pptx · .pdf · .png · .jpg · .gif · .webp · saved decomposition or the DFD skill’s model.json</span>
+      </label>
+      <label id="pageRow" class="row page-row" hidden><span id="pageKind">Page</span> <select id="pageSel"></select></label>
+      <div class="row" style="margin-top:12px">
+        <button id="exampleBtn" type="button">Load the example (Sovereign AI architecture)</button>
+        <button id="scratchBtn" type="button">Start from a blank decomposition</button>
+        <span id="claudeNote" class="note"></span>
+      </div>
+      <div id="diagramStatus" class="busy-line" role="status" aria-live="polite"></div>
+      <p id="diagramLive" class="vh" role="status" aria-live="polite"></p>
+      <div id="imageActions" class="row" hidden>
+        <button id="claudeReadBtn" class="primary" type="button" hidden>Read the picture with Claude</button>
+        <button id="handBtn" type="button">Decompose it by hand</button>
+        <button id="keepBtn" type="button" hidden>Keep the current decomposition</button>
+      </div>
+    </li>
+
+    <li class="card step" id="stepDecomp" hidden>
+      <h2><span class="n" aria-hidden="true">3</span> System decomposition</h2>
+      <p class="lead">Check what was read, and fill in each element's context: what it does, the data it holds, how it
+        authenticates and how far it is trusted. This decides the threats and their severity more than anything else
+        — "Restricted — PII" and "Internal" produce very different registers.</p>
+      <div id="sourceLine" class="note"></div>
+      <section id="dfdCheck" class="dfd-check" aria-labelledby="dfdTitle" hidden>
+        <div class="dfd-head">
+          <h3 id="dfdTitle">DFD check</h3>
+          <div id="dfdCounts" class="chips"></div>
+        </div>
+        <p id="dfdAbout" class="note dfd-about">The architecture is decomposed into a Data Flow Diagram (DFD) that represents Processes,
+          Clusters of Processes, Data Stores and External Entities. A check is performed to ensure every element is joined by
+          data flows and drawn in a trust zone. No data flows or elements are added when the diagram is read.</p>
+        <p id="dfdSummary" class="dfd-summary"></p>
+        <p id="dfdSaid" class="vh" role="status" aria-live="polite"></p>
+        <div id="reconActions" class="row recon-actions" hidden></div>
+        <details id="dfdPreview" class="dfd-preview">
+          <summary>Preview of the DFD in CSA notation</summary>
+          <div class="row compare-tools" id="compareTools" hidden>
+            <button type="button" id="stackBtn" aria-pressed="false">Stack full width</button>
+            <button type="button" id="markersBtn" aria-pressed="false">Show all markers</button>
+          </div>
+          <!-- the optional upgrade (§7): pictures only, shown only when the server can read a picture with Claude; never focused by default -->
+          <div id="claudeUpgrade" class="row claude-upgrade" hidden>
+            <button type="button" id="claudeUpgradeBtn" aria-describedby="claudeUpgradeNote" hidden>Draft not good enough? Read the picture with Claude</button>
+            <button type="button" id="draftBackBtn" hidden>Back to the in-browser draft</button>
+            <span id="claudeUpgradeNote" class="note"></span>
+          </div>
+          <div id="betaBanner" class="beta-banner" role="note" hidden>
+            <p id="betaText"></p>
+            <!-- shown only when the server can read the picture with Claude (§7) -->
+            <p id="betaClaude" class="note" data-hook="claude-upgrade" hidden></p>
+          </div>
+          <div id="dfdCompare" class="dfd-compare">
+            <figure id="wireFig" class="dfd-fig" aria-labelledby="wireCaption" hidden>
+              <figcaption><span id="wireCaption">What was read from the file (not a picture of it)</span>
+                <button type="button" id="wireZoom" aria-pressed="false" aria-controls="wireFrame">Full size</button></figcaption>
+              <div id="wireFrame" class="dfd-frame wire-frame" role="region" tabindex="0" aria-label="What was read from the file"></div>
+              <p id="wireKey" class="note wire-key"></p>
+            </figure>
+            <figure id="pictureFig" class="dfd-fig" aria-labelledby="pictureCaption" hidden>
+              <figcaption><span id="pictureCaption">The picture you uploaded</span></figcaption>
+              <div class="picture-frame" id="pictureFrame"><button type="button" id="pictureZoom" class="picture-zoom" aria-pressed="false"
+                aria-label="Show the picture at full size" title="Show the picture at full size"><img id="pictureImg" alt=""></button></div>
+            </figure>
+            <figure class="dfd-fig" aria-labelledby="dfdCaption">
+              <figcaption><span id="dfdCaption">The DFD as checked</span>
+                <button type="button" id="dfdZoom" aria-pressed="false" aria-controls="dfdFrame" title="Show the DFD at full size">Full size</button></figcaption>
+              <div id="dfdFrame" class="dfd-frame" role="region" tabindex="0" aria-label="The DFD preview (it scrolls when shown at full size)"></div>
+              <div id="zoneTicks" class="zone-ticks" hidden></div>
+            </figure>
+          </div>
+        </details>
+        <section id="review" class="dfd-block review-list" aria-labelledby="reviewTitle" hidden></section>
+        <section id="crownConfirm" class="dfd-block crown-confirm" aria-labelledby="crownTitle" tabindex="-1" hidden></section>
+        <details id="checks" class="dfd-block checks">
+          <summary id="checksSummary">Compared with your diagram</summary>
+          <ul id="reconCheck" class="dfd-list recon-check"></ul>
+          <div id="dfdFixes"></div>
+          <div id="dfdFindings"></div>
+          <div id="dfdNotes"></div>
+          <div id="reach" class="dfd-block reach" hidden></div>
+        </details>
+        <div class="row dfd-actions">
+          <button id="dfdDownload" type="button">Download as draw.io (CSA DFD)</button>
+          <button id="dfdPng" type="button" hidden>Download preview (.png)</button>
+          <button id="dfdSkill" type="button" hidden>Download model.json (editable source for the DFD skill)</button>
+          <button id="dfdCopy" type="button" hidden>Copy summary</button>
+          <button id="dfdContext" type="button">Download component context (JSON)</button>
+          <span id="dfdStatus" class="busy-line" role="status" aria-live="polite"></span>
+        </div>
+        <p id="deliverNote" class="note" hidden>model.json is the DFD skill’s format; the component context (.json) is the context only;
+          Save decomposition keeps everything for HuntVision.</p>
+        <div id="dfdDeliver" class="dfd-deliver" hidden></div>
+      </section>
+      <!-- a picture decomposed by hand: on its own, full width, beside nothing (the picture moves here from the preview) -->
+      <details id="pictureBox" class="picture" open hidden>
+        <summary>The picture you uploaded</summary>
+        <div id="pictureSlot"></div>
+      </details>
+      <div id="editor"></div>
+      <div id="editStatus" class="busy-line ed-status" role="status" aria-live="polite"></div>
+    </li>
+
+    <li class="card step" id="stepRun" hidden>
+      <h2><span class="n" aria-hidden="true">4</span> Threat model and deliverables</h2>
+      <p class="lead">Every element is walked against all seven STRIDE-LM categories, through each lens of the Sectorial
+        Threat Profile, and every threat that applies is raised: one threat event per lens. Each cites MITRE ATT&amp;CK
+        techniques — ◆ where MITRE records the threat profile using them — with their mitigations and detection
+        strategies. It is a rigorous first pass for an analyst to review, not a finished assessment.</p>
+      <div class="stp">
+        <label for="stpText" class="stp-label">Sectorial Threat Profile <span class="note">(optional)</span></label>
+        <p id="stpHint" class="note">The threats your sector's threat profile names, one per line (bullets and numbers are fine), for
+          example “Ransomware attacks”, “State-sponsored espionage targeting customer data”, “Supply chain compromises”.
+          Each line becomes a lens: its threat actor, the STRIDE-LM categories it emphasises and how the attack ends.
+          Without one, the lenses come from the threat profile in step 1. Kept in this browser for you.</p>
+        <textarea id="stpText" rows="4" spellcheck="true" aria-describedby="stpHint"></textarea>
+        <div id="stpRead" class="stp-read"></div>
+      </div>
+      <div class="row">
+        <button id="runBtn" class="primary" type="button" aria-describedby="runHint">Run the threat model</button>
+        <label class="chk"><input type="checkbox" id="shortChk"> Shorter register: at most the top two to five threats per element, one lens per category</label>
+        <label class="chk" id="enrichLabel" hidden><input type="checkbox" id="enrichChk"> Have Claude write the threat events in more detail (sends element names, their context and the draft register to Anthropic's API)</label>
+        <label class="chk" id="reviewLabel" hidden><input type="checkbox" id="reviewChk"> Have Claude review the threat model (sends the decomposition, the Sectorial Threat Profile and the draft register to Anthropic's API; you accept or reject each change it proposes)</label>
+      </div>
+      <p id="runHint" class="note" hidden></p>
+      <div id="runStatus" class="busy-line" role="status" aria-live="polite"></div>
+      <div id="results" hidden>
+        <div class="kpis" id="kpis"></div>
+        <p id="lensNote" class="note lens-note"></p>
+        <ul id="runWarnings" class="warn-list" hidden></ul>
+        <section id="reviewBox" class="review" aria-labelledby="reviewHead" hidden></section>
+        <div class="downloads">
+          <button id="dlRegister" class="primary" type="button">Download the threat register (.xlsx)</button>
+          <button id="dlDfd" class="primary" type="button">Download the data-flow diagram (.pptx)</button>
+          <span id="dlStatus" class="busy-line" role="status" aria-live="polite"></span>
+        </div>
+        <div class="result-tabs" role="tablist" aria-label="Results" id="resultTabs"></div>
+        <div class="result-body" id="resultBody" role="tabpanel" tabindex="0"></div>
+      </div>
+    </li>
+  </ol>
+</main>
+
+<dialog id="claudeDialog" class="auth-dialog" aria-labelledby="claudeDialogTitle" aria-describedby="claudeDialogText">
+  <form method="dialog">
+    <h2 id="claudeDialogTitle">Read the picture with Claude?</h2>
+    <p id="claudeDialogText">This sends this picture, enlarged parts of it, and Claude’s own reading drawn over it, to Anthropic’s API; nothing else (not the file’s name).</p>
+    <label class="row"><input type="checkbox" id="claudeDialogRemember"> Don’t ask again in this browser</label>
+    <div class="dialog-actions">
+      <button value="cancel" id="claudeDialogCancel">Cancel</button>
+      <button value="ok" id="claudeDialogOk" class="primary">Send it</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="replaceDialog" class="auth-dialog" aria-labelledby="replaceTitle" aria-describedby="replaceText">
+  <form method="dialog">
+    <h2 id="replaceTitle">Replace the current decomposition?</h2>
+    <p id="replaceText"></p>
+    <div id="replaceSaved" class="busy-line" role="status" aria-live="polite"></div>
+    <div class="dialog-actions">
+      <button type="button" id="replaceSave">Save a copy first</button>
+      <button value="cancel" id="replaceCancel">Cancel</button>
+      <button value="ok" id="replaceOk" class="primary">Replace it</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="js/attack-db.js"></script>
+<script src="js/sim-engine.js"></script>
+<script src="js/mappings-db.js"></script>
+<script src="js/cybersim-load.js"></script>
+<script src="js/tm-parse.js"></script>
+<script src="js/cybersim-kev.js"></script>
+<script src="js/attack-surface.js"></script>
+<script src="js/tm-engine.js"></script>
+<script src="js/tm-register.js"></script>
+<script src="js/tm-dfd.js"></script>
+<script src="js/tm-dfdcheck.js"></script>
+<script src="js/tm-scene.js"></script>
+<script src="js/tm-dfd-build.js"></script>
+<script src="js/tm-reconstruct.js"></script>
+<script src="js/tm-pdf.js"></script>
+<script src="js/tm-vision.js"></script>
+<script src="js/tm-claude-read.js"></script>
+<script src="js/threatmodel.js"></script>
+</body>
+</html>
