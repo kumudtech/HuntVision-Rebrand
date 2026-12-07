@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Blog · HuntVision{% endblock %}
+{% block content %}
+<section class="blog-intro">
+  <div>
+    <div class="eyebrow">HUNTVISION BLOG · RESEARCH NOTES</div>
+    <h1>Ideas for stronger hunts</h1>
+    <p class="lede">Plain-language briefings on security research, architecture, and the questions defenders can take back to their teams.</p>
+  </div>
+  <span class="blog-count">FEATURED NOTE <strong>01</strong></span>
+</section>
+
+<article class="panel blog-post" aria-labelledby="blog-nist-title">
+  <header class="blog-post-header">
+    <div class="blog-post-meta-row">
+      <span class="blog-post-category">AI SECURITY <i aria-hidden="true">·</i> RESEARCH BRIEF</span>
+      <span class="blog-draft-badge"><span aria-hidden="true"></span> NIST INITIAL PUBLIC DRAFT</span>
+    </div>
+    <h2 id="blog-nist-title">What NIST’s adversarial machine-learning taxonomy means for architecture reviews</h2>
+    <p class="blog-post-deck">A practical reading of NIST SP 2400-102e2026—and the design questions it raises for predictive models, generative AI, and agentic systems.</p>
+    <div class="blog-byline"><span>HuntVision research note</span><span>Source published November 2026</span><span>About 4 minutes</span></div>
+  </header>
+
+  <div class="blog-post-layout">
+    <div class="blog-article-body">
+      <p class="blog-lead">AI threat reviews can miss important paths when they stop at the model. Risk can enter through training data, model supply chains, retrieved documents, memory, or tools that let an agent act. NIST’s draft gives teams a shared vocabulary for examining those paths across different kinds of AI systems.</p>
+
+      <section class="blog-copy-section">
+        <div class="blog-section-index">01 <span>THE RESEARCH</span></div>
+        <h3>A taxonomy for more than one kind of AI</h3>
+        <p>The draft, <em>Adversarial Machine Learning: A Taxonomy and Terminology of Attacks and Mitigations</em>, groups attacker goals, capabilities, system stages, attack types, and possible mitigations. It discusses predictive machine learning as well as generative and agentic systems.</p>
+        <p>That breadth matters in architecture reviews: a model endpoint may depend on data pipelines, external providers, retrieval stores, orchestration services, and tools. Each connection creates a trust boundary worth understanding.</p>
+      </section>
+
+      <section class="blog-copy-section">
+        <div class="blog-section-index">02 <span>THREAT AREAS</span></div>
+        <h3>Follow the data, instructions, and authority</h3>
+        <div class="blog-attack-grid">
+          <article><span class="blog-attack-number">A</span><div><h4>Data and model supply chain</h4><p>Ask who can contribute training or fine-tuning data, publish a model, or change the pipeline. Poisoned data or a compromised dependency can alter behavior before deployment.</p></div></article>
+          <article><span class="blog-attack-number">B</span><div><h4>Model behavior and privacy</h4><p>Consider inputs designed to evade a model, repeated queries that reveal sensitive information, and how downstream services rely on model output.</p></div></article>
+          <article><span class="blog-attack-number">C</span><div><h4>Prompts and retrieved content</h4><p>Direct prompts and indirect instructions inside documents or web content can try to steer a model. Review how retrieval-augmented generation (RAG) sources are trusted and filtered.</p></div></article>
+          <article><span class="blog-attack-number">D</span><div><h4>Agent tools and actions</h4><p>An agent’s permissions determine what a manipulated or mistaken plan can do. Review tools, credentials, approval gates, and what data tool responses expose.</p></div></article>
+        </div>
+      </section>
+
+      <section class="blog-copy-section">
+        <div class="blog-section-index">03 <span>USING IT IN A REVIEW</span></div>
+        <h3>Start with the architecture</h3>
+        <p>Mark the model and the services around it: data sources, training or fine-tuning pipelines, model registry, inference endpoint, retrieval store, agent orchestrator, connected tools, identity provider, and human approval points. Then follow the paths between them and identify which inputs and actions cross trust boundaries.</p>
+        <p>In HuntVision, this can inform what teams choose to document and what evidence they ask their security or AI engineering teams to review. HuntVision does not currently ingest this NIST draft or automatically map its taxonomy to assessment results; its generated threats and hunt leads still require analyst validation.</p>
+      </section>
+
+      <section class="blog-review-questions">
+        <div class="blog-section-index">04 <span>DISCUSSION GUIDE</span></div>
+        <h3>Five questions to take to your team</h3>
+        <ol>
+          <li>Which people and services can supply, approve, or change model data and model versions?</li>
+          <li>Which prompts, uploaded files, retrieved pages, and tool responses are treated as untrusted?</li>
+          <li>What can the model or agent read, change, send, or execute—and under whose identity?</li>
+          <li>Which actions need human approval, and can the system safely stop or roll back?</li>
+          <li>Do logs let you connect model requests to sources, decisions, tool calls, and resulting changes?</li>
+        </ol>
+      </section>
+    </div>
+
+    <aside class="blog-sidebar" aria-label="Article references">
+      <section class="blog-sidebar-card blog-source-card">
+        <div class="eyebrow">READ THE SOURCE</div>
+        <h3>NIST SP 2400-102e2026</h3>
+        <p>Initial public draft · November 2026</p>
+        <a class="button button-primary" href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.2400-102e2026.ipd.pdf" target="_blank" rel="noopener noreferrer">Open the NIST PDF ↗</a>
+        <a class="blog-source-link" href="https://csrc.nist.gov/pubs/sp/2400/102/e2026/ipd" target="_blank" rel="noopener noreferrer">Check publication status ↗</a>
+      </section>
+
+      <section class="blog-sidebar-card">
+        <div class="eyebrow">HOW THE LENSES DIFFER</div>
+        <dl class="blog-lens-list">
+          <div><dt>ATT&amp;CK</dt><dd>Adversary behaviors across enterprise, ICS, and mobile environments.</dd></div>
+          <div><dt>ATLAS</dt><dd>Adversary techniques and research focused on AI-enabled systems.</dd></div>
+          <div><dt>CSA MAESTRO</dt><dd>A layered way to reason about multi-agent AI architectures.</dd></div>
+          <div><dt>NIST draft</dt><dd>A taxonomy and terminology for adversarial ML attacks and mitigations.</dd></div>
+        </dl>
+        <a class="blog-source-link" href="/workspace/sections/data#library-glossary">Browse the Threat Library glossary ↗</a>
+      </section>
+
+      <p class="blog-editorial-note">This is HuntVision’s plain-language summary of a draft publication. NIST has not endorsed HuntVision. The draft is research guidance, not a synced catalog, compliance checklist, or proof of activity in a customer environment.</p>
+    </aside>
+  </div>
+</article>
+{% endblock %}

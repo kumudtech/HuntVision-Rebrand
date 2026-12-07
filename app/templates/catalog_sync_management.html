@@ -1,0 +1,49 @@
+{% if session.role == 'platform_admin' %}
+<form id="catalog-sync-form" class="catalog-sync-actions-toolbar" hidden>
+  <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+  <label class="catalog-select-all"><input id="catalog-select-all" type="checkbox"><span>Select all sources to pull</span></label>
+  <span id="catalog-sync-selection" class="catalog-sync-selection">0 sources selected</span>
+  <button class="button button-secondary" type="submit" value="selected">Pull selected</button>
+  <button class="button button-primary" type="submit" value="all">Pull all sources</button>
+</form>
+<p class="catalog-sync-impact">A pull changes the shared active release for future analysis in every customer workspace. Existing assessments keep their pinned source versions.</p>
+<p id="catalog-sync-progress" class="catalog-sync-progress" role="status" aria-live="polite"></p>
+{% endif %}
+
+<div class="catalog-data-groups" id="catalog-updates">
+  {% for group in catalog_source_groups %}
+  <section class="catalog-data-group" data-palette="{{ group.palette }}" aria-label="{{ group.title }}">
+    <h3 class="catalog-data-group-title">{{ group.title }}</h3>
+    <div class="catalog-update-grid">
+      {% for source in group.sources %}
+      <article class="catalog-update-card" data-sync-state="{{ source.status_state }}"{% if session.role == 'platform_admin' %} data-sync-endpoint="{{ source.sync_endpoint }}" data-sync-kind="{{ source.sync_kind }}"{% endif %}>
+        <div class="catalog-update-card-heading{% if session.role != 'platform_admin' %} no-sync{% endif %}">
+          {% if session.role == 'platform_admin' %}<label class="catalog-source-select" title="Select {{ source.title }} for bulk sync"><input type="checkbox" form="catalog-sync-form" name="sources" value="{{ source.kind }}" data-catalog-select aria-label="Select {{ source.title }}"></label>{% endif %}
+          <div class="catalog-update-title"><h3>{{ source.title }}</h3><small>{{ source.records_label }}</small></div>
+          <span class="catalog-source-status">{{ source.status_label }}</span>
+        </div>
+        <div class="catalog-card-specs">
+          <div><span>Stored</span><strong>{{ source.stored_version_label }}</strong></div>
+          <div><span>Pulled</span><strong>{{ source.pulled_label }}</strong></div>
+          {% if source.latest_version_label %}<div><span>Latest</span><strong>{{ source.latest_version_label }}</strong></div>{% endif %}
+        </div>
+        <p class="catalog-update-description">{{ source.description }}</p>
+        {% if session.role == 'platform_admin' %}
+        <div class="catalog-update-actions">
+          <form action="{{ source.sync_endpoint }}" method="post" data-source-sync class="catalog-source-sync-form">
+            <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+            {% if source.sync_kind %}<input type="hidden" name="kind" value="{{ source.sync_kind }}">{% endif %}
+            <label class="catalog-version-control"><span>Pull</span><select name="version" aria-label="{{ source.title }} version to pull">{% for option in source.version_options %}<option value="{{ option.value }}"{% if option.value == source.selected_version %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select></label>
+            <button class="button button-secondary" type="submit" data-confirm-catalog-sync>{{ source.pull_button_label }}</button>
+          </form>
+          <span class="catalog-sync-state" aria-live="polite"></span>
+        </div>
+        {% endif %}
+        {% if source.license_url %}<div class="catalog-card-footer"><a href="{{ source.license_url }}" target="_blank" rel="noopener noreferrer">Terms / license ↗</a></div>{% endif %}
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+</div>
+{% if session.role == 'platform_admin' %}<noscript><p class="muted">Bulk selection needs JavaScript. You can still sync a source from its card.</p></noscript>{% endif %}

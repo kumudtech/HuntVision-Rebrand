@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Customer workspaces · HuntVision{% endblock %}
+{% block content %}
+<section class="hero-row admin-hero">
+  <div>
+    <div class="eyebrow">PLATFORM ADMINISTRATION</div>
+    <h1>Customer workspaces</h1>
+    <p class="lede">Create workspaces here, then manage customer logins, roles, and access from User accounts.</p>
+  </div>
+</section>
+{% if error %}<div class="notice notice-error" role="alert">{{ error }}</div>{% endif %}
+{% if notice %}<div class="notice notice-success" role="status">{{ notice }}</div>{% endif %}
+{% include "platform_manage_nav.html" %}
+<div class="customer-workspaces-page">
+{% include "role_guide.html" %}
+<section class="admin-layout">
+  <aside class="panel admin-create-panel">
+    <div class="eyebrow">NEW CUSTOMER</div>
+    <h2>Create workspace</h2>
+    <p class="muted">Creates a customer workspace and its first admin login.</p>
+    <form id="create-workspace-form" action="/platform/customers" method="post" class="stack-form" data-password-match data-customer-workspace-form>
+      <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+      <label class="field"><span>Customer name</span><input name="name" maxlength="120" autocomplete="organization" data-customer-name-input required></label>
+      <label class="field"><span>Customer ID</span><input name="slug" pattern="[a-z0-9][a-z0-9-]{1,62}" minlength="2" maxlength="63" placeholder="acme-security" data-customer-id-input required><small>Suggested from the customer name. You can edit this ID.</small></label>
+      <label class="field"><span>First admin username</span><input name="username" pattern="[a-z0-9][a-z0-9._@+-]{1,63}" minlength="2" maxlength="64" autocomplete="username" required></label>
+      <label class="field"><span>Initial password</span><input type="password" name="password" minlength="14" maxlength="256" autocomplete="new-password" data-password-strength required><span class="password-strength" aria-hidden="true"><i></i><i></i><i></i><i></i></span><small data-strength-label>Use at least 14 characters.</small></label>
+      <label class="field"><span>Confirm password</span><input type="password" name="password_confirm" minlength="14" maxlength="256" autocomplete="new-password" required><small class="field-validation" data-password-match-message aria-live="polite"></small></label>
+      <button class="button button-primary" type="submit">Create customer</button>
+    </form>
+    <div class="admin-password-note">Passwords are write-only. Set a unique 14+ character password, share it securely, and reset it here when needed.</div>
+  </aside>
+
+  <div class="admin-customer-list" data-customer-directory>
+    <div class="section-heading admin-list-heading">
+      <div><div class="eyebrow">CUSTOMER DIRECTORY</div><h2>{{ tenants|length }} workspaces</h2></div>
+    </div>
+    <p class="customer-directory-description">Each workspace keeps its accounts and assessment data separate.</p>
+    {% if tenants %}
+      <div class="customer-directory-tools">
+        <label class="customer-directory-search"><span>Search customers</span><input type="search" placeholder="Name, customer ID, or admin login" autocomplete="off" data-customer-search></label>
+        <label class="customer-directory-sort"><span>Sort by</span><select data-customer-sort><option value="name-asc">Name · A to Z</option><option value="name-desc">Name · Z to A</option><option value="users-desc">Most accounts</option><option value="users-asc">Fewest accounts</option><option value="id-asc">Customer ID</option></select></label>
+        <span class="customer-directory-result-count" data-customer-result-count role="status">{{ tenants|length }} {{ 'workspace' if tenants|length == 1 else 'workspaces' }}</span>
+      </div>
+      <div class="customer-directory-cards" data-customer-cards>
+      {% for tenant in tenants %}
+      {% set customer_admin = tenant.users|selectattr('role', 'equalto', 'admin')|first %}
+      <article class="panel admin-customer-card" data-customer-name="{{ tenant.name|lower }}" data-customer-id="{{ tenant.slug|lower }}" data-customer-users="{{ tenant.users|length }}">
+        <header class="admin-customer-header">
+          <div><h3>{{ tenant.name }}</h3><div class="customer-id-chip"><span>Customer ID</span><code>{{ tenant.slug }}</code><button class="copy-id-button" type="button" data-copy-text="{{ tenant.slug }}" aria-label="Copy customer ID {{ tenant.slug }}">Copy</button></div></div>
+          <span class="count-pill">{{ tenant.users|length }} {{ 'user' if tenant.users|length == 1 else 'users' }}</span>
+        </header>
+        <div class="customer-directory-meta">
+          <span class="customer-admin-meta"><span>Customer admin</span>{% if customer_admin %}<code>{{ customer_admin.username }}</code><span class="account-state-badge {{ 'account-active' if customer_admin.active else 'account-inactive' }}">{{ 'Active' if customer_admin.active else 'Disabled' }}</span>{% else %}<span class="customer-admin-unassigned">Not assigned</span>{% endif %}</span>
+          <span class="customer-created-meta">Created <time data-created-at="{{ tenant.created_at }}">Date recorded</time></span>
+        </div>
+        <a class="customer-manage-link" href="/platform/users#tenant-{{ tenant.id }}">Manage customer users <span aria-hidden="true">→</span></a>
+      </article>
+      {% endfor %}
+      </div>
+      <div class="customer-directory-no-results" data-customer-no-results hidden><strong>No matching workspaces</strong><span>Try a different name, customer ID, or admin login.</span></div>
+    {% else %}
+      <div class="customer-directory-empty"><span aria-hidden="true">＋</span><strong>No customer workspaces yet</strong><p>Create a workspace to issue its first customer admin login.</p><a class="button button-primary" href="#create-workspace-form">Create first workspace</a></div>
+    {% endif %}
+  </div>
+</section>
+</div>
+{% endblock %}

@@ -1,0 +1,5 @@
+<nav class="admin-section-nav" aria-label="User management pages">
+  <span>USER MANAGEMENT</span>
+  <a href="/platform"{% if request.url.path == '/platform' %} aria-current="page"{% endif %}>Customers</a>
+  <a href="/platform/users"{% if request.url.path == '/platform/users' %} aria-current="page"{% endif %}>User accounts</a>
+</nav>

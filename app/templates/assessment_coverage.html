@@ -1,0 +1,44 @@
+<section class="panel mapped-controls" id="mapped-controls">
+  <div class="panel-title-row">
+    <div><h2>Mapped control review</h2><p class="muted">Compare CTID control associations from the saved hunt plan with the customer’s recorded NIST review. Use this list to prioritize evidence requests.</p></div>
+    {% if nist_catalog.sha256 %}<a class="button button-secondary" href="#control-assessment">Open NIST control review</a>{% endif %}
+  </div>
+  {% if mapped_controls %}
+  <dl class="coverage-counts">
+    <div><dt>Mapped controls</dt><dd>{{ mapped_controls|length }}</dd></div>
+    <div><dt>Need review or follow-up</dt><dd>{{ mapped_controls|selectattr('follow_up')|list|length }}</dd></div>
+    <div><dt>Reported implemented</dt><dd>{{ mapped_controls|selectattr('state', 'equalto', 'implemented')|list|length }}</dd></div>
+    <div><dt>Unavailable in review catalog</dt><dd>{{ mapped_controls|rejectattr('can_review')|list|length }}</dd></div>
+  </dl>
+  <details data-mapped-controls>
+    <summary>Browse mapped controls</summary>
+    <div class="review-filter" data-control-filter-row hidden>
+      <label class="field"><span>Show controls</span><select data-control-filter>
+        <option value="all">All mapped controls</option>
+        <option value="follow-up">Needs review or follow-up</option>
+        {% for state, label in control_review_statuses.items() %}<option value="{{ state }}">{{ label }}</option>{% endfor %}
+        <option value="reference_only">Unavailable in review catalog</option>
+      </select></label>
+      <p class="muted" data-control-filter-count role="status"></p>
+    </div>
+    <div class="assessment-table-wrap" tabindex="0" aria-label="Mapped controls and reported states">
+      <table class="assessment-table">
+        <thead><tr><th scope="col">Control</th><th scope="col">Customer reported state</th><th scope="col">Review note</th><th scope="col">Related hypotheses</th></tr></thead>
+        <tbody>
+        {% for row in mapped_controls %}
+        <tr data-mapped-control="{{ row.state }}" data-follow-up="{{ 'yes' if row.follow_up else 'no' }}">
+          <th scope="row">{% if row.can_review %}<a href="#nist-{{ row.id }}" data-open-nist-control>{{ row.id }}</a>{% else %}{{ row.id }}{% endif %} · {{ row.title }}</th>
+          <td>{{ row.label }}</td>
+          <td>{{ 'Recorded' if row.has_note else '—' }}</td>
+          <td>{% for finding_id in row.hypotheses %}<a class="hypothesis-link" href="#hypothesis-{{ finding_id }}">{{ finding_id }}</a>{% endfor %}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="muted">Reported states and notes come from the assessment’s NIST control review. Confirm that each control applies to the system and ask for evidence of how it works.</p>
+  </details>
+  {% else %}
+  <p class="muted">This hunt plan has no CTID control associations. Use the NIST review to record controls directly and the telemetry checklist to plan evidence collection.</p>
+  {% endif %}
+</section>

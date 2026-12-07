@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Account security · HuntVision{% endblock %}
+{% block content %}
+<div class="account-management-page account-security-page">
+<section class="account-page-heading account-security-hero">
+  <div>
+    <div class="eyebrow">ACCOUNT SETTINGS</div>
+    <h1>Change your password</h1>
+    <p class="lede">Update the password for <strong>{{ session.username }}</strong>. This works for platform admins, customer admins, and analysts.</p>
+  </div>
+</section>
+{% if error %}<div class="notice notice-error" role="alert">{{ error }}</div>{% endif %}
+{% if notice %}<div class="notice notice-success" role="status">{{ notice }}</div>{% endif %}
+<section class="panel account-security-panel">
+  <form action="/account/security/password" method="post" class="stack-form" data-password-match>
+    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+    <label class="field"><span>Current password</span><input type="password" name="current_password" autocomplete="current-password" maxlength="256" required autofocus></label>
+    <label class="field"><span>New password</span><input type="password" name="password" minlength="14" maxlength="256" autocomplete="new-password" data-password-strength required><span class="password-strength" aria-hidden="true"><i></i><i></i><i></i><i></i></span><small data-strength-label>Use at least 14 characters and choose a password you do not use elsewhere.</small></label>
+    <label class="field"><span>Confirm new password</span><input type="password" name="password_confirm" minlength="14" maxlength="256" autocomplete="new-password" required><small class="field-validation" data-password-match-message aria-live="polite"></small></label>
+    <button class="button button-primary" type="submit">Update password</button>
+  </form>
+  <p class="account-security-session-note">For your protection, changing your password signs out all active sessions, including this browser. Sign in again with the new password.</p>
+</section>
+</div>
+{% endblock %}

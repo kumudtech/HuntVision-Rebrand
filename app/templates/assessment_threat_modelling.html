@@ -1,0 +1,124 @@
+<section class="assessment-intro">
+  <h2>Threat Modeling</h2>
+  <p class="muted">Upload an architecture, review its components and data flows, and mark the systems and data most critical to the customer. Choose threat references in Hunt Planning before generating the register if you need to pin an Enterprise ATT&amp;CK snapshot.</p>
+</section>
+<section class="panel upload-panel">
+  <div class="panel-title-row"><div><div class="eyebrow">STEP 01 · DIAGRAM</div><h2>Upload architecture</h2></div><span class="file-chip">draw.io · PDF · PNG · JPG · WebP</span></div>
+  <p class="muted">Files are processed on this VPS. The original is discarded after extraction; only the reviewed structure is saved. PDF and image uploads use local English OCR, so check every suggested label.</p>
+  <form action="/projects/{{ project.id }}/diagram" method="post" enctype="multipart/form-data" class="upload-form">
+    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+    <label class="upload-drop"><span class="upload-mark">↑</span><span><strong>Choose a diagram file</strong><small class="upload-help">draw.io XML, PDF (up to 5 pages), PNG, JPG, or WebP · maximum 15 MB · images up to 50 megapixels</small><small id="diagram-selection" class="upload-selection">No file selected.</small></span><input id="diagram-file" type="file" name="diagram" accept=".drawio,.xml,.pdf,.png,.jpg,.jpeg,.webp,application/xml,text/xml,application/pdf,image/png,image/jpeg,image/webp" required></label>
+    <button id="extract-button" class="button button-secondary" type="submit">Extract diagram</button>
+  </form>
+  <div class="upload-result" aria-live="polite">
+    {% if upload_status == 'success' %}
+    <p class="upload-result-success"><strong>Upload successful.</strong> Diagram extracted and saved as the current source: <strong>{{ project.source_name }}</strong>. The original file was discarded.</p>
+    {% elif upload_status == 'failed' %}
+    <p class="upload-result-failure"><strong>Upload failed.</strong> {% if project.source_name %}The saved diagram remains unchanged: <strong>{{ project.source_name }}</strong>.{% else %}No diagram has been uploaded yet.{% endif %}</p>
+    {% elif project.source_name %}
+    <p class="source-line"><strong>Current uploaded diagram:</strong> {{ project.source_name }} <span>· The file itself is not retained.</span></p>
+    {% else %}
+    <p class="source-line">No diagram uploaded yet.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="panel architecture-panel" id="architecture-panel" data-has-architecture="{{ 'true' if project.architecture.components else 'false' }}">
+  <div class="panel-title-row"><div><div class="eyebrow">STEP 02 · ANALYST REVIEW</div><h2>Review components and select crown jewels</h2></div><span class="count-pill">{{ project.architecture.components|length }} components</span></div>
+  <p class="muted">Extraction is a starting point. Correct names, trust zones, authentication and data sensitivity before analysis. For each connection, review the data carried, protocol, transport protection, authentication, and trust-boundary crossing. Select at least one crown jewel.</p>
+  <textarea id="architecture-source" class="visually-hidden" aria-hidden="true">{{ architecture_json }}</textarea>
+  <div class="component-review-tools">
+    <label class="component-search-label"><span class="visually-hidden">Search architecture components</span><input id="component-search" type="search" placeholder="Search components, type, or trust zone"></label>
+    <label class="component-filter-label"><span>Show</span><select id="component-filter"><option value="all">All components</option><option value="crown">Crown jewels</option><option value="exposed">Internet-facing</option><option value="review">Needs review</option></select></label>
+    <p id="component-filter-count" class="component-filter-count" role="status" aria-live="polite"></p>
+  </div>
+  <div id="component-editor" class="component-editor"></div>
+  {% if project.architecture.extraction and project.architecture.extraction.method == 'local_ocr' %}
+  <div class="notice notice-amber ocr-review-notice"><strong>OCR suggestions need review.</strong> Text and component types may be misread; internet exposure, trust zones, sensitivity and crown-jewel flags are not inferred. Visual uploads do not produce connections automatically. Review these fields and add the data flows below before relying on attack-path findings.</div>
+  {% endif %}
+  <div id="flows-panel" class="flows-panel"></div>
+  <label class="field context-field"><span>Business and system context</span><textarea id="business-context" rows="3" maxlength="4000" placeholder="Purpose, critical workflows, user groups, known controls, and assessment boundaries">{{ project.business_context }}</textarea></label>
+  <div class="editor-actions">
+    <form action="/projects/{{ project.id }}/architecture" method="post" data-architecture-submit>
+      <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+      <input type="hidden" name="architecture">
+      <input type="hidden" name="business_context">
+      <button class="button button-secondary" type="submit" {% if not project.architecture.components %}disabled{% endif %}>Save reviewed architecture</button>
+    </form>
+    {% if project.architecture.components %}<a class="button button-secondary" href="/projects/{{ project.id }}/architecture.drawio" title="Downloads the last saved architecture">Export saved diagram</a>{% endif %}
+  </div>
+</section>
+
+<section class="panel threat-model-panel" id="threat-model">
+  <div class="panel-title-row">
+    <div><div class="eyebrow">STEP 03 · THREAT MODEL</div><h2>STRIDE-LM threat register</h2></div>
+    {% if threat_model %}<span class="file-chip">{{ threat_model.event_count }} STRIDE-LM · {{ threat_model.maestro_events|length }} MAESTRO prompts</span>{% else %}<span class="file-chip">Analyst review required</span>{% endif %}
+  </div>
+  <p class="muted">Generate architecture-linked candidates for spoofing, tampering, repudiation, information disclosure, denial of service, elevation of privilege, and lateral movement. Reviewed flow metadata can create additional prompts about identity and data protection. These are prompts for analyst review, not confirmed vulnerabilities.</p>
+  <form action="/projects/{{ project.id }}/threat-model" method="post" data-architecture-submit class="threat-model-generate">
+    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+    <input type="hidden" name="architecture">
+    <input type="hidden" name="business_context">
+    <button class="button button-secondary" type="submit" {% if not project.architecture.components %}disabled{% endif %}>{% if threat_model %}Regenerate candidate register{% else %}Generate threat register{% endif %}</button>
+    {% if threat_model %}<small>Existing analyst decisions and notes are carried forward when the same candidate remains in the model.</small>{% endif %}
+  </form>
+  {% if threat_model %}
+  <div class="stride-counts">
+    {% for code, title in [('S','Spoofing'),('T','Tampering'),('R','Repudiation'),('I','Information disclosure'),('D','Denial of service'),('E','Elevation of privilege'),('LM','Lateral movement')] %}
+    <div><strong>{{ threat_model.category_counts.get(code, 0) }}</strong><span>{{ title }}</span></div>
+    {% endfor %}
+  </div>
+  <div class="notice notice-amber threat-model-limit"><strong>Review each candidate.</strong> The register uses the reviewed diagram and its assumptions. It does not validate exploitability, controls, or customer telemetry.{% if threat_model.omitted_events %} {{ threat_model.omitted_events }} lower-priority entries were omitted at the {{ threat_model.event_count }}-entry processing limit.{% endif %}{% if threat_model.path_search_truncated %} Route analysis hit its processing budget; some exposed-to-crown-jewel paths may be missing.{% endif %}</div>
+  {% if threat_model.events %}<div class="notice notice-amber maestro-source-notice"><strong>Cloud threat review cards.</strong> HuntVision uses original prompts informed by CSA's Threat, Vulnerability, Control, Asset, and Impact card sequence. This is an analyst aid, not a CSA assessment. Any control references you enter are customer supplied and are not validated against a catalog. <a href="{{ threat_model.cloud_threat_model_source_url }}" target="_blank" rel="noopener noreferrer">CSA method reference</a></div>{% endif %}
+  {% if threat_model.maestro_events %}<div class="notice notice-amber maestro-source-notice"><strong>MAESTRO layer prompts.</strong> Components are included only when an analyst maps them to layers. This is a deterministic review aid, not a full CSA assessment. <a href="{{ threat_model.maestro_source_url }}" target="_blank" rel="noopener noreferrer">CSA framework reference</a>{% if threat_model.maestro_omitted_events %} · {{ threat_model.maestro_omitted_events }} prompts omitted at the processing limit.{% endif %}</div>{% endif %}
+  <form action="/projects/{{ project.id }}/threat-model/review" method="post" class="threat-model-review-form">
+    <input type="hidden" name="review_area" value="register">
+    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+    <div class="threat-event-list">
+      {% for event in threat_model.events + threat_model.maestro_events %}
+      <details class="threat-event threat-event-{{ event.priority|lower }}">
+        <summary>
+          <span class="priority priority-{{ event.priority|lower }}">{{ event.priority }}</span>
+          <span class="threat-category-pill">{{ event.category }} · {{ event.category_name }}</span>
+          <strong>{{ event.element_name }}</strong>
+          <span class="threat-review-status">{{ event.status }}</span>
+        </summary>
+        <div class="threat-event-body">
+          <div class="threat-event-copy"><h4>Candidate scenario</h4><p>{{ event.scenario }}</p><h4>Architecture basis and assumptions</h4><p>{{ event.architecture_basis }}</p></div>
+          {% if event.flow_context %}<div class="threat-flow-context"><strong>Reviewed flow context</strong><span>Data: {{ event.flow_context.data_type or 'Not specified' }} · {{ event.flow_context.data_sensitivity or 'Unknown' }}</span><span>Protocol: {{ event.flow_context.protocol or 'Unknown' }} · Transport: {{ event.flow_context.transport_protection or 'Unknown' }}</span><span>Authentication: {{ event.flow_context.authentication or 'Unknown' }} · Boundary crossing: {{ 'Marked' if event.flow_context.crosses_trust_boundary else 'Not marked' }}</span></div>{% endif %}
+          {% if event.related_crown_jewel %}<p><strong>Related crown jewel:</strong> {{ event.related_crown_jewel }}</p>{% endif %}
+          <div class="threat-event-meta">
+            <div><h4>{% if event.framework == 'CSA MAESTRO' %}Framework layer{% else %}ATT&amp;CK references{% endif %}</h4><p>{% if event.techniques %}{% for technique in event.techniques %}<a href="{{ technique.url }}" target="_blank" rel="noopener noreferrer">{{ technique.framework|default('MITRE ATT&CK') }} · {{ technique.id }} · {{ technique.name }}</a>{% if not loop.last %}<br>{% endif %}{% endfor %}{% elif event.framework == 'CSA MAESTRO' %}<a href="{{ threat_model.maestro_source_url }}" target="_blank" rel="noopener noreferrer">{{ event.category_name }} · CSA source</a>{% else %}No technique mapping available{% endif %}</p></div>
+            <div><h4>Suggested safeguards</h4><ul>{% for item in event.suggested_controls %}<li>{{ item }}</li>{% endfor %}</ul></div>
+          </div>
+          {% if event.csa_cards %}
+          <details class="csa-card-set">
+            <summary><span class="eyebrow">FIVE CARD REVIEW</span><strong>Cloud threat model cards</strong><span>Expand to review and edit</span></summary>
+            <div class="csa-card-grid">
+              <article class="csa-card csa-card-threat"><span class="csa-card-label">01 · THREAT</span><p>{{ event.csa_cards.threat }}</p></article>
+              <article class="csa-card"><span class="csa-card-label">02 · VULNERABILITY</span><label class="field"><span>Condition to validate</span><textarea name="card_vulnerability_{{ event.id }}" rows="3" maxlength="2000">{{ event.csa_cards.vulnerability }}</textarea></label></article>
+              <article class="csa-card csa-card-control"><span class="csa-card-label">03 · CONTROL</span><label class="field"><span>Existing controls / evidence</span><textarea name="card_existing_controls_{{ event.id }}" rows="2" maxlength="1200">{{ event.csa_cards.existing_controls }}</textarea></label><label class="field"><span>Customer-entered control IDs or references</span><input name="card_control_references_{{ event.id }}" maxlength="600" value="{{ event.csa_cards.control_references }}" placeholder="Optional IDs or source links"></label><p class="csa-card-safeguards"><strong>Suggested safeguards</strong><br>{{ event.csa_cards.suggested_controls|join(' · ') }}</p></article>
+              <article class="csa-card"><span class="csa-card-label">04 · ASSET</span><strong>{{ event.csa_cards.asset.name or event.element_name }}</strong><p>{{ 'Crown jewel' if event.csa_cards.asset.crown_jewel else 'Not marked as a crown jewel' }} · {{ event.csa_cards.asset.data_sensitivity or 'Unknown sensitivity' }} · {{ event.csa_cards.asset.trust_zone or 'Unknown trust zone' }}</p><p>{{ event.csa_cards.asset.cloud_provider or 'Cloud provider not specified' }} · {{ event.csa_cards.asset.cloud_service_model or 'Service model not specified' }}</p></article>
+              <article class="csa-card"><span class="csa-card-label">05 · IMPACT</span><label class="field"><span>Potential technical and business impact</span><textarea name="card_impact_{{ event.id }}" rows="3" maxlength="1200">{{ event.csa_cards.impact }}</textarea></label></article>
+            </div>
+          </details>
+          {% endif %}
+          <div class="threat-review-fields">
+            <label class="field"><span>Analyst disposition</span><select name="status_{{ event.id }}">{% for status in review_statuses %}<option value="{{ status }}" {% if event.status == status %}selected{% endif %}>{{ status }}</option>{% endfor %}</select></label>
+            <label class="field"><span>Review notes</span><textarea name="notes_{{ event.id }}" rows="2" maxlength="2000" placeholder="Evidence, owner, or follow-up">{{ event.analyst_notes }}</textarea></label>
+          </div>
+          <small class="threat-event-id">{{ event.id }} · {{ event.security_property }}{% if event.flow_ids %} · Flows {{ event.flow_ids|join(', ') }}{% endif %}</small>
+        </div>
+      </details>
+      {% endfor %}
+    </div>
+    {% if threat_model.events or threat_model.maestro_events %}<div class="editor-actions"><button class="button button-primary" type="submit">Save threat-model review</button><span class="muted">Reviewed {{ threat_model.reviewed_at[:10] if threat_model.reviewed_at else 'not yet' }}</span></div>{% else %}<p class="muted">No candidate events matched the current architecture rules. Map relevant AI components to MAESTRO layers for AI-system review prompts.</p>{% endif %}
+  </form>
+  {% if threat_model.illustrative_simulations %}
+  <p class="assessment-next"><a href="{{ project_url }}/sections/cyber-simulation">Review {{ threat_model.illustrative_simulations|length }} modeled paths in Tabletop Exercise →</a></p>
+  {% endif %}
+  {% endif %}
+</section>
+
+<p class="assessment-next"><a href="{{ project_url }}/sections/war-room">Open Hunt Planning to build the hunt plan →</a></p>
+<script src="/static/editor.js" defer></script>

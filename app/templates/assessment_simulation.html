@@ -1,0 +1,79 @@
+<section class="panel assessment-simulation">
+  <div class="panel-title-row">
+    <div><h2>Tabletop Exercise</h2><p class="muted">Walk through saved architecture flows from an exposed component to a crown jewel. At each step, review the recorded safeguards and the evidence you need from the system owner. This tabletop exercise uses the diagram and review notes only.</p></div>
+    {% if threat_model %}<span class="file-chip">{{ threat_model.illustrative_simulations|length }} modeled paths</span>{% endif %}
+  </div>
+  {% if not threat_model %}
+  <div class="assessment-empty"><h3>Generate a threat register first</h3><p class="muted">Review the diagram, record the exposure points and crown jewels, then generate the register to identify connected paths.</p><a class="button button-secondary" href="{{ project_url }}/sections/threat-modelling#threat-model">Open Threat Modeling</a></div>
+  {% elif not threat_model.illustrative_simulations %}
+  <div class="assessment-empty"><h3>No connected paths in the saved model</h3><p class="muted">Check the exposed components, crown jewel flags, and direction of your data flows, then regenerate the threat register.</p><a class="button button-secondary" href="{{ project_url }}/sections/threat-modelling#architecture-panel">Review architecture</a></div>
+  {% else %}
+  {% if threat_model.illustrative_simulations_omitted or threat_model.path_search_truncated %}<p class="notice notice-amber">Route limits applied.{% if threat_model.illustrative_simulations_omitted %} {{ threat_model.illustrative_simulations_omitted }} additional paths omitted.{% endif %}{% if threat_model.path_search_truncated %} Some paths may be missing because the search reached its processing limit.{% endif %}</p>{% endif %}
+  <form action="{{ project_url }}/threat-model/review" method="post" class="threat-model-review-form" data-tabletop-form>
+    <div class="review-filter" data-route-filter-row hidden>
+      <label class="field"><span>Focus the path review</span><select data-route-filter>
+        <option value="all">All modeled paths</option>
+        <option value="flagged">Paths with flagged flows</option>
+        <option value="boundary">Paths with marked trust boundaries</option>
+        <option value="unreviewed">Paths awaiting disposition</option>
+      </select></label>
+      <p class="muted" data-route-count role="status"></p>
+    </div>
+    <p class="muted" data-route-empty hidden>No paths match this filter.</p>
+    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+    <input type="hidden" name="review_area" value="simulation">
+    <div class="threat-event-list">
+      {% for simulation in threat_model.illustrative_simulations %}
+      {% set flagged_count = simulation.steps|selectattr('attention')|list|length %}
+      {% set boundary_count = simulation.steps|selectattr('crosses_trust_boundary')|list|length %}
+      <details class="simulation-card" data-tabletop-route data-flagged="{{ flagged_count }}" data-boundary="{{ boundary_count }}" data-review-status="{{ simulation.status }}">
+        <summary>
+          <strong>{{ simulation.entry_component }} → {{ simulation.crown_jewel }}</strong>
+          <span class="route-counts">{{ simulation.steps|length }} flows · {{ boundary_count }} boundaries · {{ flagged_count }} flagged</span>
+          <span class="threat-review-status">{{ simulation.status }}</span>
+        </summary>
+        <div class="simulation-body"><p>{{ simulation.scenario }}</p>
+          <label class="field tabletop-flow-picker" data-tabletop-picker hidden>
+            <span>Jump to a flow</span>
+            <select data-tabletop-jump>
+              {% for step in simulation.steps %}
+              <option value="{{ loop.index0 }}">{{ loop.index }}. {{ step.source }} → {{ step.target }}{% if step.attention %} · Flagged{% elif step.crosses_trust_boundary %} · Trust boundary{% endif %}</option>
+              {% endfor %}
+              <option value="{{ simulation.steps|length }}">Destination · {{ simulation.crown_jewel }}</option>
+            </select>
+          </label>
+          <div class="tabletop-controls" data-tabletop-controls hidden>
+            <button class="button button-secondary" type="button" data-tabletop-prev>Previous step</button>
+            <span data-tabletop-progress role="status"></span>
+            <button class="button button-secondary" type="button" data-tabletop-next>Next step</button>
+          </div>
+          <ol class="simulation-steps" data-tabletop-steps>
+            {% for step in simulation.steps %}
+            <li>
+              <strong>{{ step.source }} → {{ step.target }}</strong>
+              <span>{{ step.label }} · {{ step.data_type }} · {{ step.data_sensitivity }}</span>
+              <dl class="tabletop-flow-facts">
+                <div><dt>Protocol</dt><dd>{{ step.protocol }}</dd></div>
+                <div><dt>Transport protection</dt><dd>{{ step.transport_protection }}</dd></div>
+                <div><dt>Authentication</dt><dd>{{ step.authentication }}</dd></div>
+                <div><dt>Trust boundary</dt><dd>{{ 'Marked' if step.crosses_trust_boundary else 'Not marked' }}</dd></div>
+              </dl>
+              {% if step.attention %}
+              <div class="tabletop-review-flags"><strong>Confirm with system owner</strong><ul>{% for flag in step.attention %}<li>{{ flag }}</li>{% endfor %}</ul></div>
+              {% endif %}
+            </li>
+            {% endfor %}
+            <li><strong>Crown jewel: {{ simulation.crown_jewel }}</strong><span>Modeled destination in the reviewed diagram</span></li>
+          </ol>
+          <ul class="simulation-questions">{% for question in simulation.validation_questions %}<li>{{ question }}</li>{% endfor %}</ul>
+          <small class="simulation-assumptions">{{ simulation.assumptions }}</small>
+          <div class="threat-review-fields"><label class="field"><span>Path review disposition</span><select name="simulation_status_{{ simulation.id }}">{% for status in review_statuses %}<option value="{{ status }}" {% if simulation.status == status %}selected{% endif %}>{{ status }}</option>{% endfor %}</select></label><label class="field"><span>Path review notes</span><textarea name="simulation_notes_{{ simulation.id }}" rows="2" maxlength="2000" placeholder="Evidence, owner, or follow-up">{{ simulation.analyst_notes }}</textarea></label></div>
+        </div>
+      </details>
+      {% endfor %}
+    </div>
+    <div class="editor-actions"><button class="button button-primary" type="submit">Save path review</button>{% if threat_model.simulation_reviewed_at %}<span class="muted">Last saved {{ threat_model.simulation_reviewed_at[:10] }}</span>{% endif %}</div>
+  </form>
+  <script src="/static/tabletop.js" defer></script>
+  {% endif %}
+</section>

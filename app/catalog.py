@@ -1,0 +1,330 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import tempfile
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from app import store
+
+ATTACK_URL = "https://raw.githubusercontent.com/mitre-attack/attack-stix-data/master/enterprise-attack/enterprise-attack.json"
+CATALOG_KIND = "attack_enterprise"
+ATTACK_CATALOGS = {
+    "attack_enterprise": {
+        "domain": "enterprise-attack",
+        "url": ATTACK_URL,
+        "title": "Enterprise",
+    },
+    "attack_ics": {
+        "domain": "ics-attack",
+        "url": "https://raw.githubusercontent.com/mitre-attack/attack-stix-data/master/ics-attack/ics-attack.json",
+        "title": "ICS",
+    },
+    "attack_mobile": {
+        "domain": "mobile-attack",
+        "url": "https://raw.githubusercontent.com/mitre-attack/attack-stix-data/master/mobile-attack/mobile-attack.json",
+        "title": "Mobile",
+    },
+}
+MAX_SOURCE_BYTES = 75 * 1024 * 1024
+
+
+def catalog_path(sha256: str | None = None, kind: str = CATALOG_KIND) -> Path:
+    if kind not in ATTACK_CATALOGS:
+        raise ValueError("Unknown ATT&CK catalog domain.")
+    if sha256:
+        if not re.fullmatch(r"[a-f0-9]{64}", sha256):
+            raise ValueError("Catalog digest must be a 64-character SHA-256 value.")
+        return store.data_dir() / "catalogs" / kind / f"{sha256}.json"
+    if kind == CATALOG_KIND:
+        return store.data_dir() / "attack_catalog.json"
+    return store.data_dir() / "catalogs" / kind / "active.json"
+
+
+def _empty_catalog(kind: str = CATALOG_KIND) -> dict[str, Any]:
+    source = ATTACK_CATALOGS[kind]
+    return {
+        "catalog_id": "",
+        "catalog_kind": kind,
+        "domain": source["domain"],
+        "source_url": source["url"],
+        "retrieved_at": "",
+        "sha256": "",
+        "technique_count": 0,
+        "techniques": {},
+        "profiles": {"groups": {}, "software": {}, "campaigns": {}},
+    }
+
+
+def _read_json(path: Path) -> dict[str, Any] | None:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    return value if isinstance(value, dict) else None
+
+
+def _write_snapshot(value: dict[str, Any]) -> None:
+    kind = str(value.get("catalog_kind") or CATALOG_KIND)
+    target = catalog_path(value.get("sha256"), kind)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.exists():
+        return
+    with tempfile.NamedTemporaryFile(
+        mode="w", encoding="utf-8", dir=target.parent, prefix=".catalog-", suffix=".tmp", delete=False
+    ) as temporary:
+        temporary.write(json.dumps(value, ensure_ascii=False, separators=(",", ":")))
+        temp_path = Path(temporary.name)
+    try:
+        os.replace(temp_path, target)
+    finally:
+        temp_path.unlink(missing_ok=True)
+
+
+def _load_legacy_catalog() -> dict[str, Any] | None:
+    legacy = _read_json(catalog_path())
+    if not legacy or not legacy.get("sha256"):
+        return legacy
+    if not re.fullmatch(r"[a-f0-9]{64}", str(legacy["sha256"])):
+        return None
+    legacy.setdefault("catalog_id", f"{CATALOG_KIND}:{legacy['sha256']}")
+    legacy.setdefault("catalog_kind", CATALOG_KIND)
+    legacy.setdefault("domain", ATTACK_CATALOGS[CATALOG_KIND]["domain"])
+    legacy.setdefault("profiles", {"groups": {}, "software": {}, "campaigns": {}})
+    _write_snapshot(legacy)
+    store.record_catalog_snapshot(
+        CATALOG_KIND,
+        str(legacy.get("source_url") or ATTACK_URL),
+        str(legacy.get("retrieved_at") or datetime.now(timezone.utc).isoformat(timespec="seconds")),
+        str(legacy["sha256"]),
+        int(legacy.get("technique_count", len(legacy.get("techniques", {})))),
+    )
+    return legacy
+
+
+def load_catalog(sha256: str | None = None, kind: str = CATALOG_KIND) -> dict[str, Any]:
+    if kind not in ATTACK_CATALOGS:
+        raise ValueError("Unknown ATT&CK catalog domain.")
+    snapshot = store.get_catalog_snapshot(kind, sha256) if sha256 else store.get_catalog_snapshot(kind)
+    if snapshot:
+        value = _read_json(catalog_path(snapshot["sha256"], kind))
+        if value:
+            return value
+
+    if kind == CATALOG_KIND:
+        legacy = _load_legacy_catalog()
+        if legacy and (not sha256 or legacy.get("sha256") == sha256):
+            return legacy
+    return _empty_catalog(kind)
+
+
+def _external_id(obj: dict[str, Any], prefix: str) -> str:
+    return next(
+        (
+            str(ref.get("external_id"))
+            for ref in (obj.get("external_references") or [])
+            if ref.get("source_name") == "mitre-attack"
+            and str(ref.get("external_id", "")).startswith(prefix)
+        ),
+        "",
+    )
+
+
+def _attack_url(obj: dict[str, Any], attack_id: str, kind: str = "techniques") -> str:
+    return next(
+        (
+            str(ref.get("url", ""))
+            for ref in (obj.get("external_references") or [])
+            if ref.get("source_name") == "mitre-attack" and ref.get("external_id") == attack_id
+        ),
+        f"https://attack.mitre.org/{kind}/{attack_id.replace('.', '/')}/",
+    )
+
+
+def _profile_kind(obj: dict[str, Any], domain: str) -> tuple[str, str] | None:
+    object_type = obj.get("type")
+    if object_type == "intrusion-set":
+        return "groups", "G"
+    if object_type == "campaign":
+        return "campaigns", "C"
+    if object_type in {"malware", "tool", "software"} and domain in (obj.get("x_mitre_domains") or []):
+        return "software", "S"
+    return None
+
+
+def _build_catalog(
+    source: dict[str, Any], raw: bytes, retrieved_at: str, catalog_kind: str = CATALOG_KIND,
+    source_url: str | None = None, release_version: str = "",
+) -> dict[str, Any]:
+    catalog_source = ATTACK_CATALOGS[catalog_kind]
+    domain = catalog_source["domain"]
+    techniques: dict[str, dict[str, Any]] = {}
+    profiles: dict[str, dict[str, dict[str, Any]]] = {"groups": {}, "software": {}, "campaigns": {}}
+    objects_by_ref: dict[str, tuple[str, str]] = {}
+
+    for obj in source.get("objects", []):
+        if not isinstance(obj, dict) or obj.get("revoked") or obj.get("x_mitre_deprecated"):
+            continue
+        domains = obj.get("x_mitre_domains") or []
+        if domain not in domains:
+            continue
+        stix_id = str(obj.get("id", ""))
+        if obj.get("type") == "attack-pattern":
+            attack_id = _external_id(obj, "T")
+            if not attack_id:
+                continue
+            tactics = sorted(
+                {
+                    str(phase.get("phase_name", "")).replace("-", " ").title()
+                for phase in (obj.get("kill_chain_phases") or [])
+                    if phase.get("kill_chain_name") == "mitre-attack"
+                }
+            )
+            techniques[attack_id] = {
+                "id": attack_id,
+                "name": str(obj.get("name", ""))[:300],
+                "description": str(obj.get("description", ""))[:4000],
+                "tactics": tactics,
+                "platforms": sorted(str(value)[:80] for value in (obj.get("x_mitre_platforms") or [])[:30]),
+                "data_sources": sorted(str(value)[:180] for value in (obj.get("x_mitre_data_sources") or [])[:30]),
+                "mitigation_ids": [],
+                "data_components": [],
+                "url": _attack_url(obj, attack_id),
+            }
+            objects_by_ref[stix_id] = ("techniques", attack_id)
+            continue
+
+        if obj.get("type") in {"data-component", "data-source"}:
+            object_type = str(obj.get("type"))
+            objects_by_ref[stix_id] = (object_type, str(obj.get("name", ""))[:200])
+            continue
+
+        kind_prefix = _profile_kind(obj, domain)
+        if not kind_prefix:
+            continue
+        kind, prefix = kind_prefix
+        external_id = _external_id(obj, prefix)
+        if not external_id:
+            continue
+        url_kind = {"groups": "groups", "software": "software", "campaigns": "campaigns"}[kind]
+        profiles[kind][external_id] = {
+            "id": external_id,
+            "name": str(obj.get("name", ""))[:300],
+            "description": str(obj.get("description", ""))[:1600],
+            "platforms": sorted(str(value)[:80] for value in (obj.get("x_mitre_platforms") or [])[:30]),
+            "technique_ids": [],
+            "software_ids": [],
+            "url": _attack_url(obj, external_id, url_kind),
+        }
+        objects_by_ref[stix_id] = (kind, external_id)
+
+    for obj in source.get("objects", []):
+        if not isinstance(obj, dict) or obj.get("type") != "course-of-action" or obj.get("revoked"):
+            continue
+        if domain not in (obj.get("x_mitre_domains") or []):
+            continue
+        mitigation_id = _external_id(obj, "M")
+        if mitigation_id:
+            objects_by_ref[str(obj.get("id", ""))] = ("mitigations", mitigation_id)
+
+    data_sources_by_component: dict[str, set[str]] = {}
+    for relation in source.get("objects", []):
+        if not isinstance(relation, dict) or relation.get("type") != "relationship" or relation.get("revoked"):
+            continue
+        if relation.get("relationship_type") != "has":
+            continue
+        source_obj = objects_by_ref.get(str(relation.get("source_ref", "")))
+        target_obj = objects_by_ref.get(str(relation.get("target_ref", "")))
+        if source_obj and target_obj and source_obj[0] == "data-source" and target_obj[0] == "data-component":
+            data_sources_by_component.setdefault(target_obj[1], set()).add(source_obj[1])
+
+    for relation in source.get("objects", []):
+        if not isinstance(relation, dict) or relation.get("type") != "relationship" or relation.get("revoked"):
+            continue
+        source_ref = str(relation.get("source_ref", ""))
+        target_ref = str(relation.get("target_ref", ""))
+        source_obj = objects_by_ref.get(source_ref)
+        target_obj = objects_by_ref.get(target_ref)
+        relationship = relation.get("relationship_type")
+        if not source_obj or not target_obj:
+            continue
+        source_kind, source_id = source_obj
+        target_kind, target_id = target_obj
+        if relationship == "uses" and target_kind == "techniques":
+            if source_kind in profiles:
+                profiles[source_kind][source_id]["technique_ids"].append(target_id)
+        elif relationship == "uses" and source_kind == "groups" and target_kind == "software":
+            profiles["groups"][source_id]["software_ids"].append(target_id)
+        elif relationship == "mitigates" and source_kind == "mitigations" and target_kind == "techniques":
+            techniques[target_id]["mitigation_ids"].append(source_id)
+        elif relationship == "detects" and source_kind == "data-component" and target_kind == "techniques":
+            techniques[target_id]["data_components"].append(source_id)
+            techniques[target_id]["data_sources"].extend(data_sources_by_component.get(source_id, set()))
+
+    for kind in profiles:
+        for entry in profiles[kind].values():
+            entry["technique_ids"] = sorted(set(entry["technique_ids"]))
+            entry["software_ids"] = sorted(set(entry["software_ids"]))
+    for entry in techniques.values():
+        entry["mitigation_ids"] = sorted(set(entry["mitigation_ids"]))
+        entry["data_components"] = sorted(set(entry["data_components"]))
+        entry["data_sources"] = sorted(set(entry["data_sources"]))
+
+    digest = hashlib.sha256(raw).hexdigest()
+    return {
+        "catalog_id": f"{catalog_kind}:{digest}",
+        "catalog_kind": catalog_kind,
+        "domain": domain,
+        "source_url": source_url or catalog_source["url"],
+        "release_version": release_version,
+        "retrieved_at": retrieved_at,
+        "sha256": digest,
+        "technique_count": len(techniques),
+        "profiles": profiles,
+        "techniques": techniques,
+    }
+
+
+def sync_catalog(kind: str = CATALOG_KIND, version: str | None = None) -> dict[str, Any]:
+    if kind not in ATTACK_CATALOGS:
+        raise ValueError("Unknown ATT&CK catalog domain.")
+    source = ATTACK_CATALOGS[kind]
+    release_version = str(version or "").strip().removeprefix("v")
+    if release_version and release_version != "latest" and not re.fullmatch(r"\d+\.\d+(?:-beta)?", release_version):
+        raise ValueError("Choose a supported ATT&CK release version.")
+    if release_version and release_version != "latest":
+        source_url = (
+            "https://raw.githubusercontent.com/mitre-attack/attack-stix-data/master/"
+            f"{source['domain']}/{source['domain']}-{release_version}.json"
+        )
+    else:
+        source_url = source["url"]
+        release_version = ""
+    request = urllib.request.Request(source_url, headers={"User-Agent": "HuntVision/0.2 data-sync"})
+    with urllib.request.urlopen(request, timeout=45) as response:
+        raw = response.read(MAX_SOURCE_BYTES + 1)
+    if len(raw) > MAX_SOURCE_BYTES:
+        raise RuntimeError("The upstream ATT&CK bundle exceeds the 75 MB sync limit.")
+    source = json.loads(raw)
+    if not isinstance(source, dict) or not isinstance(source.get("objects"), list):
+        raise RuntimeError("The upstream ATT&CK response is not a valid STIX bundle.")
+    retrieved_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    result = _build_catalog(source, raw, retrieved_at, kind, source_url, release_version)
+    _write_snapshot(result)
+    recorded = store.record_catalog_snapshot(
+        kind,
+        source_url,
+        retrieved_at,
+        result["sha256"],
+        result["technique_count"],
+    )
+    # The snapshot file is immutable by digest. Return its original retrieval time if this exact
+    # content was already ingested, while the database records the latest check separately.
+    stored = _read_json(catalog_path(result["sha256"], kind)) or result
+    stored["last_checked_at"] = recorded["last_checked_at"]
+    return stored

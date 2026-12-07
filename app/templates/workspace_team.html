@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Analyst access · HuntVision{% endblock %}
+{% block content %}
+<div class="account-management-page workspace-team-page">
+  <section class="account-page-heading workspace-team-hero">
+    <div>
+      <div class="eyebrow">{{ session.tenant_name }} · WORKSPACE ADMINISTRATION</div>
+      <h1>Analyst access</h1>
+      <p class="lede">Manage analyst logins for your workspace. Customer-admin accounts are controlled by your platform administrator.</p>
+    </div>
+    <button class="button button-primary" type="button" data-dialog-open="create-analyst">+ Add analyst</button>
+  </section>
+  {% if error %}<div class="notice notice-error" role="alert">{{ error }}</div>{% endif %}
+  {% if notice %}<div class="notice notice-success" role="status">{{ notice }}</div>{% endif %}
+
+  <section class="account-surface workspace-team-directory" aria-labelledby="team-accounts-title">
+    <header class="customer-account-header">
+      <div class="customer-account-title">
+        <div class="eyebrow">YOUR WORKSPACE</div>
+        <h2 id="team-accounts-title">Team accounts</h2>
+        <p class="account-section-description">Analysts can build assessments and hunt plans, but cannot manage accounts or delete assessments.</p>
+      </div>
+      <span class="count-pill">{{ users|length }} {{ 'analyst' if users|length == 1 else 'analysts' }}</span>
+    </header>
+    {% if users %}
+    <div class="account-table-scroll">
+      <table class="account-table workspace-analyst-table">
+        <thead><tr><th scope="col">Login ID</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+        <tbody>
+          {% for user in users %}
+          <tr>
+            <td data-label="Login ID"><div class="account-identity"><span class="account-avatar" aria-hidden="true">{{ user.username[:2]|upper }}</span><code>{{ user.username }}</code></div></td>
+            <td data-label="Role"><span class="account-role-badge">Analyst</span></td>
+            <td data-label="Status">{% if user.active %}<span class="account-state-badge account-active">Active</span>{% else %}<span class="account-state-badge account-inactive">Disabled</span>{% endif %}</td>
+            <td data-label="Actions"><div class="account-row-actions">
+              <button class="account-action-button" type="button" data-dialog-open="reset-analyst-{{ user.id }}">Reset password</button>
+              <form action="/workspace/team/users/{{ user.id }}/status" method="post" class="account-inline-action" {% if user.active %}data-confirm-deactivate{% endif %}>
+                <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+                <input type="hidden" name="active" value="{{ '0' if user.active else '1' }}">
+                <button class="account-action-button" type="submit">{{ 'Pause access' if user.active else 'Restore access' }}</button>
+              </form>
+            </div></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% for user in users %}
+    <dialog class="account-dialog account-modal" id="reset-analyst-{{ user.id }}" aria-labelledby="reset-analyst-title-{{ user.id }}">
+      <div class="account-dialog-heading"><div><span class="eyebrow">{{ user.username }}</span><h2 id="reset-analyst-title-{{ user.id }}">Reset analyst password</h2><p>Resetting the password revokes this account’s active sessions.</p></div><button class="dialog-icon-close" type="button" data-dialog-close aria-label="Close">×</button></div>
+      <form action="/workspace/team/users/{{ user.id }}/password" method="post" class="account-dialog-form" data-password-match>
+        <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+        <label class="field"><span>New password</span><input type="password" name="password" minlength="14" maxlength="256" autocomplete="new-password" required></label>
+        <label class="field"><span>Confirm new password</span><input type="password" name="password_confirm" minlength="14" maxlength="256" autocomplete="new-password" required><small class="field-validation" data-password-match-message aria-live="polite"></small></label>
+        <footer class="account-dialog-footer"><button class="button button-primary" type="submit">Reset password</button><button class="button button-secondary" type="button" data-dialog-close>Cancel</button></footer>
+      </form>
+    </dialog>
+    {% endfor %}
+    {% else %}
+    <div class="account-empty-state"><span class="account-empty-icon" aria-hidden="true">＋</span><strong>No analyst accounts yet</strong><p>Create the first login for your hunting team.</p></div>
+    {% endif %}
+  </section>
+  <div class="workspace-team-security-note">Passwords are write-only. Share the initial password securely. Resetting or disabling an account revokes its active sessions.</div>
+
+  <dialog class="account-dialog account-drawer" id="create-analyst" aria-labelledby="create-analyst-title">
+    <div class="account-dialog-heading"><div><span class="eyebrow">{{ session.tenant_name }}</span><h2 id="create-analyst-title">Create analyst login</h2><p>Add a teammate to this workspace.</p></div><button class="dialog-icon-close" type="button" data-dialog-close aria-label="Close">×</button></div>
+    <form action="/workspace/team/users" method="post" class="account-dialog-form" data-password-match>
+      <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+      <label class="field"><span>Username</span><input name="username" pattern="[a-z0-9][a-z0-9._@+-]{1,63}" minlength="2" maxlength="64" autocomplete="username" required></label>
+      <label class="field"><span>Initial password</span><input type="password" name="password" minlength="14" maxlength="256" autocomplete="new-password" data-password-strength required><span class="password-strength" aria-hidden="true"><i></i><i></i><i></i><i></i></span><small data-strength-label>Use at least 14 characters.</small></label>
+      <label class="field"><span>Confirm password</span><input type="password" name="password_confirm" minlength="14" maxlength="256" autocomplete="new-password" required><small class="field-validation" data-password-match-message aria-live="polite"></small></label>
+      <p class="account-dialog-note">Analysts can create and edit assessments, review diagrams, and run hunt plans. They cannot manage accounts or delete assessments.</p>
+      <footer class="account-dialog-footer"><button class="button button-primary" type="submit">Create analyst</button><button class="button button-secondary" type="button" data-dialog-close>Cancel</button></footer>
+    </form>
+  </dialog>
+</div>
+{% endblock %}

@@ -20,6 +20,24 @@ Vulnerabilities** catalog, using the Center for Threat-Informed Defense's (CTID)
   your own architecture diagram, with a modelled attack route and your Threat Modeling attack sequences replayed
   step by step, each step carrying a modelled block rate.
 
+## Run modes and customer workspaces
+
+This repository contains two related run modes. `python server.py` runs the browser-based prototype described
+below; its threat profiles and modeling drafts are stored in each signed-in user's browser and are not shared
+between a customer's team. It is for local evaluation, not the multi-customer service.
+
+The Docker deployment runs the tenant-aware HuntVision workspace (`app.main:app`). It stores customer assessments
+on the VPS in SQLite, encrypts assessment content with the configured application key, scopes project access by
+customer workspace, processes architecture uploads locally, and generates downloadable PowerPoint and Excel
+reports. Platform and customer account provisioning uses the `app.cli` commands in the [deployment guide](deploy/README.md).
+Use this deployment for `hunt.aiagents007.tech`; do not expose `server.py` as the multi-customer service.
+
+The two interfaces are not yet a single synchronized application: browser-prototype profiles and local browser
+catalog caches do not appear in the server-backed customer workspaces. The production workspace uses its
+server-rendered Threat Library, Hunt Planning, Threat Modeling, Tabletop Exercise, Reports, and User Management
+pages. This boundary is deliberate until the browser features can be connected to tenant APIs and persisted
+server-side.
+
 **Brand palette:** choose **AI Agents 007** (the default) or **KIS** in the **Brand palette** dropdown at the top
 right of any page, including sign-in. It colours links, buttons, tabs, progress bars and focus rings. The choice is
 shared across pages in this browser. Light or dark appearance follows the system setting. Status and data colours
@@ -29,7 +47,7 @@ out in Windows High Contrast (forced colours) and when printing.
 
 For bundled software licenses and the rationale for retaining or integrating other products, see [Third-party notices](THIRD_PARTY_NOTICES.md) and the [component alternatives review](docs/COMPONENT_DECISIONS.md).
 
-## Sign-in
+## Local prototype sign-in
 
 HuntVision runs behind its own small server, `server.py`, which checks the session on every request.
 Until you sign in it serves only the sign-in page and the stylesheet and scripts that page needs. The
@@ -69,7 +87,7 @@ another's customer state; it is not server-side workspace storage, does not sync
 and is not a backup. Data stays on the device after sign-out. Older shared profile keys are not
 automatically assigned to an account. `localhost` and `127.0.0.1` count as different addresses.
 
-## Hunt Planning
+## Local prototype Hunt Planning
 
 The **Hunt Planning** tab (`simulator.html`; it was called *Threat Profile*, and *Simulator* before that) builds the threat profile and
 maps it to mitigations and detections.
