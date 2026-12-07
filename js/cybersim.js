@@ -2748,7 +2748,7 @@
   // recomputes everything that shows a rate once per animation frame. A walk in progress keeps its place when its steps
   // are unchanged (the current step re-renders with the new rates); when the route itself changes, it restarts at its
   // first step and the live region says so. Under None nothing changes (every rate is 0).
-  const EFF_STORE = 'threatsim.cs.effectiveness.v1';
+  const EFF_STORE = global.HuntVisionStorage.key('threatsim.cs.effectiveness.v1');
   function effRead() {
     try {
       const raw = global.localStorage ? global.localStorage.getItem(EFF_STORE) : null;

@@ -61,12 +61,13 @@ and the sign-in page says why, but the files are out.)
   username) asks for a new password. You can run it while the server is running; that account's
   sessions end.
 
-Your browser downloads the MITRE data straight from GitHub and keeps it in its own database
-(IndexedDB), as before. The server only serves the app. That data, and the threat profile built on the Hunt Planning tab
-and posture, belong to the browser and the exact address you open, not to the account. Every account
-that signs in from that browser shares them, and they stay after sign-out, so people who share a
-computer should use separate browser profiles. `localhost` and `127.0.0.1` count as different
-addresses, so keep to one.
+Your browser downloads public reference catalogs from their sources and caches them in IndexedDB.
+The Hunt Planning profile and simulation effectiveness settings are saved in a username-scoped local
+browser namespace. Threat Modeling also keeps its draft and latest run in this browser under the
+signed-in username. This is a temporary safeguard against accounts on the same browser seeing one
+another's customer state; it is not server-side workspace storage, does not sync between teammates,
+and is not a backup. Data stays on the device after sign-out. Older shared profile keys are not
+automatically assigned to an account. `localhost` and `127.0.0.1` count as different addresses.
 
 ## Hunt Planning
 

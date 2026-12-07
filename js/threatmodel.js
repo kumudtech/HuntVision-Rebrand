@@ -6,7 +6,7 @@
  * puts each element in the zone its position is drawn in and redraws the layout in CSA notation, and lists what is
  * left for the user to look at; it is checked again as the user edits.
  *
- * Reads the Hunt Planning tab's saved profile (localStorage threatsim.sim.v1) and the MITRE data in AttackDB.
+ * Reads the signed-in user's Hunt Planning profile from their browser namespace and the MITRE data in AttackDB.
  * Claude is used only when the server says it has an API key (api/tm/status) and the user asks for it: to
  * read a picture of a diagram, to write the threat events in more detail, and to review the threat model (its
  * proposals change nothing until the analyst accepts them, and then go through TMEngine). Everything else runs in
@@ -15,7 +15,7 @@
 (function () {
   'use strict';
 
-  const SIM_KEY = 'threatsim.sim.v1';
+  const SIM_KEY = window.HuntVisionStorage.key('threatsim.sim.v1');
   const TM_KEY_OLD = 'threatsim.tm.v1';           // before decompositions were kept per user
   const CLAUDE_KEY_OLD = 'threatsim.tm.claude';   // before the answer to "Have Claude write…" was kept per user
   const JOB_KEY = 'threatsim.tm.job';             // sessionStorage: the Claude job this tab is waiting for

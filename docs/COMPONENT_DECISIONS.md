@@ -24,6 +24,6 @@ Keep HuntVision as the integrated product and implement its customer workspace a
 
 ## Current implementation gap
 
-The supplied upstream application has authenticated pages, but its accounts are a single server-wide `users.json` list and its threat library and hunt profile live in the browser. The browser data is shared by accounts that use the same browser. It is therefore a rebranded standalone build, not yet a multi-customer SaaS release. The earlier HuntVision branch in this clone contains a tenant-aware SQLite/security foundation that can inform the implementation, but its APIs and data model still need to be integrated with the upstream user interface and workflow before customer deployment.
+The supplied upstream application has authenticated pages, but its accounts are a single server-wide `users.json` list. Hunt profiles and modeling drafts remain in browser storage; they are now namespaced by signed-in username to reduce cross-account exposure on a shared browser, but they are not stored or shared by customer workspace. The public reference catalogs remain browser-cached. This is a rebranded standalone build, not yet a multi-customer SaaS release. The earlier HuntVision branch in this clone contains a tenant-aware SQLite/security foundation that can inform the implementation, but its APIs and data model still need to be integrated with the upstream user interface and workflow before customer deployment.
 
 Do not describe this branch as tenant-isolated or deploy it for multiple customers until that integration is complete and reviewed.

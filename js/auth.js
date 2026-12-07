@@ -79,8 +79,14 @@
       leave(r.body.reason && r.body.reason !== 'none' ? r.body.reason : 'ended');
       return false;
     }
-    if (r.body.ok && (r.body.user !== account.user || r.body.defaultPassword !== account.isDefault)) {
-      account.user = r.body.user;
+    if (r.body.ok && r.body.user !== account.user) {
+      // Storage keys are selected when the page loads. A different account taking over this browser
+      // session must reload before the page can read or write that account's local namespace.
+      hide();
+      global.location.reload();
+      return false;
+    }
+    if (r.body.ok && r.body.defaultPassword !== account.isDefault) {
       account.isDefault = !!r.body.defaultPassword;
       const who = doc.querySelector('.account .who');
       if (who) { who.textContent = account.user; who.title = 'Signed in as ' + account.user; }
