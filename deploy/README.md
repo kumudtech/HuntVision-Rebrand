@@ -4,9 +4,10 @@ Run the Docker Compose commands from the repository root. The deployment assumes
 
 1. Point `hunt.aiagents007.tech` to the VPS address with a DNS A record, and add an AAAA record only if the VPS has working IPv6.
 2. Install Docker Engine and the Compose plugin using the VPS distribution’s official instructions.
-3. In this directory, copy `.env.example` to `.env` and set the real allowed host. Build the service image before using its CLI:
+3. From the repository root, copy `.env.example` to `.env` and set the real allowed host. Build the service image before using its CLI:
 
    ```sh
+   cp .env.example .env
    docker compose build
    docker compose run --rm --no-deps huntvision python -m app.cli generate-key
    ```
