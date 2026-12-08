@@ -239,7 +239,7 @@
       });
       return clone.textContent.replace(/\s+/g, " ").trim();
     };
-    document.querySelectorAll("[data-wr-search-row]").forEach(row => {
+    document.querySelectorAll("tr[data-wr-search-row]").forEach(row => {
       if (!row.cells.length || row.querySelector("[data-wr-row-detail]")) return;
       const primary = row.cells[Math.min(1, row.cells.length - 1)];
       const mainText = cleanCell(primary);
