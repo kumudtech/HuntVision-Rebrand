@@ -51,7 +51,7 @@
   <aside class="app-sidebar" id="app-sidebar" aria-label="HuntVision navigation">
     <div class="sidebar-brand-row">
       <a class="brand sidebar-brand" href="{{ '/platform' if session.role == 'platform_admin' else '/workspace' }}" aria-label="HuntVision home" title="HuntVision home">
-        <span class="brand-mark"><span class="brand-mark-expanded" aria-hidden="true">H</span><span class="brand-mark-compact" aria-hidden="true">HV</span></span><span class="brand-lockup"><span class="brand-name">Hunt<span class="brand-accent">Vision</span></span><small class="brand-caption">THREAT HUNTING · THREAT MODELING</small></span>
+        <span class="brand-mark"><span class="brand-mark-expanded" aria-hidden="true">H</span><span class="brand-mark-compact" aria-hidden="true">HV</span></span><span class="brand-lockup"><span class="brand-name">Hunt<span class="brand-accent">Vision</span></span><small class="brand-caption">THREAT HUNTING<br>THREAT MODELING</small></span>
       </a>
       <button class="sidebar-collapse-toggle" type="button" data-sidebar-collapse aria-controls="app-sidebar" aria-expanded="true" aria-label="Collapse navigation" title="Collapse navigation"><svg class="icon-svg" aria-hidden="true"><use href="#i-collapse"/></svg></button>
     </div>
@@ -152,3 +152,4 @@
 {% if session %}</div></div>{% endif %}
 </body>
 </html>
+
