@@ -2876,6 +2876,7 @@ body.authenticated-shell.sidebar-collapsed .sidebar-tenant-mark { flex-basis:40p
 body.authenticated-shell.sidebar-collapsed .sidebar-nav { gap:var(--space-2); padding:0 0 3px; }
 body.authenticated-shell.sidebar-collapsed .sidebar-nav-group { padding:0 0 var(--space-2); }
 body.authenticated-shell.sidebar-collapsed .sidebar-nav-label { justify-content:center; min-height:22px; padding:2px 0 4px; }
+body.authenticated-shell.sidebar-collapsed .sidebar-nav-label-copy { display:block; }
 body.authenticated-shell.sidebar-collapsed .sidebar-nav-label-copy::after { text-align:center; }
 body.authenticated-shell.sidebar-collapsed .sidebar-nav-items { justify-items:center; gap:4px; padding:3px 0 2px; }
 body.authenticated-shell.sidebar-collapsed .sidebar-link,
