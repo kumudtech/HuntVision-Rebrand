@@ -216,15 +216,220 @@ if (uploadForm && diagramFile && diagramSelection && extractButton) {
   });
 }
 
-document.querySelectorAll(".profile-search").forEach(input => {
-  const picker = input.closest(".profile-picker");
-  const options = picker ? [...picker.querySelectorAll("[data-profile-option]")] : [];
-  input.addEventListener("input", () => {
-    const query = input.value.trim().toLowerCase();
-    for (const option of options) {
-      option.hidden = query !== "" && !option.dataset.search.includes(query);
+document.querySelectorAll(".threat-profile-form").forEach(form => {
+  const sourceButtons = [...form.querySelectorAll("[data-profile-source-button]")];
+  const sourcePanels = [...form.querySelectorAll("[data-profile-domain-panel]")];
+  const selections = [...form.querySelectorAll("[data-profile-selection]")];
+  const sourceTotal = form.querySelector("[data-profile-selection-total]");
+  const breakdown = form.querySelector("[data-profile-selection-breakdown]");
+  const chips = form.querySelector("[data-profile-selection-chips]");
+  const clearAll = form.querySelector("[data-profile-clear-all]");
+  const categoryTabs = [];
+
+  const selectedFor = source => selections.filter(input => input.checked && input.dataset.profileSource === source);
+  const renderSelection = () => {
+    const selected = selections.filter(input => input.checked);
+    const counts = new Map(sourceButtons.map(button => [button.dataset.profileSourceButton, selectedFor(button.dataset.profileSourceButton).length]));
+    for (const button of sourceButtons) {
+      const source = button.dataset.profileSourceButton;
+      const count = counts.get(source) || 0;
+      const badge = button.querySelector("[data-profile-source-count]");
+      if (badge) badge.textContent = String(count);
+    }
+    for (const item of categoryTabs) {
+      const count = item.picker.querySelectorAll("[data-profile-selection]:checked").length;
+      item.count.textContent = String(count);
+    }
+    if (sourceTotal) sourceTotal.textContent = `${selected.length} selected`;
+    if (breakdown) {
+      const attackCount = selected.filter(input => input.dataset.profileSource?.startsWith("attack_")).length;
+      const atlasCount = counts.get("atlas") || 0;
+      breakdown.textContent = selected.length
+        ? `${selected.length} selected · ${attackCount} ATT&CK references · ${atlasCount} ATLAS references`
+        : "No threat references selected yet.";
+    }
+    if (clearAll) clearAll.hidden = selected.length === 0;
+    if (!chips) return;
+    chips.replaceChildren();
+    for (const input of selected.slice(0, 8)) {
+      const chip = document.createElement("span");
+      chip.className = `profile-selection-chip${input.dataset.profileSource === "atlas" ? " is-atlas" : ""}`;
+      const label = document.createElement("span");
+      label.textContent = `${input.value} · ${input.getAttribute("aria-label") || input.value}`;
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = "×";
+      remove.setAttribute("aria-label", `Remove ${input.getAttribute("aria-label") || input.value}`);
+      remove.addEventListener("click", () => {
+        input.checked = false;
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      chip.append(label, remove);
+      chips.append(chip);
+    }
+    if (selected.length > 8) {
+      const more = document.createElement("span");
+      more.className = "profile-selection-more";
+      more.textContent = `+${selected.length - 8} more`;
+      chips.append(more);
+    }
+  };
+
+  const setSource = source => {
+    for (const button of sourceButtons) {
+      const active = button.dataset.profileSourceButton === source;
+      button.setAttribute("aria-pressed", String(active));
+    }
+    for (const panel of sourcePanels) {
+      const active = panel.dataset.profileDomainPanel === source;
+      panel.hidden = !active;
+      if (active) {
+        const pickers = [...panel.querySelectorAll(".profile-picker:not(.profile-platform-picker)")];
+        if (pickers.length && !pickers.some(picker => picker.open)) pickers[0].open = true;
+      }
+    }
+  };
+
+  for (const panel of sourcePanels) {
+    const pickers = [...panel.querySelectorAll(".profile-picker:not(.profile-platform-picker)")];
+    if (pickers.length < 2) continue;
+    const tabs = document.createElement("div");
+    tabs.className = "profile-category-tabs";
+    tabs.setAttribute("role", "group");
+    tabs.setAttribute("aria-label", "Threat profile category");
+    const buttons = pickers.map((picker, index) => {
+      const label = picker.querySelector("summary > span:first-child")?.textContent.trim() || "Category " + (index + 1);
+      const id = "profile-category-" + panel.dataset.profileDomainPanel + "-" + index;
+      picker.id = id;
+      picker.hidden = true;
+      picker.open = false;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "profile-category-tab";
+      button.id = id + "-tab";
+      button.setAttribute("aria-pressed", "false");
+      button.setAttribute("aria-controls", id);
+      picker.setAttribute("aria-labelledby", button.id);
+      const title = document.createElement("span");
+      title.textContent = label;
+      const count = document.createElement("b");
+      count.textContent = String(picker.querySelectorAll("[data-profile-selection]:checked").length);
+      button.append(title, count);
+      button.addEventListener("click", () => {
+        for (const item of categoryTabs.filter(candidate => candidate.panel === panel)) {
+          const active = item.picker === picker;
+          item.picker.hidden = !active;
+          item.picker.open = active;
+          item.button.setAttribute("aria-pressed", String(active));
+        }
+      });
+      picker.classList.add("profile-category-panel");
+      categoryTabs.push({panel, picker, button, count});
+      return button;
+    });
+    tabs.append(...buttons);
+    pickers[0].parentElement.insertBefore(tabs, pickers[0]);
+    const initial = pickers.find(picker => picker.querySelector("[data-profile-selection]:checked")) || pickers[0];
+    for (const item of categoryTabs.filter(candidate => candidate.panel === panel)) {
+      const active = item.picker === initial;
+      item.picker.hidden = !active;
+      item.picker.open = active;
+      item.button.setAttribute("aria-pressed", String(active));
+    }
+  }
+
+  for (const button of sourceButtons) {
+    button.addEventListener("click", () => setSource(button.dataset.profileSourceButton));
+  }
+
+  for (const input of selections) input.addEventListener("change", () => {
+    const picker = input.closest(".profile-picker");
+    const limit = Number(picker?.dataset.profileLimit || 0);
+    const selectedInCategory = selections.filter(candidate => candidate.name === input.name && candidate.checked).length;
+    const limitMessage = picker?.querySelector("[data-profile-limit-message]");
+    if (input.checked && limit && selectedInCategory > limit) {
+      input.checked = false;
+      if (limitMessage) {
+        limitMessage.textContent = "Limit " + limit + " per category. Refine search before adding more.";
+        limitMessage.hidden = false;
+      }
+    } else if (limitMessage && !input.checked) {
+      limitMessage.textContent = "";
+      limitMessage.hidden = true;
+    }
+    renderSelection();
+  });
+  clearAll?.addEventListener("click", () => {
+    for (const input of selections) {
+      if (input.checked) {
+        input.checked = false;
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      }
     }
   });
+
+  for (const picker of form.querySelectorAll(".profile-picker")) {
+    const search = picker.querySelector("[data-profile-search]");
+    const descriptions = picker.querySelector("[data-profile-description-toggle]");
+    const options = [...picker.querySelectorAll("[data-profile-option]")];
+    const resultsCount = picker.querySelector("[data-profile-results-count]");
+    const limitMessage = picker.querySelector("[data-profile-limit-message]");
+    const updateVisibleOptions = () => {
+      const terms = (search?.value || "").trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+      const includeDescriptions = Boolean(descriptions?.checked);
+      let visible = 0;
+      for (const option of options) {
+        const haystack = `${option.dataset.search || ""} ${includeDescriptions ? option.dataset.description || "" : ""}`.toLocaleLowerCase();
+        const matches = terms.every(term => haystack.includes(term));
+        option.hidden = !matches;
+        if (matches) visible += 1;
+      }
+      if (resultsCount) resultsCount.textContent = `${visible} shown`;
+    };
+    search?.addEventListener("input", updateVisibleOptions);
+    descriptions?.addEventListener("change", updateVisibleOptions);
+    picker.querySelector("[data-profile-select-visible]")?.addEventListener("click", () => {
+      const limit = Number(picker.dataset.profileLimit || 0);
+      const selectionName = options.map(option => option.querySelector("[data-profile-selection]")?.name).find(Boolean);
+      let selectedInCategory = selections.filter(input => input.name === selectionName && input.checked).length;
+      let skipped = 0;
+      for (const option of options) {
+        const input = option.querySelector("[data-profile-selection]");
+        if (input && !option.hidden && !input.checked) {
+          if (limit && selectedInCategory >= limit) {
+            skipped += 1;
+            continue;
+          }
+          input.checked = true;
+          selectedInCategory += 1;
+          input.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+      }
+      if (limitMessage) {
+        limitMessage.textContent = skipped ? "Limit " + limit + " per category. Refine search to select the rest." : "";
+        limitMessage.hidden = !skipped;
+      }
+    });
+    picker.querySelector("[data-profile-clear-visible]")?.addEventListener("click", () => {
+      for (const option of options) {
+        const input = option.querySelector("[data-profile-selection]");
+        if (input && !option.hidden && input.checked) {
+          input.checked = false;
+          input.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+      }
+      if (limitMessage) {
+        limitMessage.textContent = "";
+        limitMessage.hidden = true;
+      }
+    });
+  }
+
+  const initialSource = sourceButtons
+    .map((button, index) => ({ source: button.dataset.profileSourceButton, index, count: selectedFor(button.dataset.profileSourceButton).length }))
+    .sort((a, b) => b.count - a.count || a.index - b.index)[0]?.source;
+  if (initialSource) setSource(initialSource);
+  renderSelection();
 });
 
 const accountDialogOpeners = new WeakMap();

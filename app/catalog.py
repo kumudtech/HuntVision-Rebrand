@@ -211,11 +211,15 @@ def _build_catalog(
         external_id = _external_id(obj, prefix)
         if not external_id:
             continue
+        aliases = obj.get("aliases") or []
+        if not isinstance(aliases, list):
+            aliases = []
         url_kind = {"groups": "groups", "software": "software", "campaigns": "campaigns"}[kind]
         profiles[kind][external_id] = {
             "id": external_id,
             "name": str(obj.get("name", ""))[:300],
             "description": str(obj.get("description", ""))[:1600],
+            "aliases": sorted({str(value).strip()[:160] for value in aliases if isinstance(value, str) and value.strip()})[:20],
             "platforms": sorted(str(value)[:80] for value in (obj.get("x_mitre_platforms") or [])[:30]),
             "technique_ids": [],
             "software_ids": [],

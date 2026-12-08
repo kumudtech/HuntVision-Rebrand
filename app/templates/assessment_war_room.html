@@ -85,18 +85,37 @@
     <input type="hidden" name="catalog_digest" value="{{ catalog.sha256 }}">
     {% for additional in additional_catalogs %}<input type="hidden" name="catalog_digest_{{ additional.kind }}" value="{{ additional.catalog.sha256 }}">{% endfor %}
     <input type="hidden" name="catalog_digest_atlas" value="{{ atlas_catalog.sha256 }}">
+    <section class="profile-builder" aria-labelledby="profile-builder-title">
+      <div class="profile-builder-heading">
+        <div><div class="eyebrow">THREAT PROFILE BUILDER</div><h3 id="profile-builder-title">Choose the context that fits this architecture</h3><p>Start with relevant adversaries, campaigns, tools, or AI-system references. Your selections stay scoped to this assessment.</p></div>
+        <span class="profile-selection-total" data-profile-selection-total>0 selected</span>
+      </div>
+      <div class="profile-source-tabs" role="group" aria-label="Threat reference source">
+        {% if catalog.sha256 %}<button class="profile-source-tab" type="button" data-profile-source-button="attack_enterprise" data-profile-source-label="ATT&amp;CK Enterprise" aria-pressed="false"><span class="profile-source-mark profile-source-attack">A</span><span><strong>Enterprise</strong><small>ATT&amp;CK · {{ catalog.content_version or 'pinned snapshot' }}</small></span><b data-profile-source-count="attack_enterprise">0</b></button>{% endif %}
+        {% for additional in additional_catalogs %}{% if additional.catalog.sha256 %}<button class="profile-source-tab" type="button" data-profile-source-button="{{ additional.kind }}" data-profile-source-label="ATT&amp;CK {{ additional.title }}" aria-pressed="false"><span class="profile-source-mark profile-source-attack">A</span><span><strong>{{ additional.title }}</strong><small>ATT&amp;CK · {{ additional.catalog.content_version or 'pinned snapshot' }}</small></span><b data-profile-source-count="{{ additional.kind }}">0</b></button>{% endif %}{% endfor %}
+        {% if atlas_catalog.sha256 %}<button class="profile-source-tab profile-source-tab-atlas" type="button" data-profile-source-button="atlas" data-profile-source-label="MITRE ATLAS" aria-pressed="false"><span class="profile-source-mark profile-source-atlas">AI</span><span><strong>AI systems</strong><small>MITRE ATLAS · {{ atlas_catalog.content_version }}</small></span><b data-profile-source-count="atlas">0</b></button>{% endif %}
+      </div>
+      <div class="profile-selection-live" aria-live="polite">
+        <div class="profile-selection-summary"><span data-profile-selection-breakdown>No threat references selected yet.</span><button class="button button-quiet" type="button" data-profile-clear-all hidden>Clear all</button></div>
+        <div class="profile-selection-chips" data-profile-selection-chips></div>
+      </div>
+    </section>
     {% if catalog.sha256 %}
+    <section class="profile-source-panel" data-profile-domain-panel="attack_enterprise" aria-label="ATT&CK Enterprise threat profile">
+    <div class="profile-domain-heading profile-domain-heading-primary"><div><h3>Enterprise ATT&amp;CK</h3><p>Groups, software, and campaigns mapped to the Enterprise knowledge base.</p></div><span class="file-chip">{{ catalog.content_version or 'Pinned snapshot' }}</span></div>
     <div class="profile-picker-grid">
       {% for kind, title in [('groups', 'Threat groups'), ('software', 'Malware and tools'), ('campaigns', 'Campaigns')] %}
       {% set entries = catalog.profiles.get(kind, {}) %}
-      <details class="profile-picker" {% if threat_profile.get(kind) %}open{% endif %}>
+      <details class="profile-picker" data-profile-limit="100" {% if threat_profile.get(kind) %}open{% endif %}>
         <summary><span>{{ title }}</span><span class="profile-option-count">{{ entries|length }} available</span></summary>
         <label class="profile-search-label">Search {{ title|lower }}<input type="search" class="profile-search" data-profile-search placeholder="Name or ATT&amp;CK ID" autocomplete="off"></label>
+        <label class="profile-description-toggle"><input type="checkbox" data-profile-description-toggle> Include descriptions</label>
+        <div class="profile-picker-bulk"><span><span data-profile-results-count>{{ entries|length }} shown</span><small class="profile-picker-limit-message" data-profile-limit-message aria-live="polite"></small></span><span><button type="button" data-profile-select-visible>Select all shown</button><button type="button" data-profile-clear-visible>Clear shown</button></span></div>
         <div class="profile-option-list">
           {% for object_id, item in entries|dictsort %}
-          <label class="profile-option" data-profile-option data-search="{{ (object_id ~ ' ' ~ item.name)|lower }}">
-            <input type="checkbox" name="{{ kind }}" value="{{ object_id }}" {% if object_id in threat_profile.get(kind, []) %}checked{% endif %}>
-            <span><strong>{{ object_id }}</strong><span>{{ item.name }}</span></span>
+          <label class="profile-option" data-profile-option data-search="{{ (object_id ~ ' ' ~ item.name ~ ' ' ~ (item.get('aliases', [])|join(' ')) ~ ' ' ~ (item.platforms|join(' ')))|lower }}" data-description="{{ item.description|default('')|lower }}">
+            <input type="checkbox" name="{{ kind }}" value="{{ object_id }}" data-profile-selection data-profile-source="attack_enterprise" aria-label="{{ item.name }}" {% if object_id in threat_profile.get(kind, []) %}checked{% endif %}>
+            <span class="profile-option-copy"><strong>{{ object_id }}</strong><span>{{ item.name }}</span>{% if item.platforms %}<small class="profile-option-meta">{{ item.platforms|join(', ') }}</small>{% endif %}</span><span class="profile-option-tech-count">{{ item.technique_ids|length }} TTPs</span>
           </label>
           {% else %}
           <p class="profile-empty">No entries are available in this catalog.</p>
@@ -115,27 +134,31 @@
       </div>
     </details>
     {% endif %}
+    </section>
     {% else %}
     <div class="notice notice-amber"><strong>ATT&amp;CK profile selection is unavailable.</strong> The operator must sync the reference catalog on the VPS. Architecture-based baseline hunt rules remain available after the diagram is reviewed.</div>
     {% endif %}
     {% for additional in additional_catalogs %}
       {% if additional.catalog.sha256 %}
-      <section class="profile-domain-section">
+      <section class="profile-domain-section profile-source-panel" data-profile-domain-panel="{{ additional.kind }}" aria-label="ATT&amp;CK for {{ additional.title }}">
         <div class="profile-domain-heading"><h3>ATT&amp;CK for {{ additional.title }}</h3><span class="file-chip">{{ additional.catalog.sha256[:12] }}</span></div>
+        <p class="muted">Use this source when the architecture includes technologies or operating environments specific to {{ additional.title }}.</p>
         {% if additional.active.sha256 and additional.catalog.sha256 != additional.active.sha256 %}
         <p class="muted">Saved selections remain pinned to this snapshot until you update them.</p>
         {% endif %}
         <div class="profile-picker-grid">
           {% for kind, title in [('groups', 'Threat groups'), ('software', 'Malware and tools'), ('campaigns', 'Campaigns')] %}
           {% set entries = additional.catalog.profiles.get(kind, {}) %}
-          <details class="profile-picker" {% if additional.profile.get(kind) %}open{% endif %}>
+          <details class="profile-picker" data-profile-limit="100" {% if additional.profile.get(kind) %}open{% endif %}>
             <summary><span>{{ title }}</span><span class="profile-option-count">{{ entries|length }} available</span></summary>
             <label class="profile-search-label">Search {{ title|lower }}<input type="search" class="profile-search" data-profile-search placeholder="Name or ATT&amp;CK ID" autocomplete="off"></label>
+            <label class="profile-description-toggle"><input type="checkbox" data-profile-description-toggle> Include descriptions</label>
+            <div class="profile-picker-bulk"><span><span data-profile-results-count>{{ entries|length }} shown</span><small class="profile-picker-limit-message" data-profile-limit-message aria-live="polite"></small></span><span><button type="button" data-profile-select-visible>Select all shown</button><button type="button" data-profile-clear-visible>Clear shown</button></span></div>
             <div class="profile-option-list">
               {% for object_id, item in entries|dictsort %}
-              <label class="profile-option" data-profile-option data-search="{{ (object_id ~ ' ' ~ item.name)|lower }}">
-                <input type="checkbox" name="{{ additional.kind }}_{{ kind }}" value="{{ object_id }}" {% if object_id in additional.profile.get(kind, []) %}checked{% endif %}>
-                <span><strong>{{ object_id }}</strong><span>{{ item.name }}</span></span>
+              <label class="profile-option" data-profile-option data-search="{{ (object_id ~ ' ' ~ item.name ~ ' ' ~ (item.get('aliases', [])|join(' ')) ~ ' ' ~ (item.platforms|join(' ')))|lower }}" data-description="{{ item.description|default('')|lower }}">
+                <input type="checkbox" name="{{ additional.kind }}_{{ kind }}" value="{{ object_id }}" data-profile-selection data-profile-source="{{ additional.kind }}" aria-label="{{ item.name }}" {% if object_id in additional.profile.get(kind, []) %}checked{% endif %}>
+                <span class="profile-option-copy"><strong>{{ object_id }}</strong><span>{{ item.name }}</span>{% if item.platforms %}<small class="profile-option-meta">{{ item.platforms|join(', ') }}</small>{% endif %}</span><span class="profile-option-tech-count">{{ item.technique_ids|length }} TTPs</span>
               </label>
               {% else %}<p class="profile-empty">No entries are available in this catalog.</p>{% endfor %}
             </div>
@@ -158,33 +181,37 @@
       {% endif %}
     {% endfor %}
     {% if atlas_catalog.sha256 %}
-    <section class="profile-domain-section atlas-profile-section">
+    <section class="profile-domain-section profile-source-panel atlas-profile-section" data-profile-domain-panel="atlas" aria-label="MITRE ATLAS threat profile">
       <div class="profile-domain-heading"><div><h3>MITRE ATLAS · AI-system behavior</h3><p class="muted">Official ATLAS {{ atlas_catalog.content_version }} · {{ atlas_catalog.technique_count }} techniques · a reference framework, not evidence of activity.</p></div><span class="file-chip">{{ atlas_catalog.sha256[:12] }}</span></div>
       <p class="muted">ATLAS case studies include research and security evaluations as well as incidents. An entity’s activity purpose is shown when ATLAS records it; selecting a record does not label it malicious.</p>
       {% for field, title in [('case_studies', 'Case studies'), ('entities', 'Entities'), ('software', 'AI software and tools')] %}
       {% set entries = atlas_catalog.profiles.get(field, {}) %}
-      <details class="profile-picker" {% if atlas_profile.get(field) %}open{% endif %}>
+      <details class="profile-picker" data-profile-limit="100" {% if atlas_profile.get(field) %}open{% endif %}>
         <summary><span>Select ATLAS {{ title|lower }}</span><span class="profile-option-count">{{ entries|length }} available · choose up to 100</span></summary>
         <label class="profile-search-label">Search {{ title|lower }}<input type="search" class="profile-search" data-profile-search placeholder="Name, ID, type, or activity purpose" autocomplete="off"></label>
+        <label class="profile-description-toggle"><input type="checkbox" data-profile-description-toggle> Include descriptions</label>
+        <div class="profile-picker-bulk"><span><span data-profile-results-count>{{ entries|length }} shown</span><small class="profile-picker-limit-message" data-profile-limit-message aria-live="polite"></small></span><span><button type="button" data-profile-select-visible>Select all shown</button><button type="button" data-profile-clear-visible>Clear shown</button></span></div>
         <div class="profile-option-list">
           {% for object_id, item in entries|dictsort %}
           {% set search_value = object_id ~ ' ' ~ item.name ~ ' ' ~ item.description ~ ' ' ~ item.type ~ ' ' ~ item.entity_type ~ ' ' ~ item.software_type ~ ' ' ~ (item.activity_purposes|join(' ')) ~ ' ' ~ (item.software_categories|join(' ')) %}
-          <label class="profile-option" data-profile-option data-search="{{ search_value|lower }}">
-            <input type="checkbox" name="atlas_{{ field }}" value="{{ object_id }}" {% if object_id in atlas_profile.get(field, []) %}checked{% endif %}>
-            <span><strong>{{ object_id }} · {{ item.name }}</strong><span>{% if item.type %}{{ item.type }}{% elif item.entity_type %}{{ item.entity_type }}{% elif item.software_type %}{{ item.software_type }}{% endif %}{% if item.activity_purposes %} · Activity: {{ item.activity_purposes|join(', ') }}{% endif %}{% if item.software_categories %} · {{ item.software_categories|join(', ') }}{% endif %}{% if item.start_date %} · {{ item.start_date }}{% endif %}</span>{% if item.description %}<small>{{ item.description[:260] }}</small>{% endif %}</span>
+          <label class="profile-option" data-profile-option data-search="{{ (search_value ~ ' ' ~ (item.get('aliases', [])|join(' ')))|lower }}" data-description="{{ item.description|default('')|lower }}">
+            <input type="checkbox" name="atlas_{{ field }}" value="{{ object_id }}" data-profile-selection data-profile-source="atlas" aria-label="{{ item.name }}" {% if object_id in atlas_profile.get(field, []) %}checked{% endif %}>
+            <span class="profile-option-copy"><strong>{{ object_id }} · {{ item.name }}</strong><span>{% if item.type %}{{ item.type }}{% elif item.entity_type %}{{ item.entity_type }}{% elif item.software_type %}{{ item.software_type }}{% endif %}{% if item.activity_purposes %} · Activity: {{ item.activity_purposes|join(', ') }}{% endif %}{% if item.software_categories %} · {{ item.software_categories|join(', ') }}{% endif %}{% if item.start_date %} · {{ item.start_date }}{% endif %}</span>{% if item.description %}<small class="profile-option-meta">{{ item.description[:260] }}</small>{% endif %}</span><span class="profile-option-tech-count">{{ item.technique_ids|length }} techniques</span>
           </label>
           {% else %}<p class="profile-empty">No ATLAS {{ title|lower }} are available in this snapshot.</p>{% endfor %}
         </div>
       </details>
       {% endfor %}
-      <details class="profile-picker" {% if atlas_profile.get('techniques') %}open{% endif %}>
+      <details class="profile-picker" data-profile-limit="100" {% if atlas_profile.get('techniques') %}open{% endif %}>
         <summary><span>Select relevant ATLAS techniques</span><span class="profile-option-count">{{ atlas_catalog.techniques|length }} available · choose up to 100</span></summary>
         <label class="profile-search-label">Search ATLAS techniques<input type="search" class="profile-search" data-profile-search placeholder="Technique ID, name, or tactic" autocomplete="off"></label>
+        <label class="profile-description-toggle"><input type="checkbox" data-profile-description-toggle> Include descriptions</label>
+        <div class="profile-picker-bulk"><span><span data-profile-results-count>{{ atlas_catalog.techniques|length }} shown</span><small class="profile-picker-limit-message" data-profile-limit-message aria-live="polite"></small></span><span><button type="button" data-profile-select-visible>Select all shown</button><button type="button" data-profile-clear-visible>Clear shown</button></span></div>
         <div class="profile-option-list">
           {% for technique_id, technique in atlas_catalog.techniques|dictsort %}
-          <label class="profile-option" data-profile-option data-search="{{ (technique_id ~ ' ' ~ technique.name ~ ' ' ~ (technique.tactics|join(' ')))|lower }}">
-            <input type="checkbox" name="atlas_techniques" value="{{ technique_id }}" {% if technique_id in atlas_profile.get('techniques', []) %}checked{% endif %}>
-            <span><strong>{{ technique_id }} · {{ technique.name }}</strong><span>{{ technique.tactics|join(', ') }}{% if technique.platforms %} · {{ technique.platforms|join(', ') }}{% endif %}{% if technique.maturity %} · {{ technique.maturity }}{% endif %}</span></span>
+          <label class="profile-option" data-profile-option data-search="{{ (technique_id ~ ' ' ~ technique.name ~ ' ' ~ (technique.tactics|join(' ')))|lower }}" data-description="{{ technique.description|default('')|lower }}">
+            <input type="checkbox" name="atlas_techniques" value="{{ technique_id }}" data-profile-selection data-profile-source="atlas" aria-label="{{ technique.name }}" {% if technique_id in atlas_profile.get('techniques', []) %}checked{% endif %}>
+            <span class="profile-option-copy"><strong>{{ technique_id }} · {{ technique.name }}</strong><span>{{ technique.tactics|join(', ') }}{% if technique.platforms %} · {{ technique.platforms|join(', ') }}{% endif %}{% if technique.maturity %} · {{ technique.maturity }}{% endif %}</span></span><span class="profile-option-tech-count">1 technique</span>
           </label>
           {% else %}<p class="profile-empty">No ATLAS techniques are available in this snapshot.</p>{% endfor %}
         </div>
