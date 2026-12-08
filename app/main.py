@@ -159,6 +159,13 @@ def _login_page(request: Request, error: str = "", status_code: int = 200, notic
 
 
 def _project_or_404(project_id: str, session: dict) -> dict:
+    if session.get("role") == "platform_admin":
+        if (
+            not session.get("platform_context_tenant_id")
+            or session.get("platform_context_project_id") != project_id
+        ):
+            from fastapi import HTTPException
+            raise HTTPException(status_code=404, detail="Open this customer assessment from Platform operations first")
     project = store.get_project(project_id, session["tenant_id"])
     if not project:
         from fastapi import HTTPException
@@ -868,6 +875,11 @@ async def logout(request: Request):
     if not _csrf_ok(request, session, form):
         from fastapi import HTTPException
         raise HTTPException(status_code=403, detail="Request verification failed")
+    if session.get("role") == "platform_admin" and session.get("platform_context_tenant_id"):
+        store.record_platform_access_event(
+            session["user_id"], session["username"], session["platform_context_tenant_id"],
+            session.get("platform_context_project_id"), "closed",
+        )
     store.delete_session(session["token"])
     response = RedirectResponse("/login", status_code=303)
     response.delete_cookie(COOKIE_NAME, path="/", secure=COOKIE_SECURE, httponly=True, samesite="lax")
@@ -954,11 +966,98 @@ def platform_dashboard(request: Request, error: str = "", notice: str = ""):
         context={
             "session": session,
             "tenants": store.list_tenants_with_users(),
+            "platform_access_events": [
+                {
+                    **event,
+                    "display_time": datetime.fromtimestamp(event["occurred_at"], timezone.utc).strftime("%b %d, %Y %H:%M UTC"),
+                }
+                for event in store.list_platform_access_events(12)
+            ],
             "admin_view": "customers",
             "error": error,
             "notice": notices.get(notice, ""),
         },
     )
+
+
+@app.get("/platform/customers/{tenant_id}/assessments", response_class=HTMLResponse)
+def platform_customer_assessments(request: Request, tenant_id: str):
+    session = _platform_admin_session(request)
+    if not session:
+        return RedirectResponse("/login", status_code=303)
+    tenant = store.get_tenant_by_id(tenant_id)
+    if not tenant:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=404, detail="Customer workspace not found")
+    return templates.TemplateResponse(
+        request=request,
+        name="platform_customer_assessments.html",
+        context={
+            "session": session,
+            "tenant": tenant,
+            "projects": store.list_projects(tenant_id),
+        },
+    )
+
+
+@app.get("/platform/hunt-planning", response_class=HTMLResponse)
+def platform_hunt_planning(request: Request):
+    session = _platform_admin_session(request)
+    if not session:
+        return RedirectResponse("/login", status_code=303)
+    customer_workspaces = []
+    for tenant in store.list_tenants_with_users():
+        projects = store.list_projects(tenant["id"])
+        if projects:
+            customer_workspaces.append({"tenant": tenant, "projects": projects})
+    assessment_count = sum(len(workspace["projects"]) for workspace in customer_workspaces)
+    return templates.TemplateResponse(
+        request=request,
+        name="platform_hunt_planning.html",
+        context={"session": session, "customer_workspaces": customer_workspaces, "assessment_count": assessment_count},
+    )
+
+
+@app.post("/platform/customers/{tenant_id}/assessments/{project_id}/open")
+async def platform_open_customer_assessment(request: Request, tenant_id: str, project_id: str):
+    session = _platform_admin_session(request)
+    if not session:
+        return RedirectResponse("/login", status_code=303)
+    form = await request.form()
+    if not _csrf_ok(request, session, form):
+        from fastapi import HTTPException
+        raise HTTPException(status_code=403, detail="Request verification failed")
+    if not store.get_tenant_by_id(tenant_id) or not store.project_belongs_to_tenant(project_id, tenant_id):
+        from fastapi import HTTPException
+        raise HTTPException(status_code=404, detail="Assessment not found in this customer workspace")
+    previous_context = (
+        session.get("platform_context_tenant_id"),
+        session.get("platform_context_project_id"),
+    )
+    if not store.set_platform_customer_context(session["token"], tenant_id, project_id):
+        from fastapi import HTTPException
+        raise HTTPException(status_code=403, detail="Platform customer context could not be opened")
+    if previous_context[0]:
+        store.record_platform_access_event(
+            session["user_id"], session["username"], previous_context[0], previous_context[1], "closed",
+        )
+    store.record_platform_access_event(session["user_id"], session["username"], tenant_id, project_id, "opened")
+    return RedirectResponse(f"/projects/{project_id}/sections/threat-modelling", status_code=303)
+
+
+@app.post("/platform/exit-customer-context")
+async def platform_exit_customer_context(request: Request):
+    session = _platform_admin_session(request)
+    if not session:
+        return RedirectResponse("/login", status_code=303)
+    form = await request.form()
+    if not _csrf_ok(request, session, form):
+        from fastapi import HTTPException
+        raise HTTPException(status_code=403, detail="Request verification failed")
+    tenant_id, project_id = store.clear_platform_customer_context(session["token"])
+    if tenant_id:
+        store.record_platform_access_event(session["user_id"], session["username"], tenant_id, project_id, "closed")
+    return RedirectResponse("/platform", status_code=303)
 
 
 @app.get("/platform/users", response_class=HTMLResponse)

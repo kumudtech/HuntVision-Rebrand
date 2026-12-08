@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Hunt Planning · HuntVision{% endblock %}
+{% block content %}
+<section class="hero-row admin-hero platform-assessments-hero">
+  <div>
+    <div class="eyebrow">PLATFORM ADMINISTRATION · CUSTOMER ASSESSMENTS</div>
+    <h1>Hunt Planning</h1>
+    <p class="lede">Choose a customer assessment to continue. HuntVision opens its Threat Modeling workspace first, where you can upload and review the architecture; Hunt Planning is then available as a separate step in the assessment menu.</p>
+  </div>
+  <span class="count-pill">{{ assessment_count }} {{ 'assessment' if assessment_count == 1 else 'assessments' }}</span>
+</section>
+
+<section class="platform-assessment-list" aria-labelledby="platform-hunt-selection-title">
+  <header><div><div class="eyebrow">STEP 01 · THREAT MODELING</div><h2 id="platform-hunt-selection-title">Select a customer assessment</h2><p>Opening an assessment creates a clear, logged customer context for this platform-admin session. Start with architecture review, then select Hunt Planning from the left menu.</p></div></header>
+  {% if customer_workspaces %}
+  <div class="platform-customer-assessment-groups">
+    {% for workspace in customer_workspaces %}
+    <section class="platform-customer-assessment-group" aria-labelledby="workspace-{{ workspace.tenant.id }}">
+      <header><div><h3 id="workspace-{{ workspace.tenant.id }}">{{ workspace.tenant.name }}</h3><span>{{ workspace.tenant.slug }}</span></div><span class="count-pill">{{ workspace.projects|length }} {{ 'assessment' if workspace.projects|length == 1 else 'assessments' }}</span></header>
+      <div class="platform-assessment-cards">
+        {% for project in workspace.projects %}
+        <article class="panel platform-assessment-card">
+          <div class="platform-assessment-card-main">
+            <span class="platform-assessment-icon" aria-hidden="true">{% if project.has_architecture %}⌘{% else %}＋{% endif %}</span>
+            <div><span class="eyebrow">ASSESSMENT · {{ project.id[:8] }}</span><h4>{{ project.name }}</h4><p>{% if project.has_architecture %}Architecture saved · review the diagram and crown jewels in Threat Modeling.{% else %}Architecture needed · upload the customer diagram in Threat Modeling.{% endif %}</p><div class="platform-assessment-meta"><span class="{{ 'platform-status-ready' if project.has_architecture else 'platform-status-pending' }}">{{ 'Architecture saved' if project.has_architecture else 'Architecture needed' }}</span><span>Updated <time data-created-at="{{ project.updated_at }}">Date recorded</time></span></div></div>
+          </div>
+          <form action="/platform/customers/{{ workspace.tenant.id }}/assessments/{{ project.id }}/open" method="post"><input type="hidden" name="csrf_token" value="{{ session.csrf_token }}"><button class="button button-primary" type="submit">Open Threat Modeling <span aria-hidden="true">→</span></button></form>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="platform-assessment-empty"><span aria-hidden="true">⌑</span><h3>No customer assessments yet</h3><p>Create an assessment in a customer workspace first. It will appear here for the platform admin to open.</p><a class="button button-primary" href="/platform">Go to customer workspaces</a></div>
+  {% endif %}
+</section>
+{% endblock %}

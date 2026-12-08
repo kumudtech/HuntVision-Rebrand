@@ -52,7 +52,10 @@
           <span class="customer-admin-meta"><span>Customer admin</span>{% if customer_admin %}<code>{{ customer_admin.username }}</code><span class="account-state-badge {{ 'account-active' if customer_admin.active else 'account-inactive' }}">{{ 'Active' if customer_admin.active else 'Disabled' }}</span>{% else %}<span class="customer-admin-unassigned">Not assigned</span>{% endif %}</span>
           <span class="customer-created-meta">Created <time data-created-at="{{ tenant.created_at }}">Date recorded</time></span>
         </div>
-        <a class="customer-manage-link" href="/platform/users#tenant-{{ tenant.id }}">Manage customer users <span aria-hidden="true">→</span></a>
+        <div class="customer-card-actions">
+          <a class="customer-open-link" href="/platform/customers/{{ tenant.id }}/assessments">Open assessments <span aria-hidden="true">→</span></a>
+          <a class="customer-manage-link" href="/platform/users#tenant-{{ tenant.id }}">Manage customer users <span aria-hidden="true">→</span></a>
+        </div>
       </article>
       {% endfor %}
       </div>
@@ -61,6 +64,14 @@
       <div class="customer-directory-empty"><span aria-hidden="true">＋</span><strong>No customer workspaces yet</strong><p>Create a workspace to issue its first customer admin login.</p><a class="button button-primary" href="#create-workspace-form">Create first workspace</a></div>
     {% endif %}
   </div>
+</section>
+<section class="platform-access-log" aria-labelledby="platform-access-log-title">
+  <header><div><div class="eyebrow">ACCOUNTABILITY · PLATFORM ADMIN ACCESS</div><h2 id="platform-access-log-title">Recent customer assessment access</h2><p>Platform-admin entries and exits are recorded here. Customer assessment data remains encrypted at rest.</p></div><span class="count-pill">{{ platform_access_events|length }} recent events</span></header>
+  {% if platform_access_events %}
+  <div class="platform-access-table-wrap"><table class="data-table platform-access-table"><thead><tr><th>When</th><th>Platform admin</th><th>Customer workspace</th><th>Assessment reference</th><th>Event</th></tr></thead><tbody>
+  {% for event in platform_access_events %}<tr><td>{{ event.display_time }}</td><td><strong>{{ event.actor_username }}</strong></td><td>{{ event.tenant_name or 'Workspace removed' }}{% if event.tenant_slug %}<small>{{ event.tenant_slug }}</small>{% endif %}</td><td>{% if event.project_id %}<code>{{ event.project_id[:8] }}</code>{% else %}<span class="muted">Workspace context</span>{% endif %}</td><td><span class="platform-access-event platform-access-{{ event.action }}">{{ 'Opened' if event.action == 'opened' else 'Exited' }}</span></td></tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}<div class="platform-access-empty">No platform-admin customer assessment access has been recorded yet.</div>{% endif %}
 </section>
 </div>
 {% endblock %}

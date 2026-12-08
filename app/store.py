@@ -72,11 +72,24 @@ def initialize() -> None:
                 token_hash TEXT PRIMARY KEY,
                 user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                 tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+                platform_context_tenant_id TEXT REFERENCES tenants(id) ON DELETE SET NULL,
+                platform_context_project_id TEXT,
                 csrf_token TEXT NOT NULL,
                 expires_at INTEGER NOT NULL,
                 created_at INTEGER NOT NULL
             );
             CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires_at);
+            CREATE TABLE IF NOT EXISTS platform_access_events (
+                id TEXT PRIMARY KEY,
+                actor_user_id TEXT NOT NULL,
+                actor_username TEXT NOT NULL,
+                tenant_id TEXT NOT NULL,
+                project_id TEXT,
+                action TEXT NOT NULL CHECK(action IN ('opened', 'closed')),
+                occurred_at INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS platform_access_events_recent
+                ON platform_access_events(occurred_at DESC);
             CREATE TABLE IF NOT EXISTS projects (
                 id TEXT PRIMARY KEY,
                 tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
@@ -141,6 +154,11 @@ def initialize() -> None:
         user_columns = {row["name"] for row in db.execute("PRAGMA table_info(users)").fetchall()}
         if "active" not in user_columns:
             db.execute("ALTER TABLE users ADD COLUMN active INTEGER NOT NULL DEFAULT 1")
+        session_columns = {row["name"] for row in db.execute("PRAGMA table_info(sessions)").fetchall()}
+        if "platform_context_tenant_id" not in session_columns:
+            db.execute("ALTER TABLE sessions ADD COLUMN platform_context_tenant_id TEXT REFERENCES tenants(id) ON DELETE SET NULL")
+        if "platform_context_project_id" not in session_columns:
+            db.execute("ALTER TABLE sessions ADD COLUMN platform_context_project_id TEXT")
         project_columns = {row["name"] for row in db.execute("PRAGMA table_info(projects)").fetchall()}
         if "threat_profile_ciphertext" not in project_columns:
             db.execute("ALTER TABLE projects ADD COLUMN threat_profile_ciphertext TEXT")
@@ -559,14 +577,87 @@ def get_session(token: str) -> dict[str, Any] | None:
     now = int(time.time())
     with connect() as db:
         row = db.execute(
-            """SELECT s.user_id, s.tenant_id, s.csrf_token, s.expires_at,
-                      u.username, u.role, t.name AS tenant_name
+            """SELECT s.user_id, s.tenant_id AS account_tenant_id,
+                      CASE WHEN u.role='platform_admin' AND ct.id IS NOT NULL THEN ct.id ELSE s.tenant_id END AS tenant_id,
+                      CASE WHEN u.role='platform_admin' AND ct.id IS NOT NULL THEN ct.name ELSE t.name END AS tenant_name,
+                      CASE WHEN u.role='platform_admin' AND ct.id IS NOT NULL THEN ct.slug ELSE t.slug END AS tenant_slug,
+                      CASE WHEN u.role='platform_admin' AND ct.id IS NOT NULL THEN s.platform_context_tenant_id ELSE NULL END AS platform_context_tenant_id,
+                      CASE WHEN u.role='platform_admin' AND ct.id IS NOT NULL THEN s.platform_context_project_id ELSE NULL END AS platform_context_project_id,
+                      CASE WHEN u.role='platform_admin' AND ct.id IS NOT NULL THEN cp.name_ciphertext ELSE NULL END AS platform_context_project_name_ciphertext,
+                      s.csrf_token, s.expires_at,
+                      u.username, u.role
                FROM sessions s JOIN users u ON u.id=s.user_id
                JOIN tenants t ON t.id=s.tenant_id
+               LEFT JOIN tenants ct ON ct.id=s.platform_context_tenant_id
+               LEFT JOIN projects cp ON cp.id=s.platform_context_project_id AND cp.tenant_id=ct.id
                WHERE s.token_hash=? AND s.expires_at>? AND u.active=1""",
             (token_hash, now),
         ).fetchone()
-    return dict(row) if row else None
+    if not row:
+        return None
+    session = dict(row)
+    session["platform_context_project_name"] = decrypt_json(
+        session.pop("platform_context_project_name_ciphertext"), ""
+    )
+    return session
+
+
+def set_platform_customer_context(token: str, tenant_id: str, project_id: str) -> bool:
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    with connect() as db:
+        cur = db.execute(
+            """UPDATE sessions SET platform_context_tenant_id=?, platform_context_project_id=?
+               WHERE token_hash=? AND expires_at>? AND user_id IN
+                 (SELECT id FROM users WHERE role='platform_admin' AND active=1)
+                 AND EXISTS (SELECT 1 FROM projects WHERE id=? AND tenant_id=?)""",
+            (tenant_id, project_id, token_hash, int(time.time()), project_id, tenant_id),
+        )
+    return cur.rowcount == 1
+
+
+def clear_platform_customer_context(token: str) -> tuple[str | None, str | None]:
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    with connect() as db:
+        row = db.execute(
+            """SELECT s.platform_context_tenant_id, s.platform_context_project_id
+               FROM sessions s JOIN users u ON u.id=s.user_id
+               WHERE s.token_hash=? AND u.role='platform_admin' AND u.active=1""",
+            (token_hash,),
+        ).fetchone()
+        if not row:
+            return None, None
+        db.execute(
+            "UPDATE sessions SET platform_context_tenant_id=NULL, platform_context_project_id=NULL WHERE token_hash=?",
+            (token_hash,),
+        )
+    return row["platform_context_tenant_id"], row["platform_context_project_id"]
+
+
+def record_platform_access_event(
+    actor_user_id: str, actor_username: str, tenant_id: str, project_id: str | None, action: str
+) -> None:
+    if action not in {"opened", "closed"}:
+        raise ValueError("Unsupported platform access event.")
+    with connect() as db:
+        db.execute(
+            """INSERT INTO platform_access_events
+               (id, actor_user_id, actor_username, tenant_id, project_id, action, occurred_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?)""",
+            (str(uuid.uuid4()), actor_user_id, actor_username[:64], tenant_id, project_id, action, int(time.time())),
+        )
+
+
+def list_platform_access_events(limit: int = 20) -> list[dict[str, Any]]:
+    limit = max(1, min(int(limit), 100))
+    with connect() as db:
+        rows = db.execute(
+            """SELECT e.actor_username, e.tenant_id, e.project_id, e.action, e.occurred_at,
+                      t.name AS tenant_name, t.slug AS tenant_slug
+               FROM platform_access_events e LEFT JOIN tenants t ON t.id=e.tenant_id
+               ORDER BY e.occurred_at DESC LIMIT ?""",
+            (limit,),
+        ).fetchall()
+    return [dict(row) for row in rows]
 
 
 def delete_session(token: str) -> None:
@@ -665,6 +756,14 @@ def get_project(project_id: str, tenant_id: str) -> dict[str, Any] | None:
     project["telemetry_reviews"] = decrypt_json(project.pop("telemetry_review_ciphertext"), {})
     project["hunt_posture"] = decrypt_json(project.pop("hunt_posture_ciphertext"), {})
     return project
+
+
+def project_belongs_to_tenant(project_id: str, tenant_id: str) -> bool:
+    with connect() as db:
+        return db.execute(
+            "SELECT 1 FROM projects WHERE id=? AND tenant_id=?",
+            (project_id, tenant_id),
+        ).fetchone() is not None
 
 
 def save_architecture(

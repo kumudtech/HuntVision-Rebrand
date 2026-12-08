@@ -7,7 +7,7 @@
   <title>{% block title %}HuntVision{% endblock %}</title>
   <link rel="preload" href="/static/fonts/inter-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/static/fonts/jetbrains-mono-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/static/style.css?v=huntvision-workorder-1">
+  <link rel="stylesheet" href="/static/style.css?v=platform-customer-context-1">
   <script src="/static/app.js?v=huntvision-workorder-1" defer></script>
 </head>
 <body{% if session %} class="authenticated-shell"{% endif %}>
@@ -36,8 +36,12 @@
 {% set page_titles = {'architecture-map':'Architecture Map','asset-list':'Asset List','crown-jewels':'Crown Jewels','data':'Threat Library','war-room':'Hunt Planning','threat-modelling':'Threat Models','cyber-simulation':'Tabletop Exercise','reports':'Assessment Reports','blog':'Blog'} %}
 {% if request.url.path == '/platform' %}
   {% set page_title = 'Customer workspaces' %}
+{% elif request.url.path == '/platform/hunt-planning' %}
+  {% set page_title = 'Hunt Planning' %}
 {% elif request.url.path in ['/platform/users', '/workspace/team'] %}
   {% set page_title = 'User management' %}
+{% elif request.url.path.startswith('/platform/customers/') %}
+  {% set page_title = 'Customer assessments' %}
 {% elif request.url.path == '/account/security' %}
   {% set page_title = 'Password & security' %}
 {% elif request.url.path in ['/', '/workspace'] and session.role != 'platform_admin' %}
@@ -58,7 +62,7 @@
     <div class="sidebar-tenant" role="group" title="{{ 'Platform operations' if session.role == 'platform_admin' else session.tenant_name }}"><span class="sidebar-tenant-mark" aria-hidden="true">{{ 'P' if session.role == 'platform_admin' else (session.tenant_name[:1]|upper) }}</span><span><small>{{ 'PLATFORM CONSOLE' if session.role == 'platform_admin' else 'CUSTOMER WORKSPACE' }}</small><strong>{{ 'Platform operations' if session.role == 'platform_admin' else session.tenant_name }}</strong></span></div>
     {% if session.role == 'platform_admin' %}
     <nav class="sidebar-nav" aria-label="Platform menu">
-      <details class="sidebar-nav-group" data-rail-group="ADMIN" name="platform-navigation"{% if request.url.path in ['/platform', '/platform/users'] %} open{% endif %}>
+      <details class="sidebar-nav-group" data-rail-group="ADMIN" name="platform-navigation"{% if request.url.path == '/platform' or request.url.path == '/platform/users' or request.url.path.startswith('/platform/customers/') %} open{% endif %}>
         <summary class="sidebar-nav-label"><span class="sidebar-group-icon"><svg class="icon-svg" aria-hidden="true"><use href="#i-org"/></svg></span><span class="sidebar-nav-label-copy">Administration</span><span class="sidebar-nav-chevron"><svg class="icon-svg" aria-hidden="true"><use href="#i-chevron"/></svg></span></summary>
         <div class="sidebar-nav-items">
           <a class="sidebar-link{% if request.url.path == '/platform' %} is-active{% endif %}" href="/platform"{% if request.url.path == '/platform' %} aria-current="page"{% endif %} title="Customer workspaces"><span class="sidebar-icon"><svg class="icon-svg" aria-hidden="true"><use href="#i-org"/></svg></span><span class="sidebar-link-copy">Customer workspaces</span></a>
@@ -66,7 +70,13 @@
         </div>
       </details>
       {% if project is defined %}
+      <div class="sidebar-nav-section-label">CUSTOMER ASSESSMENT</div>
+      <a class="sidebar-link{% if active_key == 'threat-modelling' %} is-active{% endif %}" href="/projects/{{ project.id }}/sections/threat-modelling"{% if active_key == 'threat-modelling' %} aria-current="page"{% endif %} title="Threat Modeling"><span class="sidebar-icon"><svg class="icon-svg" aria-hidden="true"><use href="#i-model"/></svg></span><span class="sidebar-link-copy">Threat Modeling</span><span class="sidebar-link-arrow" aria-hidden="true">→</span></a>
       <a class="sidebar-link sidebar-link-hunt{% if active_key == 'war-room' %} is-active{% endif %}" href="/projects/{{ project.id }}/sections/war-room"{% if active_key == 'war-room' %} aria-current="page"{% endif %} title="Hunt Planning"><span class="sidebar-icon"><svg class="icon-svg" aria-hidden="true"><use href="#i-hunt"/></svg></span><span class="sidebar-link-copy">Hunt Planning</span>{% if active_key == 'war-room' and hunt_matrix is defined %}<span class="sidebar-link-count" aria-label="{{ hunt_matrix.technique_count }} candidate techniques">{{ hunt_matrix.technique_count }}</span>{% endif %}<span class="sidebar-link-arrow" aria-hidden="true">→</span></a>
+      <a class="sidebar-link{% if active_key == 'cyber-simulation' %} is-active{% endif %}" href="/projects/{{ project.id }}/sections/cyber-simulation"{% if active_key == 'cyber-simulation' %} aria-current="page"{% endif %} title="Tabletop Exercise"><span class="sidebar-icon"><svg class="icon-svg" aria-hidden="true"><use href="#i-target"/></svg></span><span class="sidebar-link-copy">Tabletop Exercise</span></a>
+      <a class="sidebar-link{% if active_key == 'reports' %} is-active{% endif %}" href="/projects/{{ project.id }}/sections/reports"{% if active_key == 'reports' %} aria-current="page"{% endif %} title="Assessment Reports"><span class="sidebar-icon"><svg class="icon-svg" aria-hidden="true"><use href="#i-report"/></svg></span><span class="sidebar-link-copy">Assessment Reports</span></a>
+      {% else %}
+      <a class="sidebar-link sidebar-link-hunt{% if request.url.path == '/platform/hunt-planning' %} is-active{% endif %}" href="/platform/hunt-planning"{% if request.url.path == '/platform/hunt-planning' %} aria-current="page"{% endif %} title="Hunt Planning"><span class="sidebar-icon"><svg class="icon-svg" aria-hidden="true"><use href="#i-hunt"/></svg></span><span class="sidebar-link-copy">Hunt Planning</span><span class="sidebar-link-arrow" aria-hidden="true">→</span></a>
       {% endif %}
       <details class="sidebar-nav-group" data-rail-group="LIBRARY" name="platform-navigation"{% if active_key == 'data' %} open{% endif %}>
         <summary class="sidebar-nav-label"><span class="sidebar-group-icon"><svg class="icon-svg" aria-hidden="true"><use href="#i-library"/></svg></span><span class="sidebar-nav-label-copy">Library</span><span class="sidebar-nav-chevron"><svg class="icon-svg" aria-hidden="true"><use href="#i-chevron"/></svg></span></summary>
@@ -142,6 +152,13 @@
     </div></header>
 {% else %}
 <header class="site-header"><div class="topbar"><a class="brand" href="/" aria-label="HuntVision home"><span class="brand-mark">H</span><span class="brand-lockup"><span class="brand-name">Hunt<span class="brand-accent">Vision</span></span><small class="brand-caption">THREAT HUNTING · THREAT MODELING</small></span></a><div class="topbar-right">{% include "frameworks_control.html" %}<label class="theme-control"><span>Brand</span><select id="theme-select" aria-label="Brand colour theme"><option value="azure">AI Agents 007</option><option value="crimson">KIS</option></select></label></div></div></header>
+{% endif %}
+{% if session.role == 'platform_admin' and session.platform_context_tenant_id %}
+<div class="platform-customer-context" role="status" aria-label="Platform administrator customer access">
+  <span class="platform-context-mark" aria-hidden="true">↗</span>
+  <div><span class="eyebrow">PLATFORM ADMIN · CUSTOMER CONTEXT</span><strong>{{ session.tenant_name }} <small>{{ session.tenant_slug }}</small></strong><span class="platform-context-assessment">{{ session.platform_context_project_name or ('Assessment ' ~ session.platform_context_project_id[:8]) }}</span><span class="platform-context-copy">Opening and exiting this assessment are recorded in the platform access log.</span></div>
+  <form action="/platform/exit-customer-context" method="post"><input type="hidden" name="csrf_token" value="{{ session.csrf_token }}"><button class="button button-quiet" type="submit">Exit customer view</button></form>
+</div>
 {% endif %}
 <main class="page-shell">{% block content %}{% endblock %}</main>
 <footer class="footer"><span>HuntVision · Architecture-led threat hunting</span><span>Private by default · Analyst review required</span></footer>
