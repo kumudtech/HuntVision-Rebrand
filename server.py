@@ -75,9 +75,9 @@ TM_BODY_SPAN = 6 * 1024 * 1024 // TM_BODY_RATE   # ... and a large one fast enou
 TM_BODY_TIME = 120                # seconds a refused body is read for, so the client sees the answer
 TM_PARSE = threading.BoundedSemaphore(2)   # bodies read as JSON at once (a picture takes a few times its size meanwhile)
 MAX_CONNECTIONS = 128             # open connections at once; more are dropped
-PAGES = ('index.html', 'simulator.html', 'threatmodel.html', 'cybersim.html')   # signed-in pages sign-in may return to
+PAGES = ('index.html', 'simulator.html', 'threatmodel.html', 'cybersim.html', 'blog.html')   # signed-in pages sign-in may return to
 PUBLIC = {'login.html', 'css/app.css', 'js/login.js', 'js/theme.js'}  # served without a session
-ROOT_FILES = {'index.html', 'simulator.html', 'threatmodel.html', 'cybersim.html', 'login.html'}
+ROOT_FILES = {'index.html', 'simulator.html', 'threatmodel.html', 'cybersim.html', 'blog.html', 'login.html'}
 SERVED_DIRS = ('css/', 'js/', 'examples/', 'assets/')
 TYPES = {
     '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',

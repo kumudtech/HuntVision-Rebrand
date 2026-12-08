@@ -19,6 +19,7 @@ Vulnerabilities** catalog, using the Center for Threat-Informed Defense's (CTID)
 - **Tabletop Exercise** (`cybersim.html`): an illustrative coverage map of the profile over a generated estate or
   your own architecture diagram, with a modelled attack route and your Threat Modeling attack sequences replayed
   step by step, each step carrying a modelled block rate.
+- **Blog** (`blog.html`): a plain-language HuntVision research brief about NIST’s adversarial machine-learning draft.
 
 ## Run modes and customer workspaces
 
