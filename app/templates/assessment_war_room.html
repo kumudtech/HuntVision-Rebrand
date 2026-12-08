@@ -287,9 +287,9 @@
 <p class="attribution">© 2026 The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation. <a href="https://attack.mitre.org/resources/terms-of-use/" target="_blank" rel="noopener noreferrer">MITRE ATT&amp;CK Terms of Use</a>. HuntVision is independent and not endorsed by MITRE.</p>
 {% else %}
 <section class="panel hunt-empty-plan" id="hunt-hypotheses" aria-labelledby="hunt-empty-title">
-  <span class="hunt-empty-mark" aria-hidden="true">02</span>
-  <div><div class="eyebrow">STEP 02 · BUILD THE PLAN</div><h2 id="hunt-empty-title">Your hypotheses will appear here</h2><p class="muted">After at least one crown jewel is marked, build a plan to connect the reviewed architecture with selected threat references, investigation questions, and suggested telemetry.</p></div>
-  <a class="button button-primary" href="#threat-profile">Define scope <span aria-hidden="true">↑</span></a>
+  <span class="hunt-empty-mark" aria-hidden="true">03</span>
+  <div><div class="eyebrow">STEP 03 · BUILD THE PLAN</div><h2 id="hunt-empty-title">{% if crown_jewel_count %}Ready to build the hunt plan?{% else %}Mark a crown jewel to continue{% endif %}</h2><p class="muted">{% if crown_jewel_count %}Generate an analyst starting point that connects the reviewed crown jewels and selected threat references to investigation questions and suggested telemetry. It is a lead to validate, not an observation.{% else %}Mark one or more crown jewels in the reviewed architecture. HuntVision uses those critical systems to focus investigation questions and evidence requests.{% endif %}</p></div>
+  {% if crown_jewel_count %}<button class="button button-primary" type="submit" form="threat-profile-form" formaction="{{ project_url }}/hunt">Build hunt plan <span aria-hidden="true">→</span></button>{% else %}<a class="button button-primary" href="{{ project_url }}/sections/threat-modelling">Review architecture <span aria-hidden="true">→</span></a>{% endif %}
 </section>
 {% endif %}
   </div>
