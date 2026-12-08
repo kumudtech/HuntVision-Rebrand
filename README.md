@@ -31,6 +31,7 @@ on the VPS in SQLite, encrypts assessment content with the configured applicatio
 customer workspace, processes architecture uploads locally, and generates downloadable PowerPoint and Excel
 reports. Platform and customer account provisioning uses the `app.cli` commands in the [deployment guide](deploy/README.md).
 Use this deployment for `hunt.aiagents007.tech`; do not expose `server.py` as the multi-customer service.
+To run this server locally on Windows without Docker, follow [Local setup on Windows](docs/LOCAL_SETUP_WINDOWS.md).
 
 The two interfaces are not yet a single synchronized application: browser-prototype profiles and local browser
 catalog caches do not appear in the server-backed customer workspaces. The production workspace uses its

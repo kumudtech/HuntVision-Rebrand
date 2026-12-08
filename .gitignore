@@ -1,5 +1,12 @@
-.DS_Store
-*.log
-node_modules/
-.threatsim/
+.env
+.env.*
+!.env.example
+.huntvision-dev-key
+.venv/
 __pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+data/
+*.sqlite3*
