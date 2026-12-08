@@ -690,16 +690,100 @@ if (sidebarToggle && sidebarOverlay && appSidebar) {
 
 const desktopSidebarToggle = document.querySelector("[data-sidebar-collapse]");
 if (desktopSidebarToggle && appSidebar) {
+  const navGroups = [...appSidebar.querySelectorAll(".sidebar-nav-group")];
+  let expandedGroupState = null;
+  let railGroupsExpanded = false;
+  const tooltip = document.createElement("div");
+  tooltip.className = "sidebar-nav-tooltip";
+  tooltip.id = "sidebar-nav-tooltip";
+  tooltip.setAttribute("role", "tooltip");
+  tooltip.hidden = true;
+  document.body.append(tooltip);
+  let tooltipTarget = null;
+
+  appSidebar.querySelectorAll("[title]").forEach(element => {
+    element.dataset.sidebarTooltip = element.getAttribute("title") || "";
+    if (element.matches(".sidebar-tenant, .sidebar-user")) element.setAttribute("aria-label", element.dataset.sidebarTooltip);
+    element.removeAttribute("title");
+  });
+  appSidebar.querySelectorAll(".sidebar-link, .sidebar-account-link").forEach(link => {
+    const copy = link.querySelector(".sidebar-link-copy");
+    const label = copy?.textContent.trim();
+    if (label) link.setAttribute("aria-label", label);
+    if (label && !link.dataset.sidebarTooltip) link.dataset.sidebarTooltip = label;
+  });
+  navGroups.forEach(group => {
+    const label = group.querySelector(".sidebar-nav-label-copy")?.textContent.trim();
+    const summary = group.querySelector(".sidebar-nav-label");
+    if (summary && label) summary.setAttribute("aria-label", label);
+  });
+
+  const hideTooltip = () => {
+    if (tooltipTarget?.getAttribute("aria-describedby") === tooltip.id) tooltipTarget.removeAttribute("aria-describedby");
+    tooltipTarget = null;
+    tooltip.hidden = true;
+  };
+  const showTooltip = target => {
+    if (!document.body.classList.contains("sidebar-collapsed")) return;
+    const label = target.dataset.sidebarTooltip;
+    if (!label) return;
+    if (tooltipTarget && tooltipTarget !== target) hideTooltip();
+    tooltipTarget = target;
+    tooltip.textContent = label;
+    tooltip.hidden = false;
+    const rect = target.getBoundingClientRect();
+    const left = Math.min(rect.right + 8, window.innerWidth - tooltip.offsetWidth - 8);
+    const top = Math.max(8, Math.min(rect.top + (rect.height - tooltip.offsetHeight) / 2, window.innerHeight - tooltip.offsetHeight - 8));
+    tooltip.style.left = `${left}px`;
+    tooltip.style.top = `${top}px`;
+    if (target.matches("a, button, summary")) target.setAttribute("aria-describedby", tooltip.id);
+  };
+  const tooltipSelector = ".sidebar-link, .sidebar-account-link, .sidebar-tenant, .sidebar-user, .sidebar-brand";
+  appSidebar.addEventListener("pointerover", event => {
+    const target = event.target.closest(tooltipSelector);
+    if (target && appSidebar.contains(target)) showTooltip(target);
+  });
+  appSidebar.addEventListener("pointerout", event => {
+    const target = event.target.closest(tooltipSelector);
+    if (target && !target.contains(event.relatedTarget)) hideTooltip();
+  });
+  appSidebar.addEventListener("focusin", event => {
+    const target = event.target.closest(".sidebar-link, .sidebar-account-link, .sidebar-brand");
+    if (target) showTooltip(target);
+  });
+  appSidebar.addEventListener("focusout", event => {
+    const target = event.target.closest(".sidebar-link, .sidebar-account-link, .sidebar-brand");
+    if (target && !target.contains(event.relatedTarget)) hideTooltip();
+  });
+  appSidebar.addEventListener("keydown", event => {
+    if (event.key === "Escape") hideTooltip();
+  });
+
+  const applyRailGroups = active => {
+    if (active && !railGroupsExpanded) {
+      expandedGroupState = navGroups.map(group => ({ open: group.open, name: group.getAttribute("name") }));
+      navGroups.forEach(group => group.removeAttribute("name"));
+      navGroups.forEach(group => { group.open = true; });
+      railGroupsExpanded = true;
+    } else if (!active && railGroupsExpanded) {
+      navGroups.forEach(group => group.removeAttribute("name"));
+      navGroups.forEach((group, index) => { group.open = expandedGroupState?.[index]?.open ?? false; });
+      navGroups.forEach((group, index) => {
+        const name = expandedGroupState?.[index]?.name;
+        if (name) group.setAttribute("name", name);
+      });
+      railGroupsExpanded = false;
+    }
+  };
+
   let storedCollapsed = false;
   try { storedCollapsed = localStorage.getItem("huntvision-sidebar-collapsed") === "true"; } catch { /* Use the expanded navigation when storage is unavailable. */ }
   const applyCollapsed = collapsed => {
     const desktop = window.innerWidth > 1100;
-    document.body.classList.toggle("sidebar-collapsed", Boolean(collapsed && desktop));
-    appSidebar.querySelectorAll(".sidebar-nav-group").forEach(group => {
-      const summary = group.querySelector(".sidebar-nav-label");
-      const label = group.querySelector(".sidebar-nav-label-copy");
-      if (summary && label) summary.title = collapsed && desktop ? label.textContent.trim() : "";
-    });
+    const isCollapsed = Boolean(collapsed && desktop);
+    document.body.classList.toggle("sidebar-collapsed", isCollapsed);
+    applyRailGroups(isCollapsed);
+    if (!isCollapsed) hideTooltip();
     const expanded = !collapsed || !desktop;
     desktopSidebarToggle.setAttribute("aria-expanded", String(expanded));
     desktopSidebarToggle.setAttribute("aria-label", expanded ? "Collapse navigation" : "Expand navigation");

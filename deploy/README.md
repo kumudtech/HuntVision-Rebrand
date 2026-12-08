@@ -36,3 +36,23 @@ For a local HTTP evaluation at `http://127.0.0.1:8017`, set `THV_SECURE_COOKIE=f
 7. Keep the SQLite database, encryption key, and backups restricted to the service operator. The named volume contains application-key-encrypted assessment fields and account/session metadata. Back up the database and encryption key separately; losing the key makes saved assessments unreadable. The public ATT&CK catalog is not customer data.
 
 The Compose limits are starting values, not a capacity guarantee. This version parses diagrams synchronously and is intended for a low-volume MVP. Failed-login throttling is stored in the shared SQLite database, keyed by a hash of the source address and username, and blocks after five failures in a 15-minute window across app workers using that database. Diagram upload, threat-model generation, hunt-plan generation, and report downloads also have per-user, per-assessment fixed-window caps stored as hashed keys in SQLite. If the app is scaled across separate databases, add a centralized edge rate limiter. Schedule and monitor protected backups, set an approved retention/deletion process, and complete an independent security review before a public launch. Do not publish port 8017 directly; the Compose mapping binds it to `127.0.0.1`.
+
+## Roll back an application release
+
+Use a Git revert so the production branch retains an auditable history. From a trusted checkout, identify the release commit with `git log --oneline`, then run:
+
+```sh
+git revert <release-commit>
+git push origin main
+```
+
+On the VPS, from `/opt/huntvision`, update and rebuild the running service:
+
+```sh
+git pull --ff-only origin main
+docker compose up -d --build
+docker compose ps
+curl --fail https://hunt.aiagents007.tech/healthz
+```
+
+Confirm the health endpoint and sign-in page before considering the rollback complete. Do not remove the Compose volume or replace the encryption key during an application rollback; those contain the workspace database and the key needed to read encrypted assessment data. If a release changes database structure, verify that release's data migration and backup plan before reverting it.
