@@ -64,9 +64,10 @@
   if (workflowLinks.length && workflowTargets.length) {
     const updateWorkflowStep = () => {
       workflowNav?.classList.toggle("is-compact", window.scrollY > 280);
+      const activationLine = (workflowNav?.getBoundingClientRect().bottom ?? 146) + 24;
       let current = 0;
       workflowTargets.forEach((target, index) => {
-        if (target.getBoundingClientRect().top <= 170) current = index;
+        if (target.getBoundingClientRect().top <= activationLine) current = index;
       });
       workflowLinks.forEach((link, index) => {
         const selected = index === current;
