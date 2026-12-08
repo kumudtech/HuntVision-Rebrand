@@ -6,8 +6,19 @@
       <p class="muted">Explore the selected ATT&amp;CK and ATLAS profile across techniques, mitigations, detection references, NIST mappings, KEV, and telemetry. Review states are customer-reported, not observed activity.</p>
     </div>
     <div class="hunt-workbench-actions">
-      {% if findings %}<a class="button button-secondary" href="{{ project_url }}/sections/reports">Workpaper &amp; reports</a>{% endif %}
-      <a class="button button-quiet" href="{{ project_url }}/hunt.csv">Download CSV</a>
+      {% if findings %}
+      <details class="war-room-export-menu">
+        <summary class="button button-secondary">Export reports <span aria-hidden="true">⌄</span></summary>
+        <div>
+          <a href="{{ project_url }}/report/security-review.xlsx">Security Architecture Review · Excel</a>
+          <a href="{{ project_url }}/report/nist-maturity.xlsx">NIST Maturity Assessment · Excel</a>
+          <a href="{{ project_url }}/report.xlsx">Full Excel workpaper</a>
+          <a href="{{ project_url }}/report.pptx">Hunt plan · PowerPoint</a>
+          <a href="{{ project_url }}/hunt.csv">Threat profile · CSV</a>
+          <a href="{{ project_url }}/sections/reports">Report center <span aria-hidden="true">↗</span></a>
+        </div>
+      </details>
+      {% else %}<a class="button button-quiet" href="{{ project_url }}/hunt.csv">Download CSV</a>{% endif %}
       <details class="war-room-export-menu">
         <summary class="button button-quiet">Navigator layers <span aria-hidden="true">⌄</span></summary>
         <div>
@@ -45,14 +56,14 @@
   </div>
 
   <section class="war-room-panel" id="wr-panel-overview" role="tabpanel" aria-labelledby="wr-tab-overview" data-wr-panel="overview" hidden>
-    <div class="war-room-panel-heading"><div><div class="eyebrow">ANALYST POSTURE · CUSTOMER REPORTED</div><h3>Coverage by tactic</h3><p>Coverage counts a technique when at least one linked mitigation or detection reference is marked partial or better.</p></div><span class="hunt-matrix-count">{{ hunt_workspace.counts.coverage_percent|default(0) }}% addressed</span></div>
-    {% if hunt_workspace.radar_charts %}<div class="war-room-radar-grid">{% for chart in hunt_workspace.radar_charts %}<figure class="war-room-radar-card"><figcaption><strong>{{ chart.domain }} · Tactic coverage</strong><span>Analyst-reported posture · scale 0–100%</span></figcaption><svg viewBox="0 0 500 440" role="img" aria-label="Radar chart showing {{ chart.domain }} customer-reported coverage across tactics"><g class="war-room-radar-gridlines">{% for polygon in chart.grid_polygons %}<polygon points="{{ polygon }}"></polygon>{% endfor %}</g><g class="war-room-radar-spokes">{% for axis in chart.axes %}<line x1="250" y1="220" x2="{{ axis.x }}" y2="{{ axis.y }}"></line>{% endfor %}</g><polygon class="war-room-radar-value" points="{{ chart.coverage_points }}"></polygon><g class="war-room-radar-labels">{% for axis in chart.axes %}<text x="{{ axis.label_x }}" y="{{ axis.label_y }}" text-anchor="{{ axis.label_anchor }}">{{ axis.tactic }}</text>{% endfor %}</g></svg><div class="war-room-radar-legend"><span><i></i> Partial or better posture</span><span>Coverage is based on customer review entries</span></div></figure>{% endfor %}</div>{% endif %}
+    <div class="war-room-panel-heading"><div><div class="eyebrow">ANALYST POSTURE · CUSTOMER REPORTED</div><h3>Mitigation and detection coverage by tactic</h3><p>Each shape shows techniques with at least one linked reference marked partially implemented or better. A blank review is not treated as evidence of coverage.</p></div><span class="hunt-matrix-count">{{ hunt_workspace.counts.coverage_percent|default(0) }}% addressed</span></div>
+    {% if hunt_workspace.radar_charts %}<div class="war-room-radar-grid">{% for chart in hunt_workspace.radar_charts %}<figure class="war-room-radar-card"><figcaption><strong>{{ chart.domain }} · Coverage by tactic</strong><span>Analyst-reported review · scale 0–100%</span></figcaption><svg viewBox="0 0 500 440" role="img" aria-label="Radar chart comparing customer-reported mitigation and detection coverage across {{ chart.domain }} tactics"><g class="war-room-radar-gridlines">{% for polygon in chart.grid_polygons %}<polygon points="{{ polygon }}"></polygon>{% endfor %}</g><g class="war-room-radar-spokes">{% for axis in chart.axes %}<line x1="250" y1="220" x2="{{ axis.x }}" y2="{{ axis.y }}"></line>{% endfor %}</g><polygon class="war-room-radar-value war-room-radar-mitigations" points="{{ chart.mitigation_points }}"></polygon><polygon class="war-room-radar-value war-room-radar-detections" points="{{ chart.detection_points }}"></polygon><g class="war-room-radar-labels">{% for axis in chart.axes %}<text x="{{ axis.label_x }}" y="{{ axis.label_y }}" text-anchor="{{ axis.label_anchor }}">{{ axis.tactic }}</text>{% endfor %}</g></svg><div class="war-room-radar-legend"><span class="war-room-legend-mitigation"><i></i> Mitigations</span><span class="war-room-legend-detection"><i></i> Detections</span><span>Customer-reported status only</span></div></figure>{% endfor %}</div>{% endif %}
     {% if hunt_workspace.tactics %}
     <div class="war-room-coverage-table">
       {% for tactic in hunt_workspace.tactics %}
       <div class="war-room-coverage-row" data-wr-search-row>
         <strong>{{ tactic.domain }} · {{ tactic.tactic }}</strong>
-        <span>{{ tactic.covered }} / {{ tactic.technique_count }} techniques</span>
+        <span>{{ tactic.covered }} / {{ tactic.technique_count }} · M {{ tactic.mitigation_coverage_percent }}% · D {{ tactic.detection_coverage_percent }}%</span>
         <div class="war-room-progress" role="img" aria-label="{{ tactic.coverage_percent }} percent customer-reported coverage"><i style="width:{{ tactic.coverage_percent }}%"></i></div>
         <b>{{ tactic.coverage_percent }}%</b>
       </div>
@@ -67,21 +78,26 @@
       <div><div class="eyebrow">ATT&amp;CK &amp; ATLAS · TECHNIQUE MAP</div><h3>Techniques by tactic</h3><p>Cell shade switches between selected-profile usage and customer-reported implementation posture.</p></div>
       <div class="war-room-matrix-tools">
         <div class="seg" role="group" aria-label="Matrix coloring"><button type="button" aria-pressed="true" data-wr-mode="usage">Usage</button><button type="button" aria-pressed="false" data-wr-mode="coverage">Coverage</button></div>
+        <label class="war-room-matrix-filter"><span class="visually-hidden">Filter matrix</span><input type="search" data-wr-matrix-filter placeholder="Find a technique, tactic, or ID" autocomplete="off"></label>
         <label class="war-room-show-all"><input type="checkbox" data-wr-show-all> Show all techniques</label>
         <button class="button button-quiet" type="button" data-wr-show-table aria-pressed="false" aria-controls="wr-matrix-table">Show as table</button>
       </div>
     </div>
     {% if hunt_workspace.matrix_groups %}
+    <fieldset class="war-room-domain-filter">
+      <legend>Framework domains</legend>
+      <div data-wr-domain-filters></div>
+    </fieldset>
     <div class="hunt-tactic-grid war-room-tactic-grid" data-wr-matrix data-wr-mode="usage">
       {% for group in hunt_workspace.matrix_groups %}
-      <section class="hunt-tactic-card {% if group.catalog_kind == 'atlas' %}hunt-tactic-atlas{% else %}hunt-tactic-attack{% endif %}" data-wr-matrix-group data-wr-selected-count="{{ group.selected_count }}" {% if not group.selected_count %}hidden{% endif %}>
+      <section class="hunt-tactic-card {% if group.catalog_kind == 'atlas' %}hunt-tactic-atlas{% else %}hunt-tactic-attack{% endif %}" data-wr-matrix-group data-wr-domain="{{ group.catalog_kind }}" data-wr-selected-count="{{ group.selected_count }}" {% if not group.selected_count %}hidden{% endif %}>
         <div class="hunt-tactic-heading"><span>{{ group.domain }}</span><h4>{{ group.tactic }}</h4><small>{{ group.selected_count }} in scope · {{ group.techniques|length }} in catalog</small></div>
         <div class="hunt-technique-list">
           {% for technique in group.techniques %}
-          <a class="hunt-technique-cell war-room-technique-cell" data-wr-technique data-wr-in-scope="{{ 'true' if technique.in_scope else 'false' }}" data-wr-usage="{{ technique.selected_by|length }}" data-wr-coverage="{{ technique.coverage_score|default(0) }}" {% if not technique.in_scope %}hidden{% endif %} href="{% if technique.finding_ids %}#hypothesis-{{ technique.finding_ids[0] }}{% else %}{{ technique.url }}{% endif %}" {% if not technique.finding_ids %}target="_blank" rel="noopener noreferrer"{% endif %}>
+          <button type="button" class="hunt-technique-cell war-room-technique-cell war-room-technique-button" data-wr-technique data-wr-technique-detail data-wr-domain="{{ group.catalog_kind }}" data-wr-in-scope="{{ 'true' if technique.in_scope else 'false' }}" data-wr-usage="{{ technique.selected_by|length }}" data-wr-coverage="{{ technique.coverage_score|default(0) }}" data-wr-name="{{ technique.name }}" data-wr-id="{{ technique.id }}" data-wr-framework="{{ technique.framework }}" data-wr-domain-label="{{ technique.domain }}" data-wr-tactic="{{ group.tactic }}" data-wr-description="{{ technique.description|default('') }}" data-wr-profile-links="{{ technique.selected_by|join(' · ') }}" data-wr-platforms="{{ technique.platforms|join(', ') }}" data-wr-mitigations="{{ technique.mitigation_ids|join(', ') }}" data-wr-detections="{{ technique.detection_strategy_ids|join(', ') }}" data-wr-components="{{ technique.data_component_ids|join(', ') }}" data-wr-nist-controls="{{ technique.nist_control_ids|join(', ') }}" data-wr-kev="{{ technique.kev_ids|join(', ') }}" data-wr-hypotheses="{{ technique.finding_ids|join(', ') }}" data-wr-priorities="{{ technique.priorities|join(', ') }}" data-wr-url="{{ technique.url }}" {% if not technique.in_scope %}hidden{% endif %}>
             <span class="hunt-technique-id">{{ technique.id }}</span><strong>{{ technique.name }}</strong>
             <span class="hunt-technique-meta">{% if technique.selected_by %}{{ technique.selected_by|length }} profile link{{ '' if technique.selected_by|length == 1 else 's' }}{% else %}Architecture hypothesis{% endif %}{% if technique.priorities %} · {{ technique.priorities|sort|first }}{% endif %}</span>
-          </a>
+          </button>
           {% endfor %}
         </div>
       </section>
@@ -90,7 +106,7 @@
     <div class="war-room-matrix-table-wrap" id="wr-matrix-table" hidden>
       <table class="data-table war-room-data-table"><thead><tr><th>Framework</th><th>Tactic</th><th>Technique</th><th>Profile links</th><th>Posture score</th></tr></thead><tbody>
       {% for group in hunt_workspace.matrix_groups %}{% for technique in group.techniques %}
-      <tr data-wr-in-scope="{{ 'true' if technique.in_scope else 'false' }}" {% if not technique.in_scope %}hidden{% endif %}><td>{{ group.domain }}</td><td>{{ group.tactic }}</td><td><a href="{{ technique.url }}" target="_blank" rel="noopener noreferrer">{{ technique.id }} · {{ technique.name }}</a></td><td>{{ technique.selected_by|length }}</td><td>{{ technique.coverage_score|default(0) }} / 4</td></tr>
+      <tr data-wr-technique data-wr-search-row data-wr-domain="{{ group.catalog_kind }}" data-wr-in-scope="{{ 'true' if technique.in_scope else 'false' }}" data-wr-usage="{{ technique.selected_by|length }}" data-wr-coverage="{{ technique.coverage_score|default(0) }}" {% if not technique.in_scope %}hidden{% endif %}><td>{{ group.domain }}</td><td>{{ group.tactic }}</td><td><a href="{{ technique.url }}" target="_blank" rel="noopener noreferrer">{{ technique.id }} · {{ technique.name }}</a></td><td>{{ technique.selected_by|length }}</td><td>{{ technique.coverage_score|default(0) }} / 4</td></tr>
       {% endfor %}{% endfor %}
       </tbody></table>
     </div>
@@ -100,7 +116,7 @@
   <section class="war-room-panel" id="wr-panel-techniques" role="tabpanel" aria-labelledby="wr-tab-techniques" data-wr-panel="techniques" hidden>
     <div class="war-room-panel-heading"><div><div class="eyebrow">PROFILE DETAIL</div><h3>Techniques in scope</h3><p>Each row shows the public profile links behind a technique and any architecture hypotheses that reference it.</p></div><label class="war-room-filter">Filter techniques<input type="search" data-wr-filter="wr-techniques" placeholder="Name, ID, tactic, framework" autocomplete="off"></label></div>
     <div class="war-room-table-wrap"><table class="data-table war-room-data-table" id="wr-techniques"><thead><tr><th>Framework</th><th>ID</th><th>Technique</th><th>Tactic</th><th>Selected through</th><th>Mitigations</th><th>Data components</th></tr></thead><tbody>
-    {% for technique in hunt_workspace.techniques %}<tr data-wr-search-row><td>{{ technique.domain }}</td><td><a href="{{ technique.url }}" target="_blank" rel="noopener noreferrer">{{ technique.id }}</a></td><td><details><summary>{{ technique.name }}</summary><p>{{ technique.description or 'No description is present in this pinned snapshot.' }}</p></details></td><td>{{ technique.tactics|join(', ') or 'Not mapped' }}</td><td>{{ technique.selected_by|join('; ') or 'Architecture hypothesis' }}</td><td>{{ technique.mitigation_ids|length }}</td><td>{{ technique.data_component_ids|length }}</td></tr>{% else %}<tr><td colspan="7">No techniques are linked to the saved profile.</td></tr>{% endfor %}
+    {% for technique in hunt_workspace.techniques %}<tr data-wr-search-row><td>{{ technique.domain }}</td><td><a href="{{ technique.url }}" target="_blank" rel="noopener noreferrer">{{ technique.id }}</a></td><td><details><summary>{{ technique.name }}</summary><p>{{ technique.description or 'No description is present in this pinned snapshot.' }}</p>{% if technique.detection_note %}<p><strong>Legacy ATT&amp;CK detection guidance:</strong> {{ technique.detection_note }}</p>{% endif %}</details></td><td>{{ technique.tactics|join(', ') or 'Not mapped' }}</td><td>{{ technique.selected_by|join('; ') or 'Architecture hypothesis' }}</td><td>{{ technique.mitigation_ids|length }}</td><td>{{ technique.data_component_ids|length }}</td></tr>{% else %}<tr><td colspan="7">No techniques are linked to the saved profile.</td></tr>{% endfor %}
     </tbody></table></div>
   </section>
 
@@ -120,7 +136,7 @@
     <form class="war-room-posture-form" action="/projects/{{ project.id }}/hunt-posture" method="post">
       <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}"><input type="hidden" name="hunt_revision" value="{{ project.war_room_revision }}"><input type="hidden" name="kind" value="detections">
       <div class="war-room-table-wrap"><table class="data-table war-room-data-table" id="wr-detections"><thead><tr><th>Domain</th><th>Reference</th><th>Type</th><th>Techniques</th><th>Source context</th><th>Customer-reported status</th></tr></thead><tbody>
-      {% for item in hunt_workspace.detections %}<tr data-wr-search-row><td>{{ item.domain }}</td><td><details><summary>{{ item.name }}</summary><p>{{ item.description or 'Description not included in this source record.' }}{% if item.url %} <a href="{{ item.url }}" target="_blank" rel="noopener noreferrer">Source ↗</a>{% endif %}</p></details></td><td>{{ item.kind }}{% if item.level %}<small> · {{ item.level }}</small>{% endif %}</td><td>{% for id in item.technique_ids[:8] %}<a href="https://attack.mitre.org/techniques/{{ id|replace('.', '/') }}/" target="_blank" rel="noopener noreferrer">{{ id }}</a>{% if not loop.last %}, {% endif %}{% endfor %}{% if item.technique_ids|length > 8 %} +{{ item.technique_ids|length - 8 }}{% endif %}</td><td>{{ item.source }}{% if item.logsource %}<small>{% for key,value in item.logsource.items() %}{{ key }}={{ value }}{% if not loop.last %}; {% endif %}{% endfor %}</small>{% endif %}</td><td><select name="detections[{{ item.key }}]">{% for key,label in hunt_workspace.posture_statuses.items() %}<option value="{{ key }}" {% if item.status == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></td></tr>{% else %}<tr><td colspan="6">No detection strategies or Sigma rules map to this profile in the pinned catalogs.</td></tr>{% endfor %}
+      {% for item in hunt_workspace.detections %}<tr data-wr-search-row><td>{{ item.domain }}</td><td><details><summary>{{ item.name }}</summary><p>{{ item.description or 'Description not included in this source record.' }}{% if item.url %} <a href="{{ item.url }}" target="_blank" rel="noopener noreferrer">Source ↗</a>{% endif %}</p></details></td><td>{{ item.kind }}{% if item.level %}<small> · {{ item.level }}</small>{% endif %}</td><td>{% for id in item.technique_ids[:8] %}<a href="https://attack.mitre.org/techniques/{{ id|replace('.', '/') }}/" target="_blank" rel="noopener noreferrer">{{ id }}</a>{% if not loop.last %}, {% endif %}{% endfor %}{% if item.technique_ids|length > 8 %} +{{ item.technique_ids|length - 8 }}{% endif %}</td><td>{{ item.source }}{% if item.logsource %}<small>{% for key,value in item.logsource.items() %}{{ key }}={{ value }}{% if not loop.last %}; {% endif %}{% endfor %}</small>{% endif %}{% for source in item.log_sources or [] %}<small>{% if source.component_name %}{{ source.component_name }} · {% endif %}{{ source.name or 'Log source' }}{% if source.channel %} · {{ source.channel }}{% endif %}</small>{% endfor %}</td><td><select name="detections[{{ item.key }}]">{% for key,label in hunt_workspace.posture_statuses.items() %}<option value="{{ key }}" {% if item.status == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></td></tr>{% else %}<tr><td colspan="6">No detection strategies or Sigma rules map to this profile in the pinned catalogs.</td></tr>{% endfor %}
       </tbody></table></div>
       <div class="editor-actions"><button class="button button-secondary" type="submit" {% if not hunt_workspace.detections %}disabled{% endif %}>Save detection review</button><span class="muted">A rule reference is not a detection result.</span></div>
     </form>
@@ -144,7 +160,7 @@
   <section class="war-room-panel" id="wr-panel-telemetry" role="tabpanel" aria-labelledby="wr-tab-telemetry" data-wr-panel="telemetry" hidden>
     <div class="war-room-panel-heading"><div><div class="eyebrow">ATT&amp;CK DATA COMPONENTS · SUGGESTED SOURCES</div><h3>Telemetry and data sources</h3><p>Framework data describes signals associated with techniques. Use the Evidence checklist below to record customer-reported availability.</p></div><label class="war-room-filter">Filter telemetry<input type="search" data-wr-filter="wr-telemetry" placeholder="Data component, source, technique" autocomplete="off"></label></div>
     <div class="war-room-table-wrap"><table class="data-table war-room-data-table" id="wr-telemetry"><thead><tr><th>Framework</th><th>Data component / source</th><th>Description</th><th>Mapped techniques</th></tr></thead><tbody>
-    {% for item in hunt_workspace.telemetry_components %}<tr data-wr-search-row><td>{{ item.domain }}</td><td>{{ item.name }}</td><td>{{ item.description or item.data_source_names|join(', ') or 'Data source relationship in the pinned framework snapshot.' }}</td><td>{{ item.technique_ids|join(', ') }}</td></tr>{% else %}<tr><td colspan="4">No data components are available for these techniques in the current snapshot.</td></tr>{% endfor %}
+    {% for item in hunt_workspace.telemetry_components %}<tr data-wr-search-row><td>{{ item.domain }}</td><td><strong>{{ item.name }}</strong>{% if item.id %}<small>{{ item.id }}</small>{% endif %}{% if item.data_source_names %}<small>Legacy source: {{ item.data_source_names|join(', ') }}</small>{% endif %}</td><td>{{ item.description or 'A signal or property that an analyst can review in the customer environment.' }}{% for source in item.log_sources or [] %}<small>{% if source.name %}{{ source.name }}{% endif %}{% if source.channel %} · {{ source.channel }}{% endif %}</small>{% endfor %}{% if item.analytic_names %}<small>Used by {{ item.analytic_names|join(', ') }}</small>{% endif %}</td><td>{{ item.technique_ids|join(', ') }}</td></tr>{% else %}<tr><td colspan="4">No data components are available for these techniques in the current snapshot.</td></tr>{% endfor %}
     </tbody></table></div>
     {% if telemetry_rows %}<a class="button button-secondary" href="#telemetry-checklist">Open customer evidence checklist <span aria-hidden="true">→</span></a>{% endif %}
   </section>
@@ -158,4 +174,14 @@
   </section>
   {% endif %}
 </section>
+<dialog class="war-room-detail-dialog" data-wr-detail-dialog aria-labelledby="wr-detail-title">
+  <div class="war-room-detail-shell">
+    <div class="war-room-detail-topline"><span>REFERENCE DETAIL</span><button type="button" data-wr-detail-close aria-label="Close reference details">×</button></div>
+    <h2 id="wr-detail-title" data-wr-detail-title></h2>
+    <p class="war-room-detail-intro" data-wr-detail-intro></p>
+    <dl class="war-room-detail-fields" data-wr-detail-fields></dl>
+    <section class="war-room-detail-description" data-wr-detail-description hidden><h3>Source description</h3><p></p></section>
+    <div class="war-room-detail-links" data-wr-detail-links></div>
+  </div>
+</dialog>
 <script src="/static/hunt-workspace.js" defer></script>

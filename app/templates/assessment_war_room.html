@@ -106,15 +106,14 @@
     <div class="profile-picker-grid">
       {% for kind, title in [('groups', 'Threat groups'), ('software', 'Malware and tools'), ('campaigns', 'Campaigns')] %}
       {% set entries = catalog.profiles.get(kind, {}) %}
-      <details class="profile-picker" data-profile-limit="100" {% if threat_profile.get(kind) %}open{% endif %}>
+      <details class="profile-picker" data-profile-limit="100" data-profile-filters="{% if kind == 'software' %}type,platform{% elif kind == 'campaigns' %}since{% endif %}" {% if threat_profile.get(kind) %}open{% endif %}>
         <summary><span>{{ title }}</span><span class="profile-option-count">{{ entries|length }} available</span></summary>
         <label class="profile-search-label">Search {{ title|lower }}<input type="search" class="profile-search" data-profile-search placeholder="Name or ATT&amp;CK ID" autocomplete="off"></label>
-        {% if kind == 'campaigns' %}<label class="profile-search-label">Campaigns active since<select data-profile-since><option value="">Any date</option><option value="2020">2020 onward</option><option value="2023">2023 onward</option><option value="2025">2025 onward</option></select></label>{% endif %}
         <label class="profile-description-toggle"><input type="checkbox" data-profile-description-toggle> Include descriptions</label>
         <div class="profile-picker-bulk"><span><span data-profile-results-count>{{ entries|length }} shown</span><small class="profile-picker-limit-message" data-profile-limit-message aria-live="polite"></small></span><span><button type="button" data-profile-select-visible>Select all shown</button><button type="button" data-profile-clear-visible>Clear shown</button></span></div>
         <div class="profile-option-list">
           {% for object_id, item in entries|dictsort %}
-          <label class="profile-option" data-profile-option data-start-date="{{ item.get('first_seen', '') }}" data-search="{{ (object_id ~ ' ' ~ item.name ~ ' ' ~ (item.get('aliases', [])|join(' ')) ~ ' ' ~ (item.platforms|join(' ')))|lower }}" data-description="{{ item.description|default('')|lower }}">
+          <label class="profile-option" data-profile-option data-start-date="{{ item.get('first_seen', '') }}" data-last-active="{{ item.get('last_seen') or item.get('first_seen', '') }}" data-filter-type="{{ item.get('software_type', '') }}" data-filter-platform="{{ item.platforms|join('|') }}" data-search="{{ (object_id ~ ' ' ~ item.name ~ ' ' ~ (item.get('aliases', [])|join(' ')) ~ ' ' ~ (item.platforms|join(' ')))|lower }}" data-description="{{ item.description|default('')|lower }}">
             <input type="checkbox" name="{{ kind }}" value="{{ object_id }}" data-profile-selection data-profile-source="attack_enterprise" aria-label="{{ item.name }}" {% if object_id in threat_profile.get(kind, []) %}checked{% endif %}>
             <span class="profile-option-copy"><strong>{{ object_id }}</strong><span>{{ item.name }}</span>{% if item.platforms %}<small class="profile-option-meta">{{ item.platforms|join(', ') }}</small>{% endif %}{% if kind == 'campaigns' and item.first_seen %}<small class="profile-option-meta">First observed {{ item.first_seen }}{% if item.last_seen %} · Last observed {{ item.last_seen }}{% endif %}</small>{% endif %}</span><span class="profile-option-tech-count">{{ item.technique_ids|length }} TTPs</span>
           </label>
@@ -150,15 +149,14 @@
         <div class="profile-picker-grid">
           {% for kind, title in [('groups', 'Threat groups'), ('software', 'Malware and tools'), ('campaigns', 'Campaigns')] %}
           {% set entries = additional.catalog.profiles.get(kind, {}) %}
-          <details class="profile-picker" data-profile-limit="100" {% if additional.profile.get(kind) %}open{% endif %}>
+          <details class="profile-picker" data-profile-limit="100" data-profile-filters="{% if kind == 'software' %}type,platform{% elif kind == 'campaigns' %}since{% endif %}" {% if additional.profile.get(kind) %}open{% endif %}>
             <summary><span>{{ title }}</span><span class="profile-option-count">{{ entries|length }} available</span></summary>
             <label class="profile-search-label">Search {{ title|lower }}<input type="search" class="profile-search" data-profile-search placeholder="Name or ATT&amp;CK ID" autocomplete="off"></label>
-            {% if kind == 'campaigns' %}<label class="profile-search-label">Campaigns active since<select data-profile-since><option value="">Any date</option><option value="2020">2020 onward</option><option value="2023">2023 onward</option><option value="2025">2025 onward</option></select></label>{% endif %}
             <label class="profile-description-toggle"><input type="checkbox" data-profile-description-toggle> Include descriptions</label>
             <div class="profile-picker-bulk"><span><span data-profile-results-count>{{ entries|length }} shown</span><small class="profile-picker-limit-message" data-profile-limit-message aria-live="polite"></small></span><span><button type="button" data-profile-select-visible>Select all shown</button><button type="button" data-profile-clear-visible>Clear shown</button></span></div>
             <div class="profile-option-list">
               {% for object_id, item in entries|dictsort %}
-              <label class="profile-option" data-profile-option data-start-date="{{ item.get('first_seen', '') }}" data-search="{{ (object_id ~ ' ' ~ item.name ~ ' ' ~ (item.get('aliases', [])|join(' ')) ~ ' ' ~ (item.platforms|join(' ')))|lower }}" data-description="{{ item.description|default('')|lower }}">
+              <label class="profile-option" data-profile-option data-start-date="{{ item.get('first_seen', '') }}" data-last-active="{{ item.get('last_seen') or item.get('first_seen', '') }}" data-filter-type="{{ item.get('software_type', '') }}" data-filter-platform="{{ item.platforms|join('|') }}" data-search="{{ (object_id ~ ' ' ~ item.name ~ ' ' ~ (item.get('aliases', [])|join(' ')) ~ ' ' ~ (item.platforms|join(' ')))|lower }}" data-description="{{ item.description|default('')|lower }}">
                 <input type="checkbox" name="{{ additional.kind }}_{{ kind }}" value="{{ object_id }}" data-profile-selection data-profile-source="{{ additional.kind }}" aria-label="{{ item.name }}" {% if object_id in additional.profile.get(kind, []) %}checked{% endif %}>
               <span class="profile-option-copy"><strong>{{ object_id }}</strong><span>{{ item.name }}</span>{% if item.platforms %}<small class="profile-option-meta">{{ item.platforms|join(', ') }}</small>{% endif %}{% if kind == 'campaigns' and item.first_seen %}<small class="profile-option-meta">First observed {{ item.first_seen }}{% if item.last_seen %} · Last observed {{ item.last_seen }}{% endif %}</small>{% endif %}</span><span class="profile-option-tech-count">{{ item.technique_ids|length }} TTPs</span>
               </label>
@@ -188,7 +186,7 @@
       <p class="muted">ATLAS case studies include research and security evaluations as well as incidents. An entity’s activity purpose is shown when ATLAS records it; selecting a record does not label it malicious.</p>
       {% for field, title in [('case_studies', 'Case studies'), ('entities', 'Entities'), ('software', 'AI software and tools')] %}
       {% set entries = atlas_catalog.profiles.get(field, {}) %}
-      <details class="profile-picker" data-profile-limit="100" {% if atlas_profile.get(field) %}open{% endif %}>
+      <details class="profile-picker" data-profile-limit="100" data-profile-filters="{% if field == 'case_studies' %}type,purpose,since{% elif field == 'entities' %}type,purpose{% else %}type,category{% endif %}" {% if atlas_profile.get(field) %}open{% endif %}>
         <summary><span>Select ATLAS {{ title|lower }}</span><span class="profile-option-count">{{ entries|length }} available · choose up to 100</span></summary>
         <label class="profile-search-label">Search {{ title|lower }}<input type="search" class="profile-search" data-profile-search placeholder="Name, ID, type, or activity purpose" autocomplete="off"></label>
         <label class="profile-description-toggle"><input type="checkbox" data-profile-description-toggle> Include descriptions</label>
@@ -196,7 +194,7 @@
         <div class="profile-option-list">
           {% for object_id, item in entries|dictsort %}
           {% set search_value = object_id ~ ' ' ~ item.name ~ ' ' ~ item.description ~ ' ' ~ item.type ~ ' ' ~ item.entity_type ~ ' ' ~ item.software_type ~ ' ' ~ (item.activity_purposes|join(' ')) ~ ' ' ~ (item.software_categories|join(' ')) %}
-          <label class="profile-option" data-profile-option data-search="{{ (search_value ~ ' ' ~ (item.get('aliases', [])|join(' ')))|lower }}" data-description="{{ item.description|default('')|lower }}">
+          <label class="profile-option" data-profile-option data-start-date="{{ item.get('start_date') or item.get('first_seen', '') }}" data-last-active="{{ item.get('start_date') or item.get('first_seen', '') }}" data-filter-type="{{ item.get('type') or item.get('entity_type') or item.get('software_type', '') }}" data-filter-purpose="{{ item.get('activity_purposes', [])|join('|') }}" data-filter-category="{{ item.get('software_categories', [])|join('|') }}" data-search="{{ (search_value ~ ' ' ~ (item.get('aliases', [])|join(' ')))|lower }}" data-description="{{ item.description|default('')|lower }}">
             <input type="checkbox" name="atlas_{{ field }}" value="{{ object_id }}" data-profile-selection data-profile-source="atlas" aria-label="{{ item.name }}" {% if object_id in atlas_profile.get(field, []) %}checked{% endif %}>
             <span class="profile-option-copy"><strong>{{ object_id }} · {{ item.name }}</strong><span>{% if item.type %}{{ item.type }}{% elif item.entity_type %}{{ item.entity_type }}{% elif item.software_type %}{{ item.software_type }}{% endif %}{% if item.activity_purposes %} · Activity: {{ item.activity_purposes|join(', ') }}{% endif %}{% if item.software_categories %} · {{ item.software_categories|join(', ') }}{% endif %}{% if item.start_date %} · {{ item.start_date }}{% endif %}</span>{% if item.description %}<small class="profile-option-meta">{{ item.description[:260] }}</small>{% endif %}</span><span class="profile-option-tech-count">{{ item.technique_ids|length }} techniques</span>
           </label>

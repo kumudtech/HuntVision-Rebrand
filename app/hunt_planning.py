@@ -151,10 +151,12 @@ def build_war_room_workspace(
             "catalog_kind": kind, "domain": domain_labels.get(kind, kind),
             "framework": "MITRE ATLAS" if kind == "atlas" else "MITRE ATT&CK",
             "url": str(record.get("url") or ""), "description": str(record.get("description") or ""),
+            "detection_note": str(record.get("detection") or ""),
             "tactics": list(record.get("tactics") or []), "platforms": list(record.get("platforms") or []),
             "mitigation_ids": list(record.get("mitigation_ids") or []),
             "data_component_ids": list(record.get("data_components") or []),
             "data_source_names": list(record.get("data_sources") or []),
+            "analytic_ids": list(record.get("analytic_ids") or []),
             "detection_strategy_ids": list(record.get("detection_strategy_ids") or []),
             "asset_ids": list(record.get("asset_ids") or []),
             "selected_by": [], "finding_ids": [], "priorities": [], "in_scope": True,
@@ -273,7 +275,7 @@ def build_war_room_workspace(
                 "id": component_id, "domain": technique["domain"],
                 "name": component.get("name") or component_id,
                 "description": component.get("description", ""), "technique_ids": [],
-                "data_source_names": [],
+                "data_source_names": [], "log_sources": [], "analytic_names": [],
             })
             if technique_id not in row["technique_ids"]:
                 row["technique_ids"].append(technique_id)
@@ -282,6 +284,20 @@ def build_war_room_workspace(
                 name = source.get("name") or source_id
                 if name not in row["data_source_names"]:
                     row["data_source_names"].append(name)
+            for log_source in component.get("log_sources") or []:
+                if not isinstance(log_source, dict):
+                    continue
+                normalized = {
+                    "name": str(log_source.get("name") or "").strip(),
+                    "channel": str(log_source.get("channel") or "").strip(),
+                }
+                if normalized not in row["log_sources"]:
+                    row["log_sources"].append(normalized)
+            for analytic_id in component.get("related_ids") or []:
+                analytic = (catalog.get("analytics") or {}).get(analytic_id) or {}
+                name = str(analytic.get("name") or "").strip()
+                if name and name not in row["analytic_names"]:
+                    row["analytic_names"].append(name)
         for source_name in technique["data_source_names"]:
             if source_name not in {name for row in components.values() if row["domain"] == technique["domain"] for name in row["data_source_names"]}:
                 # Preserve source labels even when an older pinned snapshot lacks component details.
@@ -289,17 +305,32 @@ def build_war_room_workspace(
                 row = components.setdefault(key, {
                     "id": "", "domain": technique["domain"], "name": source_name,
                     "description": "ATT&CK data source reference", "technique_ids": [],
-                    "data_source_names": [source_name],
+                    "data_source_names": [source_name], "log_sources": [], "analytic_names": [],
                 })
                 if technique_id not in row["technique_ids"]:
                     row["technique_ids"].append(technique_id)
 
-        for collection_name in ("detection_strategies", "analytics"):
+        for collection_name, reference_ids in (
+            ("detection_strategies", technique["detection_strategy_ids"]),
+            ("analytics", technique["analytic_ids"]),
+        ):
             collection = catalog.get(collection_name) or {}
-            for object_id in technique["detection_strategy_ids"]:
+            for object_id in reference_ids:
                 detail = collection.get(object_id)
                 if not detail:
                     continue
+                log_sources = []
+                if collection_name == "analytics":
+                    for source_ref in detail.get("log_source_references") or []:
+                        if not isinstance(source_ref, dict):
+                            continue
+                        component_id = str(source_ref.get("data_component_id") or "")
+                        component_detail = component_map.get(component_id) or {}
+                        log_sources.append({
+                            "name": str(source_ref.get("name") or ""),
+                            "channel": str(source_ref.get("channel") or ""),
+                            "component_name": str(component_detail.get("name") or ""),
+                        })
                 key = f"{kind}|{collection_name}|{object_id}"
                 status = detection_reviews.get(key, "not_assessed")
                 if status not in POSTURE_STATUSES:
@@ -310,6 +341,7 @@ def build_war_room_workspace(
                     "name": detail.get("name") or object_id, "description": detail.get("description", ""),
                     "url": detail.get("url", ""), "technique_ids": [], "status": status,
                     "score": _POSTURE_SCORE[status], "source": "ATT&CK reference",
+                    "log_sources": log_sources,
                 })
                 if technique_id not in row["technique_ids"]:
                     row["technique_ids"].append(technique_id)
@@ -392,6 +424,17 @@ def build_war_room_workspace(
 
     for row in (*mitigations.values(), *detections.values(), *nist_rows.values(), *kev_rows.values(), *components.values(), *assets.values()):
         row["technique_ids"] = sorted(set(row["technique_ids"]))
+    nist_refs_by_technique: dict[tuple[str, str], list[str]] = {}
+    kev_refs_by_technique: dict[tuple[str, str], list[str]] = {}
+    for row in nist_rows.values():
+        for technique_id in row["technique_ids"]:
+            nist_refs_by_technique.setdefault((row["domain"], technique_id), []).append(row["id"])
+    for row in kev_rows.values():
+        for technique_id in row["technique_ids"]:
+            kev_refs_by_technique.setdefault((row["domain"], technique_id), []).append(row["id"])
+    for key, technique in technique_index.items():
+        technique["nist_control_ids"] = sorted(set(nist_refs_by_technique.get(key, [])))
+        technique["kev_ids"] = sorted(set(kev_refs_by_technique.get(key, [])))
     detection_scores: dict[tuple[str, str], int] = {}
     for row in detections.values():
         for technique_id in row["technique_ids"]:
@@ -404,6 +447,8 @@ def build_war_room_workspace(
             default=0,
         )
         detection_score = detection_scores.get((technique["domain"], technique["id"]), 0)
+        technique["mitigation_coverage_score"] = mitigation_score
+        technique["detection_coverage_score"] = detection_score
         technique["coverage_score"] = max(mitigation_score, detection_score)
     for kind, catalog in sources.items():
         for technique_id, record in (catalog.get("techniques") or {}).items():
@@ -439,12 +484,20 @@ def build_war_room_workspace(
         if not scoped_techniques:
             continue
         covered = 0
+        mitigation_covered = 0
+        detection_covered = 0
         for technique in scoped_techniques:
             covered += int(technique.get("coverage_score", 0) >= 2)
+            mitigation_covered += int(technique.get("mitigation_coverage_score", 0) >= 2)
+            detection_covered += int(technique.get("detection_coverage_score", 0) >= 2)
         tactic_rows.append({
             "domain": group["domain"], "tactic": group["tactic"],
             "technique_count": len(scoped_techniques), "covered": covered,
             "coverage_percent": round(covered * 100 / len(scoped_techniques)),
+            "mitigation_covered": mitigation_covered,
+            "mitigation_coverage_percent": round(mitigation_covered * 100 / len(scoped_techniques)),
+            "detection_covered": detection_covered,
+            "detection_coverage_percent": round(detection_covered * 100 / len(scoped_techniques)),
         })
 
     radar_charts = []
@@ -464,10 +517,16 @@ def build_war_room_workspace(
                 "label_anchor": "start" if math.cos(angle) > 0.25 else "end" if math.cos(angle) < -0.25 else "middle",
                 "coverage_x": round(center_x + math.cos(angle) * radius * row["coverage_percent"] / 100, 2),
                 "coverage_y": round(center_y + math.sin(angle) * radius * row["coverage_percent"] / 100, 2),
+                "mitigation_x": round(center_x + math.cos(angle) * radius * row["mitigation_coverage_percent"] / 100, 2),
+                "mitigation_y": round(center_y + math.sin(angle) * radius * row["mitigation_coverage_percent"] / 100, 2),
+                "detection_x": round(center_x + math.cos(angle) * radius * row["detection_coverage_percent"] / 100, 2),
+                "detection_y": round(center_y + math.sin(angle) * radius * row["detection_coverage_percent"] / 100, 2),
             })
         radar_charts.append({
             "domain": domain, "axes": axes,
             "coverage_points": " ".join(f'{axis["coverage_x"]},{axis["coverage_y"]}' for axis in axes),
+            "mitigation_points": " ".join(f'{axis["mitigation_x"]},{axis["mitigation_y"]}' for axis in axes),
+            "detection_points": " ".join(f'{axis["detection_x"]},{axis["detection_y"]}' for axis in axes),
             "grid_polygons": [
                 " ".join(
                     f'{round(center_x + math.cos((-math.pi / 2) + (2 * math.pi * index / max(axis_count, 1))) * radius * scale, 2)},'

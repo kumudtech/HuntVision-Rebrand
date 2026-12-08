@@ -4,8 +4,10 @@ from io import BytesIO
 from typing import Any
 from xml.etree import ElementTree as ET
 
-from openpyxl import Workbook
+from openpyxl import Workbook, load_workbook
+from openpyxl.chart import RadarChart, Reference
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.utils import get_column_letter
 from pptx import Presentation
 from pptx.dml.color import RGBColor
@@ -13,6 +15,7 @@ from pptx.enum.shapes import MSO_SHAPE
 from pptx.util import Inches, Pt
 
 from app.coverage import CONTROL_REVIEW_STATUSES, mapped_control_review
+from app.hunt_planning import POSTURE_STATUSES
 from app.telemetry import TELEMETRY_STATUSES, telemetry_checklist, telemetry_counts
 
 NOTICE = "MITRE ATT&CK® data: © 2026 The MITRE Corporation. Reproduced under the MITRE ATT&CK Terms of Use: https://attack.mitre.org/resources/terms-of-use/. MITRE ATLAS data: © 2021–2026 The MITRE Corporation, licensed under Apache-2.0: https://github.com/mitre-atlas/atlas-data/blob/main/LICENSE. CTID Mappings Explorer data is from the Center for Threat-Informed Defense under Apache-2.0: https://github.com/center-for-threat-informed-defense/mappings-explorer/blob/main/LICENSE.txt. CISA KEV and NIST OSCAL catalog data are dedicated worldwide under CC0 1.0; acknowledge CISA and the National Institute of Standards and Technology as source organizations: https://github.com/cisagov/kev-data/blob/develop/LICENSE and https://github.com/usnistgov/oscal-content/blob/main/LICENSE.md. SigmaHQ rules are reproduced under Detection Rule License 1.1; rule authors are identified with each rule: https://github.com/SigmaHQ/Detection-Rule-License/blob/main/LICENSE.Detection.Rules.md. CSA MAESTRO layer reference: https://cloudsecurityalliance.org/blog/2025/02/06/agentic-ai-threat-modeling-framework-maestro. CSA cloud threat-modeling card method reference: https://cloudsecurityalliance.org/blog/2025/11/20/it-s-time-to-make-cloud-threat-modeling-continuous. HuntVision uses original prompts and does not include or reproduce the CSA Cloud Controls Matrix catalog; customer-entered control references are not validated. HuntVision is independent and is not endorsed by MITRE, CTID, CISA, DHS, NIST, CSA, or SigmaHQ."
@@ -306,21 +309,43 @@ def build_workbook(project: dict, findings: dict, architecture: dict) -> bytes:
             ])
     if simulation_rows:
         sheets.append(("Illustrative Paths", ["Path ID", "Entry component", "Crown jewel", "Analyst status", "Step", "Flow ID", "Source", "Destination", "Flow label", "Data type", "Sensitivity", "Protocol", "Transport protection", "Authentication", "Trust boundary marked", "Review flags", "Analyst notes", "Simulation limits"], simulation_rows))
-    if control_assessment.get("catalog_digest") and nist_catalog.get("controls"):
+    if nist_catalog.get("controls"):
         review_rows = []
         recorded_reviews = control_assessment.get("controls", {})
+        family_stats: dict[tuple[str, str], dict[str, int]] = {}
+        family_status_keys = (
+            "not_assessed", "not_implemented", "planned", "partially_implemented",
+            "implemented", "not_applicable",
+        )
         for control_id, control in sorted(nist_catalog["controls"].items()):
             if control.get("status") != "active":
                 continue
             review = recorded_reviews.get(control_id, {})
             state = review.get("status", "not_assessed") if isinstance(review, dict) else "not_assessed"
+            if state not in family_status_keys:
+                state = "not_assessed"
+            family_key = (str(control.get("family_id") or ""), str(control.get("family_name") or "Unassigned"))
+            stats = family_stats.setdefault(family_key, {key: 0 for key in ("total", *family_status_keys)})
+            stats["total"] += 1
+            stats[state] += 1
             review_rows.append([
                 control_id, control.get("family_id"), control.get("family_name"), control.get("title"),
                 "Enhancement" if control.get("is_enhancement") else "Control", control.get("parent_id"),
-                CONTROL_REVIEW_STATUSES.get(state, "Not assessed"), review.get("notes", "") if isinstance(review, dict) else "",
-                control.get("statement", ""),
+                CONTROL_REVIEW_STATUSES.get(state, "Not assessed"), "",
+                review.get("notes", "") if isinstance(review, dict) else "", control.get("statement", ""),
             ])
-        sheets.append(("NIST Control Review", ["Control ID", "Family ID", "Family", "Control title", "Record type", "Parent control", "Customer reported state", "Assessment notes", "NIST control statement"], review_rows))
+        sheets.append(("NIST Control Review", ["Control ID", "Family ID", "Family", "Control title", "Record type", "Parent control", "Current customer-reported state", "Target state · complete during review", "Observations / recommendations", "NIST control statement"], review_rows))
+        family_rows = []
+        for (family_id, family_name), stats in sorted(family_stats.items()):
+            assessed_applicable = sum(stats[key] for key in ("not_implemented", "planned", "partially_implemented", "implemented"))
+            family_rows.append([
+                family_id, family_name, stats["total"],
+                sum(stats[key] for key in family_status_keys if key != "not_assessed"),
+                stats["not_assessed"], stats["not_implemented"], stats["planned"],
+                stats["partially_implemented"], stats["implemented"], stats["not_applicable"],
+                round(stats["implemented"] * 100 / assessed_applicable, 1) if assessed_applicable else "",
+            ])
+        sheets.append(("NIST Family Summary", ["Family ID", "Control family", "Active controls + enhancements", "Reviewed incl. N/A", "Not assessed", "Not implemented", "Planned", "Partially implemented", "Implemented", "Not applicable", "Implemented % of assessed applicable"], family_rows))
     hunt_rows = []
     technique_rows = []
     telemetry_rows = []
@@ -485,6 +510,7 @@ def build_workbook(project: dict, findings: dict, architecture: dict) -> bytes:
         ["Illustrative paths", "Deterministic route walkthroughs follow directed connections in the reviewed model only. No code, network traffic, or customer telemetry is executed or queried."],
         ["NIST control review", "Customer-entered self-assessment. Statuses are not independently verified and do not constitute an audit opinion or compliance certification."],
         ["NIST assessment scope", control_assessment.get("scope_notes", "Not provided")],
+        ["NIST family summary calculation", "The reported implementation percentage is a simple workbook calculation: controls marked Implemented divided by assessed applicable controls. It excludes Not assessed and Not applicable entries; it is not an official NIST maturity score, audit result, or compliance determination."],
         ["NIST catalog provenance", f"{nist_catalog.get('framework', 'NIST SP 800-53 Rev. 5')} {nist_catalog.get('content_version', control_assessment.get('catalog_version', ''))}; SHA-256 {control_assessment.get('catalog_digest', 'Not selected')}; source {nist_catalog.get('source_url', control_assessment.get('source_url', ''))}"],
         ["Attribution", NOTICE],
     ]
@@ -517,6 +543,8 @@ def build_workbook(project: dict, findings: dict, architecture: dict) -> bytes:
         for col_idx, column in enumerate(ws.columns, start=1):
             max_length = min(54, max(12, max((len(str(cell.value or "").split("\n")[0]) for cell in column), default=12)))
             ws.column_dimensions[get_column_letter(col_idx)].width = max_length + 2
+    if "NIST Control Review" in wb.sheetnames:
+        _add_status_dropdown(wb["NIST Control Review"], "H", list(CONTROL_REVIEW_STATUSES.values()))
     overview.column_dimensions["A"].width = 30
     overview.column_dimensions["B"].width = 100
     overview["A1"].fill = PatternFill("solid", fgColor=navy)
@@ -526,8 +554,163 @@ def build_workbook(project: dict, findings: dict, architecture: dict) -> bytes:
     for row in range(2, overview.max_row + 1):
         overview.cell(row, 1).font = Font(bold=True, color=navy)
         overview.cell(row, 1).fill = PatternFill("solid", fgColor=pale)
+    if "NIST Family Summary" in wb.sheetnames:
+        family_ws = wb["NIST Family Summary"]
+        if family_ws.max_row > 1:
+            chart = RadarChart()
+            chart.type = "marker"
+            chart.style = 26
+            chart.title = "Reported implementation by NIST control family"
+            chart.y_axis.title = "Implemented % of assessed applicable controls"
+            chart.y_axis.scaling.min = 0
+            chart.y_axis.scaling.max = 100
+            chart.height = 8
+            chart.width = 15
+            chart.add_data(Reference(family_ws, min_col=11, min_row=1, max_row=family_ws.max_row), titles_from_data=True)
+            chart.set_categories(Reference(family_ws, min_col=2, min_row=2, max_row=family_ws.max_row))
+            family_ws.add_chart(chart, "M2")
     stream = BytesIO()
     wb.save(stream)
+    return stream.getvalue()
+
+
+def _style_added_sheet(ws) -> None:
+    navy = "102238"
+    pale = "E8F4F4"
+    white = "FFFFFF"
+    thin = Side(style="thin", color="D6E0EA")
+    ws.sheet_view.showGridLines = False
+    ws.freeze_panes = "A2"
+    ws.auto_filter.ref = ws.dimensions
+    for cell in ws[1]:
+        cell.fill = PatternFill("solid", fgColor=navy)
+        cell.font = Font(color=white, bold=True)
+        cell.alignment = Alignment(vertical="center", wrap_text=True)
+    ws.row_dimensions[1].height = 30
+    for row in ws.iter_rows(min_row=2):
+        for cell in row:
+            cell.alignment = Alignment(vertical="top", wrap_text=True)
+            cell.border = Border(bottom=thin)
+            if cell.row % 2 == 0:
+                cell.fill = PatternFill("solid", fgColor=pale)
+    for col_idx, column in enumerate(ws.columns, start=1):
+        max_length = min(54, max(12, max((len(str(cell.value or "").split("\n")[0]) for cell in column), default=12)))
+        ws.column_dimensions[get_column_letter(col_idx)].width = max_length + 2
+
+
+def _add_status_dropdown(ws, column: str, statuses: list[str]) -> None:
+    if ws.max_row < 2 or not statuses:
+        return
+    values = ",".join(statuses)
+    validation = DataValidation(type="list", formula1=f'"{values}"', allow_blank=True)
+    validation.errorTitle = "Choose a listed review state"
+    validation.error = "Select one of the available states, or leave the field blank."
+    validation.showErrorMessage = True
+    ws.add_data_validation(validation)
+    validation.add(f"{column}2:{column}{ws.max_row}")
+
+
+def _save_filtered_workbook(payload: bytes, keep_sheets: list[str]) -> tuple[Any, BytesIO]:
+    workbook = load_workbook(BytesIO(payload))
+    for sheet in list(workbook.worksheets):
+        if sheet.title not in keep_sheets:
+            workbook.remove(sheet)
+    stream = BytesIO()
+    return workbook, stream
+
+
+def build_security_architecture_review(project: dict, findings: dict, architecture: dict) -> bytes:
+    """Create a focused, shareable War Room security architecture review workbook."""
+    payload = build_workbook(project, findings, architecture)
+    keep = [
+        "Executive Summary", "War Room Matrix", "Mitigation Review", "Detection Review",
+        "War Room NIST Mappings", "War Room KEV Mappings", "War Room Telemetry",
+        "ICS Asset References", "Method and Assumptions",
+    ]
+    workbook, stream = _save_filtered_workbook(payload, keep)
+    hunt_workspace = project.get("hunt_workspace") if isinstance(project.get("hunt_workspace"), dict) else {}
+    coverage = hunt_workspace.get("tactics") or []
+    sheet = workbook.create_sheet("Tactic Coverage", index=min(1, len(workbook.worksheets)))
+    sheet.append(["Tactic", "Techniques in scope", "Mitigation coverage %", "Detection coverage %", "Combined coverage %"])
+    grouped: dict[str, list[dict]] = {}
+    for row in coverage:
+        grouped.setdefault(str(row.get("domain") or "Framework"), []).append(row)
+    chart_row = 2
+    for domain, rows in grouped.items():
+        sheet.append([domain])
+        header_row = sheet.max_row + 1
+        sheet.append(["Tactic", "Techniques in scope", "Mitigation coverage %", "Detection coverage %", "Combined coverage %"])
+        start_row = sheet.max_row + 1
+        for row in rows:
+            sheet.append([
+                row.get("tactic"), row.get("technique_count"), row.get("mitigation_coverage_percent"),
+                row.get("detection_coverage_percent"), row.get("coverage_percent"),
+            ])
+        end_row = sheet.max_row
+        if end_row >= start_row:
+            chart = RadarChart()
+            chart.type = "marker"
+            chart.style = 26
+            chart.title = f"{domain} · Mitigation and detection coverage"
+            chart.y_axis.title = "Customer-reported coverage (%)"
+            chart.y_axis.scaling.min = 0
+            chart.y_axis.scaling.max = 100
+            chart.height = 8
+            chart.width = 14
+            chart.add_data(Reference(sheet, min_col=3, max_col=4, min_row=header_row, max_row=end_row), titles_from_data=True)
+            chart.set_categories(Reference(sheet, min_col=1, min_row=start_row, max_row=end_row))
+            sheet.add_chart(chart, f"G{chart_row}")
+            chart_row = max(chart_row + 17, end_row + 2)
+        sheet.append([])
+    _style_added_sheet(sheet)
+    workbook.save(stream)
+    return stream.getvalue()
+
+
+def build_nist_maturity_assessment(project: dict, findings: dict, architecture: dict) -> bytes:
+    """Create a NIST-focused workbook with full controls, analyst states, and ATT&CK context."""
+    payload = build_workbook(project, findings, architecture)
+    keep = [
+        "Executive Summary", "NIST Control Review", "NIST Family Summary",
+        "War Room NIST Mappings", "Mitigation Review", "Method and Assumptions",
+    ]
+    workbook, stream = _save_filtered_workbook(payload, keep)
+    if "NIST Control Review" not in workbook.sheetnames:
+        unavailable = workbook.create_sheet("NIST Control Review")
+        unavailable.append(["NIST SP 800-53 catalog is not synced for this assessment."])
+    hunt_workspace = project.get("hunt_workspace") if isinstance(project.get("hunt_workspace"), dict) else {}
+    technique_index = {
+        (row.get("domain"), row.get("id")): row
+        for row in hunt_workspace.get("techniques", [])
+    }
+    mitigation_index = {
+        (row.get("domain"), row.get("id")): row
+        for row in hunt_workspace.get("mitigations", [])
+    }
+    detail = workbook.create_sheet("NIST ATT&CK Mitigation Detail")
+    detail.append([
+        "NIST control ID", "Control", "Family", "Framework domain", "ATT&CK technique ID",
+        "Technique", "Mitigation ID", "Mitigation", "Customer-reported implementation state",
+        "Target state · complete during review", "Observations / recommendations",
+    ])
+    seen: set[tuple[str, str, str, str]] = set()
+    for control in hunt_workspace.get("nist_mappings", []):
+        for technique_id in control.get("technique_ids", []):
+            technique = technique_index.get((control.get("domain"), technique_id)) or {}
+            for mitigation_id in technique.get("mitigation_ids", []):
+                mitigation = mitigation_index.get((control.get("domain"), mitigation_id)) or {}
+                identity = (str(control.get("id")), str(control.get("domain")), str(technique_id), str(mitigation_id))
+                if identity in seen:
+                    continue
+                seen.add(identity)
+                detail.append([
+                    control.get("id"), control.get("title"), control.get("family_id"), control.get("domain"),
+                    technique_id, technique.get("name"), mitigation_id, mitigation.get("name"),
+                    POSTURE_STATUSES.get(mitigation.get("status"), "Not assessed"), "", "",
+                ])
+    _style_added_sheet(detail)
+    _add_status_dropdown(detail, "J", list(POSTURE_STATUSES.values()))
+    workbook.save(stream)
     return stream.getvalue()
 
 

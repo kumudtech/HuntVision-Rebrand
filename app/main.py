@@ -34,7 +34,13 @@ from app.coverage import CONTROL_REVIEW_STATUSES, mapped_control_review
 from app.hunt_planning import POSTURE_STATUSES, build_technique_matrix, build_war_room_workspace
 from app.diagrams import parse_drawio, validate_architecture
 from app.hunting import build_hunt_plan
-from app.reports import build_dfd_export, build_presentation, build_workbook
+from app.reports import (
+    build_dfd_export,
+    build_nist_maturity_assessment,
+    build_presentation,
+    build_security_architecture_review,
+    build_workbook,
+)
 from app.security import encrypt_json, hash_password, verify_password
 from app.telemetry import TELEMETRY_STATUSES, telemetry_checklist, telemetry_counts, telemetry_sources
 from app.threat_model import REVIEW_STATUSES, build_threat_model
@@ -2469,6 +2475,48 @@ def download_reviewed_diagram(request: Request, project_id: str):
         content=body,
         media_type="application/vnd.jgraph.mxfile",
         headers={"Content-Disposition": f'attachment; filename="{_report_filename(project["name"], "drawio")}"'},
+    )
+
+
+@app.get("/projects/{project_id}/report/security-review.xlsx")
+def download_security_architecture_review(request: Request, project_id: str):
+    session = _session(request)
+    if not session:
+        return RedirectResponse("/login", status_code=303)
+    project = _project_or_404(project_id, session)
+    if not _action_allowed(session, "workbook-export", project_id, 40, 900):
+        return RedirectResponse(f"/projects/{project_id}/sections/reports?error={quote('Report download limit reached. Try again in 15 minutes.')}", status_code=303)
+    if not project.get("findings"):
+        return RedirectResponse(f"/projects/{project_id}/sections/reports", status_code=303)
+    control_assessment = project.get("control_assessment") or {}
+    project["nist_catalog"] = load_nist_catalog(control_assessment.get("catalog_digest") or None)
+    project["hunt_workspace"] = _war_room_workspace_for_project(project)
+    body = build_security_architecture_review(project, project["findings"], project["architecture"])
+    return Response(
+        content=body,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{_report_filename(project["name"], "security-architecture-review.xlsx")}"'},
+    )
+
+
+@app.get("/projects/{project_id}/report/nist-maturity.xlsx")
+def download_nist_maturity_assessment(request: Request, project_id: str):
+    session = _session(request)
+    if not session:
+        return RedirectResponse("/login", status_code=303)
+    project = _project_or_404(project_id, session)
+    if not _action_allowed(session, "workbook-export", project_id, 40, 900):
+        return RedirectResponse(f"/projects/{project_id}/sections/reports?error={quote('Report download limit reached. Try again in 15 minutes.')}", status_code=303)
+    if not project.get("findings"):
+        return RedirectResponse(f"/projects/{project_id}/sections/reports", status_code=303)
+    control_assessment = project.get("control_assessment") or {}
+    project["nist_catalog"] = load_nist_catalog(control_assessment.get("catalog_digest") or None)
+    project["hunt_workspace"] = _war_room_workspace_for_project(project)
+    body = build_nist_maturity_assessment(project, project["findings"], project["architecture"])
+    return Response(
+        content=body,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{_report_filename(project["name"], "nist-maturity-assessment.xlsx")}"'},
     )
 
 

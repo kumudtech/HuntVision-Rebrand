@@ -371,19 +371,79 @@ document.querySelectorAll(".threat-profile-form").forEach(form => {
   for (const picker of form.querySelectorAll(".profile-picker")) {
     const search = picker.querySelector("[data-profile-search]");
     const descriptions = picker.querySelector("[data-profile-description-toggle]");
-    const since = picker.querySelector("[data-profile-since]");
     const options = [...picker.querySelectorAll("[data-profile-option]")];
     const resultsCount = picker.querySelector("[data-profile-results-count]");
     const limitMessage = picker.querySelector("[data-profile-limit-message]");
+    const filterKeys = (picker.dataset.profileFilters || "").split(",").map(value => value.trim()).filter(Boolean);
+    let filterHost = picker.querySelector("[data-profile-filter-controls]");
+    if (filterKeys.length && !filterHost) {
+      filterHost = document.createElement("div");
+      filterHost.className = "profile-filter-controls";
+      filterHost.dataset.profileFilterControls = "";
+      const searchLabel = search?.closest("label");
+      if (searchLabel) searchLabel.insertAdjacentElement("afterend", filterHost);
+      else picker.insertBefore(filterHost, picker.querySelector("[data-profile-description-toggle]")?.closest("label") || picker.firstChild);
+    }
+    const pickerTitle = picker.querySelector("summary > span:first-child")?.textContent.trim().toLocaleLowerCase() || "";
+    const typeTitle = pickerTitle.includes("software") ? "Software type"
+      : pickerTitle.includes("case stud") ? "Case study type"
+        : pickerTitle.includes("entit") ? "Entity type" : "Type";
+    const filterTitles = {
+      type: typeTitle, platform: "Platform", category: "Software category", purpose: "Activity purpose",
+    };
+    const filters = [];
+    for (const key of filterKeys) {
+      const labelText = key === "since"
+        ? (picker.dataset.profileFilters.includes("purpose") ? "Dated since" : "Active since")
+        : filterTitles[key] || key;
+      const label = document.createElement("label");
+      label.className = "profile-filter-label";
+      const caption = document.createElement("span");
+      caption.textContent = labelText;
+      const select = document.createElement("select");
+      select.dataset.profileFilter = key;
+      const any = document.createElement("option");
+      any.value = "";
+      any.textContent = key === "since" ? "Any time" : `Any ${labelText.toLocaleLowerCase()}`;
+      select.append(any);
+      if (key === "since") {
+        const year = new Date().getFullYear();
+        [1, 2, 3, 5, 10].forEach(offset => {
+          const option = document.createElement("option");
+          option.value = String(year - offset);
+          option.textContent = `${labelText} ${year - offset}`;
+          select.append(option);
+        });
+      } else {
+        const attr = `filter${key[0].toUpperCase()}${key.slice(1)}`;
+        const values = [...new Set(options.flatMap(option => (option.dataset[attr] || "").split("|").map(value => value.trim()).filter(Boolean)))];
+        values.sort((left, right) => left.localeCompare(right, undefined, {sensitivity:"base", numeric:true}));
+        values.forEach(value => {
+          const option = document.createElement("option");
+          option.value = value;
+          option.textContent = value.replaceAll("-", " ").replace(/\bai\b/gi, "AI");
+          select.append(option);
+        });
+      }
+      label.append(caption, select);
+      filterHost?.append(label);
+      filters.push({key, select});
+      select.addEventListener("change", () => updateVisibleOptions());
+    }
+    if (filterHost) filterHost.hidden = filters.length === 0;
     const updateVisibleOptions = () => {
       const terms = (search?.value || "").trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
       const includeDescriptions = Boolean(descriptions?.checked);
-      const minimumYear = Number(since?.value || 0);
       let visible = 0;
       for (const option of options) {
         const haystack = `${option.dataset.search || ""} ${includeDescriptions ? option.dataset.description || "" : ""}`.toLocaleLowerCase();
-        const firstSeenYear = Number((option.dataset.startDate || "").slice(0, 4));
-        const matches = terms.every(term => haystack.includes(term)) && (!minimumYear || firstSeenYear >= minimumYear);
+        const matchesFilters = filters.every(({key, select}) => {
+          if (!select.value) return true;
+          if (key === "since") return Number((option.dataset.lastActive || option.dataset.startDate || "").slice(0, 4)) >= Number(select.value);
+          const attr = `filter${key[0].toUpperCase()}${key.slice(1)}`;
+          return (option.dataset[attr] || "").split("|").some(value => value.trim().toLocaleLowerCase() === select.value.toLocaleLowerCase());
+        });
+        const matches = terms.every(term => haystack.includes(term)) && matchesFilters;
         option.hidden = !matches;
         if (matches) visible += 1;
       }
@@ -391,7 +451,7 @@ document.querySelectorAll(".threat-profile-form").forEach(form => {
     };
     search?.addEventListener("input", updateVisibleOptions);
     descriptions?.addEventListener("change", updateVisibleOptions);
-    since?.addEventListener("change", updateVisibleOptions);
+    updateVisibleOptions();
     picker.querySelector("[data-profile-select-visible]")?.addEventListener("click", () => {
       const limit = Number(picker.dataset.profileLimit || 0);
       const selectionName = options.map(option => option.querySelector("[data-profile-selection]")?.name).find(Boolean);

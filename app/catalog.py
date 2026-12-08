@@ -164,6 +164,11 @@ def _build_catalog(
 ) -> dict[str, Any]:
     catalog_source = ATTACK_CATALOGS[catalog_kind]
     domain = catalog_source["domain"]
+    kill_chain_name = {
+        "enterprise-attack": "mitre-attack",
+        "ics-attack": "mitre-ics-attack",
+        "mobile-attack": "mitre-mobile-attack",
+    }.get(domain, "mitre-attack")
     techniques: dict[str, dict[str, Any]] = {}
     mitigations: dict[str, dict[str, Any]] = {}
     data_components: dict[str, dict[str, Any]] = {}
@@ -188,19 +193,22 @@ def _build_catalog(
             tactics = sorted(
                 {
                     str(phase.get("phase_name", "")).replace("-", " ").title()
-                for phase in (obj.get("kill_chain_phases") or [])
-                    if phase.get("kill_chain_name") == "mitre-attack"
+                    for phase in (obj.get("kill_chain_phases") or [])
+                    if phase.get("kill_chain_name") == kill_chain_name
                 }
             )
             techniques[attack_id] = {
                 "id": attack_id,
                 "name": str(obj.get("name", ""))[:300],
                 "description": str(obj.get("description", ""))[:4000],
+                "detection": str(obj.get("x_mitre_detection", ""))[:4000],
                 "tactics": tactics,
                 "platforms": sorted(str(value)[:80] for value in (obj.get("x_mitre_platforms") or [])[:30]),
                 "data_sources": sorted(str(value)[:180] for value in (obj.get("x_mitre_data_sources") or [])[:30]),
                 "mitigation_ids": [],
                 "data_components": [],
+                "analytic_ids": [],
+                "detection_strategy_ids": [],
                 "url": _attack_url(obj, attack_id),
             }
             objects_by_ref[stix_id] = ("techniques", attack_id)
@@ -244,6 +252,20 @@ def _build_catalog(
                 "description": str(obj.get("description", ""))[:2400],
                 "technique_ids": [],
                 "related_ids": [],
+                "analytic_refs": [
+                    str(value) for value in (obj.get("x_mitre_analytic_refs") or [])
+                    if isinstance(value, str)
+                ] if generic_kind == "detection_strategies" else [],
+                "log_source_references": [
+                    dict(value) for value in (obj.get("x_mitre_log_source_references") or [])
+                    if isinstance(value, dict)
+                ] if generic_kind == "analytics" else [],
+                "log_sources": [
+                    dict(value) for value in (obj.get("x_mitre_log_sources") or [])
+                    if isinstance(value, dict)
+                ] if generic_kind == "data_components" else [],
+                "data_source_ref": str(obj.get("x_mitre_data_source_ref") or "")
+                    if generic_kind == "data_components" else "",
                 "url": _attack_url(obj, external_id, generic_kind.replace("_", "-")),
             }
             objects_by_ref[stix_id] = (generic_kind, external_id)
@@ -280,6 +302,7 @@ def _build_catalog(
             "name": str(obj.get("name", ""))[:300],
             "description": str(obj.get("description", ""))[:1600],
             "aliases": sorted({str(value).strip()[:160] for value in aliases if isinstance(value, str) and value.strip()})[:20],
+            "software_type": str(obj.get("x_mitre_type") or obj.get("type") or "")[:40] if kind == "software" else "",
             "platforms": sorted(str(value)[:80] for value in (obj.get("x_mitre_platforms") or [])[:30]),
             "first_seen": str(obj.get("first_seen") or obj.get("x_mitre_first_seen") or "")[:30],
             "last_seen": str(obj.get("last_seen") or obj.get("x_mitre_last_seen") or "")[:30],
@@ -289,11 +312,27 @@ def _build_catalog(
         }
         objects_by_ref[stix_id] = (kind, external_id)
 
-    for obj in source.get("objects", []):
-        if not isinstance(obj, dict) or obj.get("revoked") or obj.get("x_mitre_deprecated"):
-            continue
-
     data_sources_by_component: dict[str, set[str]] = {}
+    for component_id, component in data_components.items():
+        source_ref = str(component.get("data_source_ref") or "")
+        source_obj = objects_by_ref.get(source_ref)
+        if source_obj and source_obj[0] == "data_sources":
+            data_sources_by_component.setdefault(component_id, set()).add(source_obj[1])
+
+    for strategy in detection_strategies.values():
+        for analytic_ref in strategy.get("analytic_refs", []):
+            analytic_obj = objects_by_ref.get(analytic_ref)
+            if analytic_obj and analytic_obj[0] == "analytics":
+                strategy["related_ids"].append(analytic_obj[1])
+    for analytic in analytics.values():
+        for log_ref in analytic.get("log_source_references", []):
+            component_ref = str(log_ref.get("x_mitre_data_component_ref") or "")
+            component_obj = objects_by_ref.get(component_ref)
+            if component_obj and component_obj[0] == "data_components":
+                log_ref["data_component_id"] = component_obj[1]
+                analytic["related_ids"].append(component_obj[1])
+                data_components[component_obj[1]]["related_ids"].append(analytic["id"])
+
     for relation in source.get("objects", []):
         if not isinstance(relation, dict) or relation.get("type") != "relationship" or relation.get("revoked"):
             continue
@@ -303,6 +342,23 @@ def _build_catalog(
         target_obj = objects_by_ref.get(str(relation.get("target_ref", "")))
         if source_obj and target_obj and source_obj[0] == "data_sources" and target_obj[0] == "data_components":
             data_sources_by_component.setdefault(target_obj[1], set()).add(source_obj[1])
+
+    def link_component(technique_id: str, component_id: str, analytic_id: str = "") -> None:
+        component = data_components.get(component_id)
+        technique = techniques.get(technique_id)
+        if not component or not technique:
+            return
+        technique["data_components"].append(component_id)
+        component["technique_ids"].append(technique_id)
+        source_ids = data_sources_by_component.get(component_id, set())
+        component.setdefault("data_source_ids", []).extend(source_ids)
+        technique["data_sources"].extend(
+            str(data_sources.get(source_id, {}).get("name") or source_id)
+            for source_id in source_ids
+        )
+        if analytic_id:
+            technique["analytic_ids"].append(analytic_id)
+            component.setdefault("analytic_ids", []).append(analytic_id)
 
     for relation in source.get("objects", []):
         if not isinstance(relation, dict) or relation.get("type") != "relationship" or relation.get("revoked"):
@@ -329,14 +385,23 @@ def _build_catalog(
             techniques[target_id]["mitigation_ids"].append(source_id)
             mitigations[source_id]["technique_ids"].append(target_id)
         elif relationship == "detects" and source_kind == "data_components" and target_kind == "techniques":
-            techniques[target_id]["data_components"].append(source_id)
-            techniques[target_id]["data_sources"].extend(data_sources_by_component.get(source_id, set()))
-            data_components[source_id]["technique_ids"].append(target_id)
-            data_components[source_id].setdefault("data_source_ids", []).extend(data_sources_by_component.get(source_id, set()))
-        elif relationship in {"detects", "uses"} and source_kind in {"data_components", "detection_strategies", "analytics"} and target_kind == "techniques":
-            techniques[target_id].setdefault("detection_strategy_ids", []).append(source_id)
-            collection = {"data_components": data_components, "detection_strategies": detection_strategies, "analytics": analytics}[source_kind]
-            collection[source_id]["technique_ids"].append(target_id)
+            link_component(target_id, source_id)
+        elif relationship == "detects" and source_kind == "detection_strategies" and target_kind == "techniques":
+            techniques[target_id]["detection_strategy_ids"].append(source_id)
+            detection_strategies[source_id]["technique_ids"].append(target_id)
+            for analytic_id in detection_strategies[source_id].get("related_ids", []):
+                analytic = analytics.get(analytic_id)
+                if not analytic:
+                    continue
+                analytic["technique_ids"].append(target_id)
+                techniques[target_id]["analytic_ids"].append(analytic_id)
+                for component_id in analytic.get("related_ids", []):
+                    link_component(target_id, component_id, analytic_id)
+        elif relationship in {"detects", "uses"} and source_kind == "analytics" and target_kind == "techniques":
+            techniques[target_id]["analytic_ids"].append(source_id)
+            analytics[source_id]["technique_ids"].append(target_id)
+            for component_id in analytics[source_id].get("related_ids", []):
+                link_component(target_id, component_id, source_id)
         elif relationship in {"includes", "uses", "detects"} and source_kind in {"detection_strategies", "analytics", "data_components"} and target_kind in {"analytics", "data_components", "data_sources"}:
             left = {"detection_strategies": detection_strategies, "analytics": analytics, "data_components": data_components}[source_kind]
             left[source_id]["related_ids"].append(target_id)
@@ -354,19 +419,22 @@ def _build_catalog(
         entry["mitigations"] = [mitigations[item]["name"] for item in entry["mitigation_ids"] if item in mitigations]
         entry["data_components"] = sorted(set(entry["data_components"]))
         entry["data_sources"] = sorted(set(entry["data_sources"]))
+        entry["analytic_ids"] = sorted(set(entry.get("analytic_ids", [])))
         entry["detection_strategy_ids"] = sorted(set(entry.get("detection_strategy_ids", [])))
         entry["asset_ids"] = sorted(set(entry.get("asset_ids", [])))
     for collection in (mitigations, data_components, data_sources, detection_strategies, analytics, assets):
         for entry in collection.values():
             entry["technique_ids"] = sorted(set(entry.get("technique_ids", [])))
             entry["related_ids"] = sorted(set(entry.get("related_ids", [])))
+            if "analytic_ids" in entry:
+                entry["analytic_ids"] = sorted(set(entry["analytic_ids"]))
             if "data_source_ids" in entry:
                 entry["data_source_ids"] = sorted(set(entry["data_source_ids"]))
 
     digest = hashlib.sha256(raw).hexdigest()
     return {
         "catalog_id": f"{catalog_kind}:{digest}",
-        "normalization_version": 3,
+        "normalization_version": 4,
         "catalog_kind": catalog_kind,
         "domain": domain,
         "source_url": source_url or catalog_source["url"],

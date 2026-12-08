@@ -1961,6 +1961,9 @@ h3 { font-size: var(--type-section); }
 .profile-domain-heading-primary p { margin:3px 0 0;color:var(--muted);font-size:var(--type-caption);line-height:1.4; }
 .profile-source-panel[hidden] { display:none!important; }
 .profile-picker-bulk { display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px 8px;color:var(--muted);font-size:var(--type-caption); }
+.profile-filter-controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(135px,1fr)); gap:7px; padding:0 10px 9px; }
+.profile-filter-label { display:grid; gap:4px; color:var(--muted); font-size:10px; font-weight:700; }
+.profile-filter-label select { width:100%; min-width:0; min-height:34px; padding:0 8px; border:1px solid var(--line); border-radius:7px; background:var(--panel); color:var(--ink); font:500 var(--type-caption)/1.2 var(--font-sans); }
 .profile-picker-bulk > span:first-child { display:grid;gap:2px; }
 .profile-picker-bulk > span:last-child { display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px; }
 .profile-picker-limit-message:not([hidden]) { color:#a85b25;font-size:var(--type-caption);line-height:1.35; }
@@ -2905,5 +2908,144 @@ body.authenticated-shell.sidebar-collapsed .sidebar-bottom :focus-visible { outl
 .war-room-radar-labels text { fill:var(--muted); font:500 10px var(--font-sans); }
 .war-room-radar-legend { display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; }
 .war-room-radar-legend i { display:inline-block; width:11px; height:11px; margin-right:5px; border-radius:50%; background:var(--accent); vertical-align:-1px; }
+.war-room-radar-mitigations { fill:rgba(14,153,136,.14); stroke:#128e82; }
+.war-room-radar-detections { fill:rgba(53,120,198,.14); stroke:#3578c6; }
+.war-room-legend-mitigation i { background:#128e82; }
+.war-room-legend-detection i { background:#3578c6; }
 @media(max-width:640px) { .war-room-radar-card { padding:12px; } .war-room-radar-labels text { font-size:8px; } }
+
+/* Hunt Planning / War Room: compact analysis workspace with responsive drill-downs. */
+.hunt-planning-analysis-column { min-width:0; }
+.hunt-workbench { padding:0; overflow:hidden; border-radius:16px; }
+.hunt-workbench-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; padding:20px 20px 16px; margin:0!important; border-bottom:1px solid var(--line); }
+.hunt-workbench-heading > div:first-child { min-width:0; }
+.hunt-workbench-heading h2 { margin:5px 0 6px; font-size:clamp(20px,2vw,25px); line-height:1.18; }
+.hunt-workbench-heading .muted { max-width:720px; margin:0; color:var(--muted); font-size:var(--type-caption); line-height:1.55; }
+.hunt-workbench-actions { display:flex; flex:0 1 auto; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:7px; }
+.hunt-workbench-actions > .button,.hunt-workbench-actions .war-room-export-menu > summary { min-height:35px; padding-inline:11px; white-space:nowrap; font-size:var(--type-caption); }
+.war-room-export-menu { position:relative; }
+.war-room-export-menu > summary { list-style:none; }
+.war-room-export-menu > summary::-webkit-details-marker { display:none; }
+.war-room-export-menu[open] > div { position:absolute; z-index:30; top:calc(100% + 7px); right:0; display:grid; min-width:190px; padding:6px; border:1px solid var(--line); border-radius:11px; background:var(--panel); box-shadow:0 12px 30px rgba(16,34,56,.16); }
+.war-room-export-menu[open] > div a { padding:9px 10px; border-radius:7px; color:var(--ink); font-size:var(--type-caption); text-decoration:none; }
+.war-room-export-menu[open] > div a:hover,.war-room-export-menu[open] > div a:focus-visible { background:var(--surface-soft); color:var(--teal-dark); }
+.hunt-workbench-kpis { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; padding:13px 18px; border-bottom:1px solid var(--line); background:linear-gradient(120deg,#f7fafc,#f0f7f8); }
+.hunt-workbench-kpis > div { display:grid; align-content:start; gap:3px; min-width:0; padding:8px 10px; border:1px solid #e5edf1; border-radius:10px; background:rgba(255,255,255,.88); }
+.hunt-workbench-kpis span { color:var(--muted); font-size:10px; font-weight:700; line-height:1.35; letter-spacing:.035em; }
+.hunt-workbench-kpis strong { color:var(--ink); font-size:23px; line-height:1.05; letter-spacing:-.04em; }
+.hunt-workbench-kpis small { color:var(--muted); font-size:10px; line-height:1.35; }
+.hunt-workbench-note { margin:12px 18px 0; padding:9px 12px; border:1px solid #dce9f0; border-left:3px solid var(--teal); border-radius:8px; background:#f8fbfc; color:var(--muted); font-size:var(--type-caption); line-height:1.5; }
+.hunt-workbench-note strong { color:var(--ink); }
+.war-room-tabs { display:flex; align-items:stretch; gap:3px; min-width:0; margin:14px 18px 0; overflow-x:auto; border-bottom:1px solid var(--line); scrollbar-width:thin; scrollbar-color:#b9c9d7 transparent; }
+.war-room-tabs [role=tab] { position:relative; display:inline-flex; flex:0 0 auto; align-items:center; justify-content:center; gap:6px; min-height:42px; padding:0 11px; border:0; border-bottom:2px solid transparent; border-radius:8px 8px 0 0; background:transparent; color:var(--muted); font:650 var(--type-caption)/1.2 var(--font-sans); white-space:nowrap; cursor:pointer; }
+.war-room-tabs [role=tab]:hover { background:#f6f9fb; color:var(--ink); }
+.war-room-tabs [role=tab][aria-selected=true] { border-bottom-color:var(--teal); background:#f3f9f8; color:var(--ink); }
+.war-room-tabs [role=tab] span { display:inline-grid; min-width:20px; min-height:19px; place-items:center; padding:0 5px; border-radius:999px; background:#edf2f5; color:#617489; font-size:10px; font-variant-numeric:tabular-nums; }
+.war-room-tabs [role=tab][aria-selected=true] span { background:#dff3ef; color:var(--teal-dark); }
+.war-room-panel { min-width:0; padding:17px 18px 20px; }
+.war-room-panel[hidden],.war-room-matrix-table-wrap[hidden] { display:none!important; }
+.war-room-panel-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:14px; min-width:0; margin-bottom:14px; }
+.war-room-panel-heading > div:first-child { min-width:0; }
+.war-room-panel-heading .eyebrow { font-size:10px; }
+.war-room-panel-heading h3 { margin:4px 0 4px; font-size:18px; line-height:1.25; }
+.war-room-panel-heading p { max-width:700px; margin:0; color:var(--muted); font-size:var(--type-caption); line-height:1.5; }
+.war-room-filter { display:grid; flex:0 1 250px; gap:5px; min-width:170px; color:var(--muted); font-size:10px; font-weight:700; }
+.war-room-filter input,.war-room-matrix-filter input { width:100%; min-width:0; min-height:36px; padding:0 10px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--ink); font:500 var(--type-caption)/1.35 var(--font-sans); }
+.war-room-filter input:focus,.war-room-matrix-filter input:focus { outline:2px solid color-mix(in srgb,var(--teal) 35%,transparent); outline-offset:1px; border-color:var(--teal); }
+.war-room-matrix-tools { display:flex; flex:0 1 auto; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px; min-width:0; }
+.war-room-matrix-filter { flex:1 1 190px; min-width:165px; }
+.war-room-show-all { display:inline-flex; align-items:center; gap:6px; color:var(--muted); font-size:var(--type-caption); white-space:nowrap; }
+.war-room-show-all input { accent-color:var(--teal-dark); }
+.war-room-domain-filter { min-width:0; margin:0 0 12px; padding:8px 10px 10px; border:1px solid var(--line); border-radius:10px; background:#f7fafc; }
+.war-room-domain-filter legend { padding:0 5px; color:var(--muted); font-size:10px; font-weight:750; letter-spacing:.08em; text-transform:uppercase; }
+.war-room-domain-filter [data-wr-domain-filters] { display:flex; flex-wrap:wrap; gap:7px; }
+.war-room-domain-chip { display:inline-flex; min-height:32px; align-items:center; gap:7px; padding:4px 10px; border:1px solid var(--line); border-radius:999px; background:var(--panel); color:var(--ink); font-size:var(--type-caption); cursor:pointer; }
+.war-room-domain-chip input { accent-color:var(--teal-dark); }
+.war-room-tactic-grid { grid-template-columns:repeat(auto-fill,minmax(min(100%,205px),1fr)); gap:8px; }
+.war-room-tactic-grid [data-wr-matrix-group][hidden],.war-room-technique-cell[hidden] { display:none!important; }
+.war-room-tactic-grid .hunt-tactic-card { border-radius:10px; background:#fff; }
+.war-room-tactic-grid .hunt-tactic-heading { min-height:66px; padding:9px 10px; background:#f5f8fa; }
+.war-room-tactic-grid .hunt-tactic-heading h4 { grid-column:1/-1; margin:0; color:var(--ink); font-size:var(--type-caption); font-weight:750; line-height:1.3; text-transform:none; letter-spacing:-.01em; }
+.war-room-tactic-grid .hunt-tactic-heading small { grid-column:1/-1; font-size:10px; white-space:normal; }
+.war-room-tactic-grid .hunt-technique-list { gap:5px; padding:6px; }
+.war-room-tactic-grid .war-room-technique-cell { gap:3px 6px; padding:7px 8px; border-left-width:3px; background:linear-gradient(90deg,color-mix(in srgb,#397cc3 var(--wr-score,12%),#fff) 0%,#fff 100%); font-size:11px; }
+.war-room-tactic-grid[data-wr-mode=coverage] .war-room-technique-cell { background:linear-gradient(90deg,color-mix(in srgb,#12a889 var(--wr-score,0%),#fff) 0%,#fff 100%); border-left-color:#159b83; }
+.war-room-tactic-grid .hunt-technique-id { font-size:10px; }
+.war-room-tactic-grid .hunt-technique-cell > strong { font-size:11px; line-height:1.32; }
+.war-room-tactic-grid .hunt-technique-meta { font-size:10px; }
+.war-room-technique-button { width:100%; text-align:left; font-family:var(--font-sans); cursor:pointer; }
+.war-room-technique-button:focus-visible { outline:2px solid var(--teal); outline-offset:2px; }
+.war-room-matrix-table-wrap,.war-room-table-wrap { max-width:100%; overflow:auto; border:1px solid var(--line); border-radius:10px; background:var(--panel); }
+.war-room-matrix-table-wrap { margin-top:10px; }
+.war-room-data-table { width:100%; min-width:700px; border:0; border-collapse:separate; border-spacing:0; font-size:var(--type-caption); }
+.war-room-data-table thead { position:sticky; top:0; z-index:2; background:#f3f7fa; }
+.war-room-data-table th { padding:0; border-bottom:1px solid var(--line); background:#f3f7fa; color:#587089; font-size:10px; font-weight:750; text-align:left; white-space:nowrap; }
+.war-room-sort-button { display:flex; align-items:center; justify-content:space-between; gap:7px; width:100%; min-height:37px; padding:7px 9px; border:0; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+.war-room-sort-button:hover,.war-room-sort-button:focus-visible { background:#eaf2f6; color:var(--ink); outline:none; }
+.war-room-sort-button span { color:#8ba0b2; font-size:11px; }
+.war-room-data-table td { padding:9px; border-bottom:1px solid #e9eff3; color:var(--ink); vertical-align:top; line-height:1.45; }
+.war-room-data-table tbody tr:last-child td { border-bottom:0; }
+.war-room-data-table tbody tr:hover td { background:#fbfdfe; }
+.war-room-data-table td small { display:block; margin-top:3px; color:var(--muted); font-size:10px; line-height:1.4; overflow-wrap:anywhere; }
+.war-room-data-table td details summary { color:var(--ink); font-weight:700; cursor:pointer; }
+.war-room-data-table td details p { max-width:560px; margin:7px 0 0; color:var(--muted); font-size:var(--type-caption); line-height:1.55; white-space:normal; }
+.war-room-data-table td select { min-width:145px; max-width:210px; min-height:33px; padding:4px 25px 4px 8px; border:1px solid var(--line); border-radius:7px; background:var(--panel); color:var(--ink); font:500 var(--type-caption)/1.3 var(--font-sans); }
+.war-room-row-detail { display:inline-flex; align-items:center; min-height:23px; margin-left:4px; padding:2px 6px; border:1px solid #dce8ed; border-radius:6px; background:#f7fafb; color:var(--teal-dark); font:700 10px/1.2 var(--font-sans); cursor:pointer; white-space:nowrap; }
+.war-room-row-detail:hover,.war-room-row-detail:focus-visible { border-color:var(--teal); background:#eaf7f4; outline:none; }
+.war-room-coverage-table { display:grid; gap:0; margin:12px 0 16px; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+.war-room-coverage-row { display:grid; grid-template-columns:minmax(120px,1.2fr) minmax(100px,.8fr) minmax(100px,1fr) 42px; align-items:center; gap:10px; padding:9px 11px; border-bottom:1px solid #e9eff3; font-size:var(--type-caption); }
+.war-room-coverage-row:last-child { border-bottom:0; }
+.war-room-coverage-row > strong { color:var(--ink); }
+.war-room-coverage-row > span { color:var(--muted); }
+.war-room-progress { height:7px; overflow:hidden; border-radius:99px; background:#edf2f5; }
+.war-room-progress i { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#29b49a,#087f79); }
+.war-room-coverage-row > b { color:var(--teal-dark); text-align:right; font-variant-numeric:tabular-nums; }
+.war-room-detail-dialog { width:min(560px,calc(100vw - 18px)); max-width:none; height:100dvh; max-height:100dvh; margin:0 0 0 auto; padding:0; overflow:auto; border:0; border-left:1px solid var(--line); background:var(--panel); color:var(--ink); box-shadow:-18px 0 55px rgba(8,22,38,.2); }
+.war-room-detail-dialog::backdrop { background:rgba(7,20,35,.48); backdrop-filter:blur(2px); }
+.war-room-detail-shell { min-height:100%; padding:24px clamp(18px,4vw,30px) 36px; }
+.war-room-detail-topline { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:22px; color:var(--teal-dark); font:750 10px/1.3 var(--font-sans); letter-spacing:.13em; }
+.war-room-detail-topline button { display:grid; width:34px; height:34px; place-items:center; border:1px solid var(--line); border-radius:9px; background:var(--panel); color:var(--ink); font-size:23px; cursor:pointer; }
+.war-room-detail-shell h2 { margin:0 0 8px; font-size:24px; line-height:1.2; overflow-wrap:anywhere; }
+.war-room-detail-intro { margin:0 0 18px; color:var(--muted); font-size:var(--type-caption); }
+.war-room-detail-fields { display:grid; grid-template-columns:minmax(115px,.6fr) minmax(0,1.4fr); margin:0; border-top:1px solid var(--line); }
+.war-room-detail-fields dt,.war-room-detail-fields dd { min-width:0; margin:0; padding:10px 7px; border-bottom:1px solid #e9eff3; font-size:var(--type-caption); line-height:1.5; overflow-wrap:anywhere; }
+.war-room-detail-fields dt { color:var(--muted); font-weight:700; }
+.war-room-detail-fields dd { color:var(--ink); }
+.war-room-detail-description { margin-top:20px; padding:15px; border:1px solid var(--line); border-radius:11px; background:#f7fafb; }
+.war-room-detail-description h3 { margin:0 0 8px; font-size:var(--type-ui); }
+.war-room-detail-description p { margin:0; color:var(--muted); font-size:var(--type-caption); line-height:1.65; white-space:pre-wrap; }
+.war-room-detail-links { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
+.war-room-detail-links a { display:inline-flex; min-height:34px; align-items:center; padding:6px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--teal-dark); font-size:var(--type-caption); font-weight:700; text-decoration:none; }
+.war-room-detail-links a:hover { border-color:var(--teal); background:#f2faf8; }
+@media(max-width:1250px) {
+  .hunt-workbench-kpis { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .hunt-workbench-heading { flex-direction:column; }
+  .hunt-workbench-actions { justify-content:flex-start; }
+}
+@media(max-width:1000px) {
+  .hunt-workbench-heading { flex-direction:row; }
+  .hunt-workbench-kpis { grid-template-columns:repeat(5,minmax(0,1fr)); }
+}
+@media(max-width:760px) {
+  .hunt-workbench-heading { flex-direction:column; padding:17px 15px 14px; }
+  .hunt-workbench-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); padding:10px 12px; }
+  .hunt-workbench-kpis > div:last-child { grid-column:1/-1; }
+  .hunt-workbench-note { margin-inline:12px; }
+  .war-room-tabs { margin-inline:12px; }
+  .war-room-panel { padding:14px 12px 16px; }
+  .war-room-panel-heading { align-items:stretch; flex-direction:column; }
+  .war-room-filter { flex:1 1 auto; min-width:0; }
+  .war-room-matrix-tools { justify-content:flex-start; }
+  .war-room-matrix-filter { flex-basis:100%; }
+  .war-room-coverage-row { grid-template-columns:minmax(0,1fr) auto; }
+  .war-room-progress { grid-column:1; }
+  .war-room-coverage-row > b { grid-column:2; grid-row:2; }
+}
+@media(max-width:430px) {
+  .hunt-workbench-actions > .button,.hunt-workbench-actions .war-room-export-menu > summary { padding-inline:8px; font-size:10px; }
+  .hunt-workbench-kpis { gap:6px; }
+  .hunt-workbench-kpis > div { padding:7px; }
+  .war-room-detail-dialog { width:100vw; }
+  .war-room-detail-fields { grid-template-columns:minmax(90px,.6fr) minmax(0,1.4fr); }
+}
 
