@@ -1,7 +1,9 @@
 # HuntVision security review
 
-**Review date:** 2026-12-08  
-**Scope:** tenant-backed FastAPI service, session and role checks, assessment storage, diagram uploads, and report exports.  
+**Review date:** 2026-12-08
+
+**Scope:** tenant-backed FastAPI service, session and role checks, assessment storage, diagram uploads, and report exports.
+
 **Review type:** source review; not a penetration test, certification, or guarantee that the application is secure.
 
 ## Controls observed in the reviewed code
