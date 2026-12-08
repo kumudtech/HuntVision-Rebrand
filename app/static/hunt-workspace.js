@@ -1,6 +1,22 @@
 (() => {
   "use strict";
 
+  // Recover the intended app shell if the later workflow sections are parsed
+  // as siblings of the main column on this long page.
+  const appFrame = document.querySelector(".app-frame");
+  const appMain = appFrame?.querySelector(":scope > .app-main");
+  const pageShell = appMain?.querySelector(":scope > .page-shell");
+  const workflowEscapedShell = appFrame?.querySelector(":scope > .hunt-planning-nav");
+  if (appFrame && appMain && pageShell && workflowEscapedShell) {
+    const mainIndex = [...appFrame.children].indexOf(appMain);
+    const escapedChildren = [...appFrame.children]
+      .slice(mainIndex + 1)
+      .filter(element => !element.classList.contains("footer"));
+    escapedChildren.forEach(element => pageShell.append(element));
+    const footer = appFrame.querySelector(":scope > .footer");
+    if (footer) appMain.append(footer);
+  }
+
   const tabs = [...document.querySelectorAll("[data-wr-tab]")];
   if (!tabs.length) return;
   const panels = [...document.querySelectorAll("[data-wr-panel]")];
