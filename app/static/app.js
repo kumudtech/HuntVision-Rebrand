@@ -726,7 +726,7 @@ if (desktopSidebarToggle && appSidebar) {
     tooltip.hidden = true;
   };
   const showTooltip = target => {
-    if (!document.body.classList.contains("sidebar-collapsed") || target.matches(".sidebar-link, .sidebar-account-link, .sidebar-tenant, .sidebar-user")) return;
+    if (!document.body.classList.contains("sidebar-collapsed")) return;
     const label = target.dataset.sidebarTooltip;
     if (!label) return;
     if (tooltipTarget && tooltipTarget !== target) hideTooltip();
