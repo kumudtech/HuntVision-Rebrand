@@ -83,7 +83,7 @@
   };
   if (domainFilterHost) {
     const domains = [...new Map([...document.querySelectorAll("[data-wr-matrix-group][data-wr-domain]")]
-      .map(group => [group.dataset.wrDomain, group.querySelector(".hunt-tactic-heading > span")?.textContent.trim() || domainNames[group.dataset.wrDomain] || group.dataset.wrDomain])).entries()];
+      .map(group => [group.dataset.wrDomain, domainNames[group.dataset.wrDomain] || group.querySelector(".hunt-tactic-heading > span")?.textContent.trim() || group.dataset.wrDomain])).entries()];
     domains.forEach(([key, label]) => {
       enabledDomains.add(key);
       const input = document.createElement("input");
@@ -189,6 +189,7 @@
           ["Platforms", button.dataset.wrPlatforms],
           ["Mapped mitigations", button.dataset.wrMitigations],
           ["Detection strategies", button.dataset.wrDetections],
+          ["ATT&CK analytics", button.dataset.wrAnalytics],
           ["Data components", button.dataset.wrComponents],
           ["NIST controls", button.dataset.wrNistControls],
           ["Mapped CVEs", button.dataset.wrKev],
