@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}HuntVision{% endblock %}</title>
-  <link rel="stylesheet" href="/static/style.css?v=huntvision-picus-type-1">
-  <script src="/static/app.js?v=huntvision-left-rail-1" defer></script>
+  <link rel="stylesheet" href="/static/style.css?v=huntvision-compact-nav-1">
+  <script src="/static/app.js?v=huntvision-compact-nav-1" defer></script>
 </head>
 <body{% if session %} class="authenticated-shell"{% endif %}>
 {% if session %}
@@ -25,29 +25,61 @@
 
     {% if session.role == 'platform_admin' %}
     <nav class="sidebar-nav" aria-label="Platform menu">
-      <div class="sidebar-nav-label">OPERATIONS</div>
-      <a class="sidebar-link{% if request.url.path == '/platform' %} is-active{% endif %}" href="/platform"{% if request.url.path == '/platform' %} aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true">▦</span><span>Customer workspaces</span></a>
-      <a class="sidebar-link{% if request.url.path == '/platform/users' %} is-active{% endif %}" href="/platform/users"{% if request.url.path == '/platform/users' %} aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true">♙</span><span>User management</span></a>
-      <a class="sidebar-link{% if active_key == 'data' and request.url.path.startswith('/workspace/sections/data') %} is-active{% endif %}" href="/workspace/sections/data"{% if active_key == 'data' and request.url.path.startswith('/workspace/sections/data') %} aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true">◈</span><span>Threat Library &amp; sync</span></a>
-      <div class="sidebar-nav-label sidebar-nav-label-spaced">RESEARCH</div>
-      <a class="sidebar-link{% if active_key == 'blog' %} is-active{% endif %}" href="/workspace/sections/blog"{% if active_key == 'blog' %} aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true">▤</span><span>Blog</span></a>
+      <details class="sidebar-nav-group" name="platform-navigation"{% if request.url.path in ['/platform', '/platform/users'] %} open{% endif %}>
+        <summary class="sidebar-nav-label"><span>Organization</span><span class="sidebar-nav-chevron" aria-hidden="true">›</span></summary>
+        <div class="sidebar-nav-items">
+          <a class="sidebar-link{% if request.url.path == '/platform' %} is-active{% endif %}" href="/platform"{% if request.url.path == '/platform' %} aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true">▦</span><span>Customer workspaces</span></a>
+          <a class="sidebar-link{% if request.url.path == '/platform/users' %} is-active{% endif %}" href="/platform/users"{% if request.url.path == '/platform/users' %} aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true">♙</span><span>User management</span></a>
+        </div>
+      </details>
+      <details class="sidebar-nav-group" name="platform-navigation"{% if active_key == 'data' and request.url.path.startswith('/workspace/sections/data') %} open{% endif %}>
+        <summary class="sidebar-nav-label"><span>Threat intelligence</span><span class="sidebar-nav-chevron" aria-hidden="true">›</span></summary>
+        <div class="sidebar-nav-items">
+          <a class="sidebar-link{% if active_key == 'data' and request.url.path.startswith('/workspace/sections/data') %} is-active{% endif %}" href="/workspace/sections/data"{% if active_key == 'data' and request.url.path.startswith('/workspace/sections/data') %} aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true">◈</span><span>Threat Library &amp; sync</span></a>
+        </div>
+      </details>
+      <details class="sidebar-nav-group" name="platform-navigation"{% if active_key == 'blog' %} open{% endif %}>
+        <summary class="sidebar-nav-label"><span>Research &amp; insights</span><span class="sidebar-nav-chevron" aria-hidden="true">›</span></summary>
+        <div class="sidebar-nav-items">
+          <a class="sidebar-link{% if active_key == 'blog' %} is-active{% endif %}" href="/workspace/sections/blog"{% if active_key == 'blog' %} aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true">▤</span><span>Blog</span></a>
+        </div>
+      </details>
     </nav>
     {% else %}
     <nav class="sidebar-nav" aria-label="Workspace menu">
-      <div class="sidebar-nav-label">HUNT WORKSPACE</div>
-      <a class="sidebar-link{% if request.url.path in ['/', '/workspace'] %} is-active{% endif %}" href="/workspace"{% if request.url.path in ['/', '/workspace'] %} aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true">⌂</span><span>Assessments</span></a>
-      <a class="sidebar-link{% if active_key == 'data' and request.url.path.startswith('/workspace/sections/data') %} is-active{% endif %}" href="/workspace/sections/data"{% if active_key == 'data' and request.url.path.startswith('/workspace/sections/data') %} aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true">◈</span><span>Threat Library</span></a>
-      {% for key, label, icon in [('war-room','Hunt Planning','⌕'), ('threat-modelling','Threat Modeling','⌬'), ('cyber-simulation','Tabletop Exercise','◎'), ('reports','Reports','▧')] %}
-      <a class="sidebar-link{% if active_key == key %} is-active{% endif %}" href="{{ section_base ~ key }}"{% if active_key == key %} aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true">{{ icon }}</span><span>{{ label }}</span></a>
-      {% endfor %}
-      <a class="sidebar-link{% if active_key == 'blog' %} is-active{% endif %}" href="/workspace/sections/blog"{% if active_key == 'blog' %} aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true">▤</span><span>Blog</span></a>
-
-      <div class="sidebar-nav-label sidebar-nav-label-spaced">WORKSPACE ACCESS</div>
-      {% if session.role == 'admin' %}
-      <a class="sidebar-link{% if request.url.path == '/workspace/team' %} is-active{% endif %}" href="/workspace/team"{% if request.url.path == '/workspace/team' %} aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true">♧</span><span>User management</span></a>
-      {% else %}
-      <span class="sidebar-link sidebar-link-disabled" aria-disabled="true" title="Available to workspace and platform administrators"><span class="sidebar-icon" aria-hidden="true">♧</span><span>User management</span><small>ADMIN</small></span>
-      {% endif %}
+      <details class="sidebar-nav-group" name="workspace-navigation"{% if request.url.path in ['/', '/workspace'] or (active_key in ['data', 'war-room']) %} open{% endif %}>
+        <summary class="sidebar-nav-label"><span>Hunt operations</span><span class="sidebar-nav-chevron" aria-hidden="true">›</span></summary>
+        <div class="sidebar-nav-items">
+          <a class="sidebar-link{% if request.url.path in ['/', '/workspace'] %} is-active{% endif %}" href="/workspace"{% if request.url.path in ['/', '/workspace'] %} aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true">⌂</span><span>Assessments</span></a>
+          <a class="sidebar-link{% if active_key == 'data' and request.url.path.startswith('/workspace/sections/data') %} is-active{% endif %}" href="/workspace/sections/data"{% if active_key == 'data' and request.url.path.startswith('/workspace/sections/data') %} aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true">◈</span><span>Threat Library</span></a>
+          <a class="sidebar-link{% if active_key == 'war-room' %} is-active{% endif %}" href="{{ section_base ~ 'war-room' }}"{% if active_key == 'war-room' %} aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true">⌕</span><span>Hunt Planning</span></a>
+        </div>
+      </details>
+      <details class="sidebar-nav-group" name="workspace-navigation"{% if active_key in ['threat-modelling', 'cyber-simulation'] %} open{% endif %}>
+        <summary class="sidebar-nav-label"><span>Model &amp; exercise</span><span class="sidebar-nav-chevron" aria-hidden="true">›</span></summary>
+        <div class="sidebar-nav-items">
+          {% for key, label, icon in [('threat-modelling','Threat Modeling','⌬'), ('cyber-simulation','Tabletop Exercise','◎')] %}
+          <a class="sidebar-link{% if active_key == key %} is-active{% endif %}" href="{{ section_base ~ key }}"{% if active_key == key %} aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true">{{ icon }}</span><span>{{ label }}</span></a>
+          {% endfor %}
+        </div>
+      </details>
+      <details class="sidebar-nav-group" name="workspace-navigation"{% if active_key in ['reports', 'blog'] %} open{% endif %}>
+        <summary class="sidebar-nav-label"><span>Reports &amp; insights</span><span class="sidebar-nav-chevron" aria-hidden="true">›</span></summary>
+        <div class="sidebar-nav-items">
+          <a class="sidebar-link{% if active_key == 'reports' %} is-active{% endif %}" href="{{ section_base ~ 'reports' }}"{% if active_key == 'reports' %} aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true">▧</span><span>Reports</span></a>
+          <a class="sidebar-link{% if active_key == 'blog' %} is-active{% endif %}" href="/workspace/sections/blog"{% if active_key == 'blog' %} aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true">▤</span><span>Blog</span></a>
+        </div>
+      </details>
+      <details class="sidebar-nav-group" name="workspace-navigation"{% if request.url.path == '/workspace/team' %} open{% endif %}>
+        <summary class="sidebar-nav-label"><span>Workspace access</span><span class="sidebar-nav-chevron" aria-hidden="true">›</span></summary>
+        <div class="sidebar-nav-items">
+          {% if session.role == 'admin' %}
+          <a class="sidebar-link{% if request.url.path == '/workspace/team' %} is-active{% endif %}" href="/workspace/team"{% if request.url.path == '/workspace/team' %} aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true">♧</span><span>User management</span></a>
+          {% else %}
+          <span class="sidebar-link sidebar-link-disabled" aria-disabled="true" title="Available to workspace and platform administrators"><span class="sidebar-icon" aria-hidden="true">♧</span><span>User management</span><small>ADMIN</small></span>
+          {% endif %}
+        </div>
+      </details>
     </nav>
     {% endif %}
 
