@@ -9,6 +9,7 @@ import re
 import secrets
 import sqlite3
 import time
+import zipfile
 from contextlib import asynccontextmanager
 from copy import deepcopy
 from datetime import datetime, timezone
@@ -1739,6 +1740,15 @@ def export_hunt_csv(request: Request, project_id: str):
         return RedirectResponse("/login", status_code=303)
     project = _project_or_404(project_id, session)
     workspace = _war_room_workspace_for_project(project)
+    filename = _report_filename(project["name"], "hunt-profile.csv")
+    return Response(
+        content=_hunt_profile_csv(workspace),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+def _hunt_profile_csv(workspace: dict) -> str:
     mitigation_by_technique: dict[tuple[str, str], list[str]] = {}
     detection_by_technique: dict[tuple[str, str], list[str]] = {}
     nist_by_technique: dict[tuple[str, str], list[str]] = {}
@@ -1770,12 +1780,43 @@ def export_hunt_csv(request: Request, project_id: str):
             "; ".join(kev_by_technique.get((item["domain"], item["id"]), [])),
             f'Customer-reported score {item.get("coverage_score", 0)}/4; not telemetry evidence',
         ])
-    filename = _report_filename(project["name"], "hunt-profile.csv")
-    return Response(
-        content="\ufeff" + stream.getvalue(),
-        media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-    )
+    return "\ufeff" + stream.getvalue()
+
+
+def _technique_coverage_csv(workspace: dict) -> str:
+    mitigation_by_technique: dict[tuple[str, str], list[dict]] = {}
+    detection_by_technique: dict[tuple[str, str], list[dict]] = {}
+    for row in workspace.get("mitigations", []):
+        for technique_id in row.get("technique_ids", []):
+            mitigation_by_technique.setdefault((row["domain"], technique_id), []).append(row)
+    for row in workspace.get("detections", []):
+        for technique_id in row.get("technique_ids", []):
+            detection_by_technique.setdefault((row["domain"], technique_id), []).append(row)
+
+    stream = io.StringIO(newline="")
+    writer = csv.writer(stream)
+    writer.writerow([
+        "Domain", "Technique ID", "Technique", "Tactics", "Used by", "Mitigations",
+        "Detection strategies", "Mitigation in place", "Detection deployed", "Coverage",
+    ])
+    for item in workspace.get("techniques", []):
+        identity = (item.get("domain", ""), item.get("id", ""))
+        mitigation_rows = mitigation_by_technique.get(identity, [])
+        detection_rows = detection_by_technique.get(identity, [])
+        mitigation_done = sum(row.get("status") in {"largely_implemented", "implemented"} for row in mitigation_rows)
+        mitigation_partial = sum(row.get("status") == "partially_implemented" for row in mitigation_rows)
+        detection_done = sum(row.get("status") in {"largely_implemented", "implemented"} for row in detection_rows)
+        detection_partial = sum(row.get("status") == "partially_implemented" for row in detection_rows)
+        writer.writerow([
+            item.get("domain", ""), item.get("id", ""), item.get("name", ""),
+            "; ".join(item.get("tactics", [])), "; ".join(item.get("selected_by", [])),
+            "; ".join(f'{row["id"]} · {row["name"]}' for row in mitigation_rows),
+            "; ".join(f'{row["id"]} · {row["name"]}' for row in detection_rows),
+            f"{mitigation_done} largely/fully implemented; {mitigation_partial} partial; {len(mitigation_rows)} references",
+            f"{detection_done} largely/fully deployed; {detection_partial} partial; {len(detection_rows)} references",
+            f'{item.get("coverage_score", 0)}/4 customer-reported; not telemetry evidence',
+        ])
+    return "\ufeff" + stream.getvalue()
 
 
 @app.get("/projects/{project_id}/navigator.json")
@@ -1789,6 +1830,16 @@ def export_navigator_layer(request: Request, project_id: str, domain: str = CATA
         from fastapi import HTTPException
         raise HTTPException(status_code=400, detail="Choose Enterprise, ICS, Mobile, or ATLAS.")
     workspace = _war_room_workspace_for_project(project)
+    content, filename = _navigator_layer_export(project, workspace, domain)
+    return Response(
+        content=content,
+        media_type="application/json",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+def _navigator_layer_export(project: dict, workspace: dict, domain: str) -> tuple[str, str]:
+    accepted = {**ATTACK_CATALOGS, "atlas": {"domain": "atlas-atlas", "title": "ATLAS"}}
     catalog = load_atlas_catalog(
         (project.get("threat_profile", {}).get("atlas_profile") or {}).get("catalog_digest") or None
     ) if domain == "atlas" else load_catalog(
@@ -1839,11 +1890,7 @@ def export_navigator_layer(request: Request, project_id: str, domain: str = CATA
         ],
     }
     filename = _report_filename(project["name"], f"navigator-{domain}.json")
-    return Response(
-        content=json.dumps(layer, ensure_ascii=False, separators=(",", ":")),
-        media_type="application/json",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-    )
+    return json.dumps(layer, ensure_ascii=False, separators=(",", ":")), filename
 
 
 @app.post("/projects/{project_id}/telemetry-review")
@@ -2160,6 +2207,115 @@ async def _submitted_profile(request: Request, session: dict) -> tuple[dict, dic
         raise ValueError("The selected ATLAS catalog snapshot is unavailable. Reload the assessment.")
     catalogs[ATLAS_KIND] = load_atlas_catalog(atlas_digest or None)
     return _profile_from_form(form, catalogs), catalogs
+
+
+def _profile_preview_summary(profile: dict, catalogs: dict[str, dict], workspace: dict) -> dict:
+    selected_entries = []
+    category_labels = {"groups": "Group", "software": "Software", "campaigns": "Campaign"}
+    for kind, source in ATTACK_CATALOGS.items():
+        selected = profile if kind == CATALOG_KIND else (profile.get("domain_profiles") or {}).get(kind, {})
+        catalog = catalogs.get(kind) or {}
+        for category, ids in selected.items():
+            if category not in category_labels:
+                continue
+            records = (catalog.get("profiles") or {}).get(category) or {}
+            for record_id in ids:
+                record = records.get(record_id) or {}
+                selected_entries.append({
+                    "id": record_id,
+                    "name": str(record.get("name") or record_id),
+                    "kind": category_labels[category],
+                    "domain": source["title"],
+                })
+
+    atlas_catalog = catalogs.get(ATLAS_KIND) or {}
+    atlas_profiles = atlas_catalog.get("profiles") or {}
+    for category, label in (("case_studies", "Case study"), ("entities", "Entity"), ("software", "AI software")):
+        for record_id in (profile.get("atlas_profile") or {}).get(category, []):
+            record = (atlas_profiles.get(category) or {}).get(record_id) or {}
+            selected_entries.append({
+                "id": record_id,
+                "name": str(record.get("name") or record_id),
+                "kind": label,
+                "domain": "ATLAS",
+            })
+    for record_id in (profile.get("atlas_profile") or {}).get("techniques", []):
+        record = (atlas_catalog.get("techniques") or {}).get(record_id) or {}
+        selected_entries.append({
+            "id": record_id,
+            "name": str(record.get("name") or record_id),
+            "kind": "Technique",
+            "domain": "ATLAS",
+        })
+
+    tactics = sorted(
+        workspace.get("tactics", []),
+        key=lambda row: (-row.get("technique_count", 0), row.get("domain", ""), row.get("tactic", "").casefold()),
+    )
+    techniques = workspace.get("techniques", [])
+    domain_counts: dict[str, int] = {}
+    for technique in techniques:
+        domain = technique.get("domain", "")
+        domain_counts[domain] = domain_counts.get(domain, 0) + 1
+    counts = workspace.get("counts", {})
+    return {
+        "has_scope": bool(techniques or selected_entries),
+        "selected_count": len(selected_entries),
+        "selected_entries": selected_entries[:40],
+        "omitted_selected_entries": max(0, len(selected_entries) - 40),
+        "counts": {
+            "techniques": counts.get("techniques", 0),
+            "tactics": counts.get("tactics", 0),
+            "mitigations": counts.get("mitigations", 0),
+            "detections": counts.get("detections", 0),
+            "data_components": counts.get("data_components", 0),
+            "nist_controls": counts.get("nist_controls", 0),
+            "kev_cves": counts.get("kev_cves", 0),
+        },
+        "domain_counts": domain_counts,
+        "tactics_preview": [
+            {"domain": row.get("domain", ""), "name": row.get("tactic", ""), "techniques": row.get("technique_count", 0)}
+            for row in tactics[:12]
+        ],
+        "techniques_preview": [
+            {
+                "id": row.get("id", ""),
+                "name": row.get("name", ""),
+                "domain": row.get("domain", ""),
+                "tactics": row.get("tactics", [])[:3],
+            }
+            for row in techniques[:24]
+        ],
+    }
+
+
+@app.post("/projects/{project_id}/profile/preview")
+async def preview_project_profile(request: Request, project_id: str):
+    session = _session(request)
+    if not session:
+        return Response(content='{"detail":"Sign in to preview this profile."}', status_code=401, media_type="application/json")
+    _project_or_404(project_id, session)
+    submitted_form = await request.form()
+    if not _csrf_ok(request, session, submitted_form):
+        return Response(content='{"detail":"Request verification failed."}', status_code=403, media_type="application/json")
+    if not _action_allowed(session, "profile-preview", project_id, 180, 900):
+        return Response(content='{"detail":"Profile preview is temporarily rate limited."}', status_code=429, media_type="application/json")
+    try:
+        profile, catalogs = await _submitted_profile(request, session)
+    except ValueError as exc:
+        return Response(
+            content=json.dumps({"detail": str(exc)}, ensure_ascii=False),
+            status_code=400,
+            media_type="application/json",
+        )
+    workspace = build_war_room_workspace(
+        profile, catalogs, catalogs[ATLAS_KIND], None,
+        load_ctid_catalog(), load_kev_catalog(), load_sigma_catalog(), {},
+    )
+    return Response(
+        content=json.dumps(_profile_preview_summary(profile, catalogs, workspace), ensure_ascii=False, separators=(",", ":")),
+        media_type="application/json",
+    )
 
 
 @app.post("/projects/{project_id}/profile")
@@ -2538,4 +2694,79 @@ def download_presentation(request: Request, project_id: str):
         content=body,
         media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
         headers={"Content-Disposition": f'attachment; filename="{_report_filename(project["name"], "pptx")}"'},
+    )
+
+
+@app.get("/projects/{project_id}/report-package.zip")
+def download_report_package(request: Request, project_id: str):
+    session = _session(request)
+    if not session:
+        return RedirectResponse("/login", status_code=303)
+    project = _project_or_404(project_id, session)
+    if not _action_allowed(session, "report-package-export", project_id, 20, 900):
+        return RedirectResponse(
+            f"/projects/{project_id}/sections/reports?error={quote('Report package download limit reached. Try again in 15 minutes.')}",
+            status_code=303,
+        )
+    if not project.get("findings"):
+        return RedirectResponse(f"/projects/{project_id}/sections/reports", status_code=303)
+
+    control_assessment = project.get("control_assessment") or {}
+    project["nist_catalog"] = load_nist_catalog(control_assessment.get("catalog_digest") or None)
+    workspace = _war_room_workspace_for_project(project)
+    project["hunt_workspace"] = workspace
+    findings = project["findings"]
+    architecture = project.get("architecture") or {"components": [], "flows": []}
+    generated_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    counts = workspace.get("counts") or {}
+    readme = "\n".join((
+        "HuntVision assessment package",
+        "=" * 30,
+        f"Assessment: {project['name']}",
+        f"Generated: {generated_at}",
+        f"Architecture hypotheses: {len(findings.get('findings') or [])}",
+        f"Crown jewels: {len(findings.get('crown_jewels') or [])}",
+        f"Candidate techniques in the selected public profile: {counts.get('techniques', 0)}",
+        "",
+        "Included files",
+        "- Excel analyst workpaper: findings, framework references, and review detail.",
+        "- Security Architecture Review workbook.",
+        "- NIST SP 800-53 maturity assessment workbook.",
+        "- Hunt plan PowerPoint briefing.",
+        "- Technique coverage CSV, threat profile CSV, and relevant MITRE Navigator JSON layer(s).",
+        "- Reviewed architecture diagram when one is available.",
+        "",
+        "Interpretation",
+        "Framework relationships and catalog mappings are research leads. They do not show that an actor or technique was observed, that a control is implemented, or that a product is vulnerable. HuntVision did not query customer telemetry or execute detections. Confirm each item with the customer and source catalog.",
+        "",
+        "All files in this package were generated for this assessment and signed-in customer workspace.",
+        "",
+    ))
+
+    archive_buffer = io.BytesIO()
+    with zipfile.ZipFile(archive_buffer, mode="w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as package:
+        package.writestr("README.txt", readme)
+        package.writestr("01-huntvision-workpaper.xlsx", build_workbook(project, findings, architecture))
+        package.writestr("02-security-architecture-review.xlsx", build_security_architecture_review(project, findings, architecture))
+        package.writestr("03-nist-maturity-assessment.xlsx", build_nist_maturity_assessment(project, findings, architecture))
+        package.writestr("04-hunt-plan-briefing.pptx", build_presentation(project, findings, architecture))
+        package.writestr("05-technique-coverage.csv", _technique_coverage_csv(workspace))
+        package.writestr("06-threat-profile.csv", _hunt_profile_csv(workspace))
+        if architecture.get("components"):
+            package.writestr("07-reviewed-architecture.drawio", build_dfd_export(architecture, project.get("threat_model")))
+
+        navigator_domains = [kind for kind in (*ATTACK_CATALOGS.keys(), "atlas") if any(
+            row.get("catalog_kind") == kind for row in workspace.get("techniques", [])
+        )]
+        for domain in navigator_domains:
+            content, _ = _navigator_layer_export(project, workspace, domain)
+            package.writestr(f"navigator/{domain}.json", content)
+
+    return Response(
+        content=archive_buffer.getvalue(),
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f'attachment; filename="{_report_filename(project["name"], "report-package.zip")}"',
+            "Content-Length": str(archive_buffer.tell()),
+        },
     )

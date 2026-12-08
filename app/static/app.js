@@ -225,6 +225,129 @@ document.querySelectorAll(".threat-profile-form").forEach(form => {
   const chips = form.querySelector("[data-profile-selection-chips]");
   const clearAll = form.querySelector("[data-profile-clear-all]");
   const categoryTabs = [];
+  const livePreview = document.querySelector("[data-profile-preview]");
+  let previewTimer = 0;
+  let previewRequest = null;
+
+  const appendText = (host, tag, className, value) => {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    element.textContent = value;
+    host.append(element);
+    return element;
+  };
+
+  const renderProfilePreview = data => {
+    if (!livePreview) return;
+    const empty = livePreview.querySelector("[data-preview-empty]");
+    const content = livePreview.querySelector("[data-preview-content]");
+    const status = livePreview.querySelector("[data-preview-status]");
+    if (!data.has_scope) {
+      empty.hidden = false;
+      content.hidden = true;
+      status.textContent = "Waiting for selections";
+      return;
+    }
+    empty.hidden = true;
+    content.hidden = false;
+    status.textContent = `Draft · ${data.selected_count} selected ${data.selected_count === 1 ? "reference" : "references"}`;
+
+    const selectedHost = livePreview.querySelector("[data-preview-selection]");
+    selectedHost.replaceChildren();
+    for (const item of data.selected_entries || []) {
+      const chip = document.createElement("span");
+      chip.className = `hunt-preview-chip${item.domain === "ATLAS" ? " is-atlas" : ""}`;
+      appendText(chip, "small", "", `${item.domain} · ${item.kind} · ${item.id}`);
+      appendText(chip, "strong", "", item.name);
+      selectedHost.append(chip);
+    }
+    if (data.omitted_selected_entries) {
+      appendText(selectedHost, "span", "hunt-preview-more", `+${data.omitted_selected_entries} more selected`);
+    }
+
+    const countCards = [
+      ["Techniques", data.counts.techniques],
+      ["Tactics", data.counts.tactics],
+      ["Mitigations", data.counts.mitigations],
+      ["Detection references", data.counts.detections],
+      ["Telemetry components", data.counts.data_components],
+      ["NIST controls", data.counts.nist_controls],
+      ["Mapped CVEs", data.counts.kev_cves],
+    ];
+    const kpis = livePreview.querySelector("[data-preview-kpis]");
+    kpis.replaceChildren();
+    for (const [label, value] of countCards) {
+      const card = document.createElement("div");
+      appendText(card, "span", "", label);
+      appendText(card, "strong", "", Number(value || 0).toLocaleString());
+      kpis.append(card);
+    }
+
+    const tactics = data.tactics_preview || [];
+    const tacticHost = livePreview.querySelector("[data-preview-tactics]");
+    tacticHost.replaceChildren();
+    livePreview.querySelector("[data-preview-tactic-total]").textContent = `${data.counts.tactics} tactic groups`;
+    const maxTacticCount = Math.max(1, ...tactics.map(item => item.techniques || 0));
+    for (const tactic of tactics) {
+      const row = document.createElement("div");
+      row.className = "hunt-preview-tactic";
+      const label = document.createElement("div");
+      appendText(label, "strong", "", tactic.name);
+      appendText(label, "small", "", tactic.domain);
+      const bar = document.createElement("span");
+      bar.className = "hunt-preview-tactic-bar";
+      const fill = document.createElement("i");
+      fill.style.width = `${Math.max(3, (tactic.techniques / maxTacticCount) * 100)}%`;
+      bar.append(fill);
+      appendText(row, "b", "", Number(tactic.techniques || 0).toLocaleString());
+      row.append(label, bar);
+      tacticHost.append(row);
+    }
+
+    const techniqueRows = data.techniques_preview || [];
+    const techniqueHost = livePreview.querySelector("[data-preview-techniques]");
+    techniqueHost.replaceChildren();
+    livePreview.querySelector("[data-preview-technique-total]").textContent = `${data.counts.techniques} total`;
+    for (const technique of techniqueRows) {
+      const row = document.createElement("div");
+      row.className = "hunt-preview-technique";
+      appendText(row, "code", "", technique.id);
+      const details = document.createElement("span");
+      appendText(details, "strong", "", technique.name);
+      appendText(details, "small", "", `${technique.domain}${technique.tactics.length ? ` · ${technique.tactics.join(", ")}` : ""}`);
+      row.append(details);
+      techniqueHost.append(row);
+    }
+    if (!techniqueRows.length) appendText(techniqueHost, "p", "hunt-preview-more", "No linked techniques are present in the selected catalog snapshot.");
+    const remainingTechniques = Math.max(0, data.counts.techniques - techniqueRows.length);
+    if (remainingTechniques) appendText(techniqueHost, "p", "hunt-preview-more", `Showing ${techniqueRows.length} of ${Number(data.counts.techniques).toLocaleString()} candidate techniques · open the matrix below for the full list.`);
+  };
+
+  const updateProfilePreview = () => {
+    if (!livePreview) return;
+    window.clearTimeout(previewTimer);
+    previewRequest?.abort();
+    const status = livePreview.querySelector("[data-preview-status]");
+    status.textContent = "Updating scope…";
+    previewTimer = window.setTimeout(async () => {
+      const controller = new AbortController();
+      previewRequest = controller;
+      try {
+        const response = await fetch(livePreview.dataset.previewUrl, {
+          method: "POST",
+          body: new FormData(form),
+          credentials: "same-origin",
+          headers: {"Accept": "application/json"},
+          signal: controller.signal,
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "The live profile preview could not be updated.");
+        renderProfilePreview(data);
+      } catch (error) {
+        if (error.name !== "AbortError") status.textContent = error.message || "Preview unavailable";
+      }
+    }, 260);
+  };
 
   const selectedFor = source => selections.filter(input => input.checked && input.dataset.profileSource === source);
   const renderSelection = () => {
@@ -358,6 +481,9 @@ document.querySelectorAll(".threat-profile-form").forEach(form => {
       limitMessage.hidden = true;
     }
     renderSelection();
+  });
+  form.addEventListener("change", event => {
+    if (event.target.matches("input[type=checkbox], select")) updateProfilePreview();
   });
   clearAll?.addEventListener("click", () => {
     for (const input of selections) {
@@ -494,6 +620,7 @@ document.querySelectorAll(".threat-profile-form").forEach(form => {
     .sort((a, b) => b.count - a.count || a.index - b.index)[0]?.source;
   if (initialSource) setSource(initialSource);
   renderSelection();
+  updateProfilePreview();
 });
 
 const accountDialogOpeners = new WeakMap();

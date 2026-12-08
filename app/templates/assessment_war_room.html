@@ -26,7 +26,7 @@
     <div class="hunt-planning-hero-actions">
       <a class="button button-quiet" href="#threat-profile">Edit threat scope</a>
       <button class="button button-primary" type="submit" form="threat-profile-form" formaction="{{ project_url }}/hunt" {% if not crown_jewel_count %}disabled{% endif %}>Build hunt plan <span aria-hidden="true">→</span></button>
-      {% if findings %}<a class="hunt-hero-report-link" href="{{ project_url }}/sections/reports">Review reports</a>{% endif %}
+      {% if findings %}<a class="button button-secondary" href="{{ project_url }}/report-package.zip">Download all reports · ZIP <span aria-hidden="true">↓</span></a><a class="hunt-hero-report-link" href="{{ project_url }}/sections/reports">Review reports</a>{% endif %}
     </div>
   </div>
   <aside class="hunt-readiness-card" aria-label="Architecture readiness">
@@ -246,6 +246,25 @@
 </section>
   </aside>
   <div class="hunt-planning-analysis-column">
+<section class="panel hunt-profile-live-preview" data-profile-preview data-preview-url="/projects/{{ project.id }}/profile/preview" aria-labelledby="profile-preview-title">
+  <div class="hunt-profile-preview-heading">
+    <div><div class="eyebrow">LIVE SCOPE · PUBLIC FRAMEWORK REFERENCES</div><h2 id="profile-preview-title">Threat profile preview</h2><p>Selections on the left update this view immediately. The draft is not saved until you save the profile or build the hunt plan.</p></div>
+    <span class="hunt-preview-state" data-preview-status aria-live="polite">Waiting for selections</span>
+  </div>
+  <div class="hunt-profile-preview-empty" data-preview-empty>
+    <span class="hunt-preview-empty-icon" aria-hidden="true">⌁</span>
+    <div><strong>Select a group, tool, campaign, or ATLAS reference</strong><p>HuntVision will resolve its linked techniques, tactics, mitigations, detections, and telemetry from the pinned public catalogs.</p></div>
+  </div>
+  <div class="hunt-profile-preview-content" data-preview-content hidden>
+    <div class="hunt-preview-selection" data-preview-selection></div>
+    <div class="hunt-preview-kpis" data-preview-kpis></div>
+    <div class="hunt-preview-detail-grid">
+      <section class="hunt-preview-detail-card"><div class="hunt-preview-section-heading"><h3>Tactics in scope</h3><span data-preview-tactic-total></span></div><div class="hunt-preview-tactics" data-preview-tactics></div></section>
+      <section class="hunt-preview-detail-card"><div class="hunt-preview-section-heading"><h3>Candidate techniques</h3><span data-preview-technique-total></span></div><div class="hunt-preview-techniques" data-preview-techniques></div></section>
+    </div>
+    <p class="hunt-preview-footnote">These are public framework relationships, not evidence that a threat actor or technique was observed in this customer environment.</p>
+  </div>
+</section>
 {% include "war_room_workspace.html" %}
 
 

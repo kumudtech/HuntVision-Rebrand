@@ -1,7 +1,7 @@
 {% if findings %}
 <section class="results-heading">
   <div><div class="eyebrow">ASSESSMENT EXPORTS</div><h2>Reports</h2><p class="muted">{{ findings.findings|length }} hypotheses · {{ findings.crown_jewels|length }} crown jewels · generated {{ findings.created_at[:10] }}</p></div>
-  <div class="download-actions"><a class="button button-secondary" href="/projects/{{ project.id }}/report.xlsx">Download Excel</a><a class="button button-primary" href="/projects/{{ project.id }}/report.pptx">Download PowerPoint</a></div>
+  <div class="download-actions"><a class="button button-primary" href="/projects/{{ project.id }}/report-package.zip">Download complete package · ZIP</a><a class="button button-secondary" href="/projects/{{ project.id }}/report.xlsx">Excel workpaper</a><a class="button button-secondary" href="/projects/{{ project.id }}/report.pptx">PowerPoint</a></div>
 </section>
 {% set saved_profile = findings.threat_profile or {} %}
 <div class="panel selected-profile-summary">
