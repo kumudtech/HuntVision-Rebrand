@@ -13,5 +13,13 @@
     <button class="button button-primary button-wide" type="submit">Sign in</button>
     <p class="muted small">Customer accounts are provisioned by the platform operator.</p>
   </form>
+  <details class="login-framework-map">
+    <summary>Frameworks and catalogs used across HuntVision</summary>
+    <div class="frameworks-popover">
+      <div class="frameworks-popover-heading"><div class="eyebrow">ANALYST REFERENCE MAP</div><h2>Methods, threat data, and review catalogs</h2><p>Each source supports a different part of architecture review and hunt planning.</p></div>
+      <div class="login-framework-list"><div><strong>Architecture &amp; threat methods</strong><span>STRIDE-LM · CSA MAESTRO</span></div><div><strong>Adversary behavior</strong><span>MITRE ATT&amp;CK Enterprise · ICS · Mobile</span></div><div><strong>AI threat context</strong><span>MITRE ATLAS · NIST SP 2400-102e2026 draft</span></div><div><strong>Controls &amp; mapping</strong><span>NIST SP 800-53 Rev. 5 · CTID mappings</span></div><div><strong>Vulnerabilities &amp; detections</strong><span>CISA KEV · SigmaHQ rule references</span></div></div>
+      <p class="frameworks-popover-note">Catalog relationships are research leads for analyst review. They do not establish customer exposure, observed activity, implemented controls, or compliance.</p>
+    </div>
+  </details>
 </section>
 {% endblock %}

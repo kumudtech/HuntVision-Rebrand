@@ -45,6 +45,9 @@ COOKIE_SECURE = os.environ.get("THV_SECURE_COOKIE", "true").lower() in {"1", "tr
 COOKIE_NAME = "__Host-threatvision" if COOKIE_SECURE else "threatvision"
 ALLOWED_HOSTS = [item.strip() for item in os.environ.get("THV_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if item.strip()]
 ASSESSMENT_TABS = {
+    "architecture-map": "Architecture Map",
+    "asset-list": "Asset List",
+    "crown-jewels": "Crown Jewels",
     "data": "Threat Library",
     "war-room": "Hunt Planning",
     "threat-modelling": "Threat Modeling",
@@ -152,6 +155,103 @@ def _project_or_404(project_id: str, session: dict) -> dict:
         from fastapi import HTTPException
         raise HTTPException(status_code=404, detail="Assessment not found")
     return project
+
+
+def _architecture_map_data(project: dict) -> dict:
+    architecture = project.get("architecture") or {}
+    components = architecture.get("components", []) if isinstance(architecture, dict) else []
+    flows = architecture.get("flows", []) if isinstance(architecture, dict) else []
+    visible = components[:32]
+    node_width, node_height = 218, 76
+    column_gap, row_gap = 24, 50
+    left, top = 28, 28
+    nodes = []
+    positions = {}
+    for index, component in enumerate(visible):
+        column, row = index % 4, index // 4
+        node = {
+            "id": component.get("id", ""),
+            "name": component.get("name", "Unnamed component"),
+            "kind": component.get("kind", "Component"),
+            "trust_zone": component.get("trust_zone", ""),
+            "crown_jewel": bool(component.get("crown_jewel")),
+            "internet_exposed": bool(component.get("internet_exposed")),
+            "data_sensitivity": component.get("data_sensitivity", "Unknown"),
+            "authentication": component.get("authentication", "Unknown"),
+            "details": component.get("details", ""),
+            "x": left + column * (node_width + column_gap),
+            "y": top + row * (node_height + row_gap),
+        }
+        nodes.append(node)
+        positions[node["id"]] = node
+
+    edges = []
+    for flow in flows:
+        source, target = positions.get(flow.get("source")), positions.get(flow.get("target"))
+        if not source or not target:
+            continue
+        forward = target["x"] > source["x"]
+        x1 = source["x"] + (node_width if forward else 0)
+        y1 = source["y"] + node_height / 2
+        x2 = target["x"] + (0 if forward else node_width)
+        y2 = target["y"] + node_height / 2
+        bend = max(30, abs(x2 - x1) * .42)
+        c1 = x1 + (bend if forward else -bend)
+        c2 = x2 - (bend if forward else -bend)
+        edges.append({
+            "id": flow.get("id", ""), "label": flow.get("label", ""),
+            "source": source["id"], "target": target["id"],
+            "path": f"M {x1:g} {y1:g} C {c1:g} {y1:g}, {c2:g} {y2:g}, {x2:g} {y2:g}",
+        })
+
+    threat_model = project.get("threat_model") if isinstance(project.get("threat_model"), dict) else {}
+    by_name = {str(item.get("name", "")).casefold(): item.get("id", "") for item in components}
+    candidates = []
+    events = threat_model.get("events", []) + threat_model.get("maestro_events", [])
+    for event in events[:80]:
+        related_ids = set()
+        if event.get("component_id"):
+            related_ids.add(str(event["component_id"]))
+        related_ids.update(str(item) for item in event.get("element_ids", []) if item)
+        jewel_name = str(event.get("related_crown_jewel", "")).strip()
+        if jewel_name and jewel_name.casefold() in by_name:
+            related_ids.add(by_name[jewel_name.casefold()])
+        candidates.append({
+            "id": event.get("id", ""),
+            "title": event.get("scenario") or event.get("element_name") or "Threat-model candidate",
+            "status": event.get("status", "Needs review"),
+            "framework": event.get("framework", "Threat Modeling"),
+            "component_ids": sorted(related_ids),
+        })
+    findings = project.get("findings")
+    hunt_findings = findings.get("findings", []) if isinstance(findings, dict) else []
+    for finding in hunt_findings[:80]:
+        related_ids = set()
+        for name in finding.get("related_crown_jewels", []):
+            component_id = by_name.get(str(name).casefold())
+            if component_id:
+                related_ids.add(component_id)
+        component_id = finding.get("component_id") or finding.get("asset_id")
+        if component_id:
+            related_ids.add(str(component_id))
+        candidates.append({
+            "id": finding.get("id", ""),
+            "title": finding.get("hypothesis") or finding.get("title") or "Hunt-plan lead",
+            "status": finding.get("status", "Needs review"),
+            "framework": "Hunt Planning",
+            "component_ids": sorted(related_ids),
+        })
+
+    rows = max(1, (len(nodes) + 3) // 4)
+    return {
+        "nodes": nodes, "edges": edges,
+        "width": left * 2 + 4 * node_width + 3 * column_gap,
+        "height": top * 2 + rows * node_height + max(0, rows - 1) * row_gap,
+        "flow_count": len(flows),
+        "omitted_components": max(0, len(components) - len(nodes)),
+        "omitted_flows": max(0, len(flows) - len(edges)),
+        "threat_candidates": candidates[:32],
+    }
 
 
 def _platform_admin_session(request: Request) -> dict | None:
@@ -589,11 +689,50 @@ def _catalog_storage_bytes() -> int:
     return total
 
 
-def _customer_dashboard(request: Request, session: dict, error: str = ""):
+def _customer_dashboard(request: Request, session: dict, error: str = "", status_code: int = 200):
+    projects = store.list_projects(session["tenant_id"])
+    totals = {"assets": 0, "crown_jewels": 0, "open_hunt_leads": 0, "hunt_plans": 0}
+    for item in projects:
+        project = store.get_project(item["id"], session["tenant_id"])
+        architecture = project.get("architecture", {}) if project else {}
+        components = architecture.get("components", []) if isinstance(architecture, dict) else []
+        findings = project.get("findings") if project else None
+        hunt_findings = findings.get("findings", []) if isinstance(findings, dict) else []
+        item["asset_count"] = len(components)
+        item["crown_jewel_count"] = sum(bool(component.get("crown_jewel")) for component in components)
+        item["hunt_lead_count"] = len(hunt_findings)
+        item["open_hunt_lead_count"] = sum(
+            str(lead.get("status", "Needs review")).casefold() in {"needs review", "open"}
+            for lead in hunt_findings
+        )
+        totals["assets"] += item["asset_count"]
+        totals["crown_jewels"] += item["crown_jewel_count"]
+        totals["open_hunt_leads"] += item["open_hunt_lead_count"]
+        totals["hunt_plans"] += bool(findings)
+        timestamp = int(item.get("updated_at") or 0)
+        item["updated_label"] = datetime.fromtimestamp(timestamp, timezone.utc).strftime("%b %d, %Y") if timestamp else "Recently"
+        if not item["has_architecture"]:
+            item["next_step_label"] = "Add architecture"
+            item["next_step_href"] = f"/projects/{item['id']}/sections/threat-modelling#diagram-upload"
+            item["activity_label"] = "Assessment created"
+        elif not item["crown_jewel_count"]:
+            item["next_step_label"] = "Mark crown jewels"
+            item["next_step_href"] = f"/projects/{item['id']}/sections/threat-modelling#architecture-panel"
+            item["activity_label"] = "Architecture ready for review"
+        elif not findings:
+            item["next_step_label"] = "Build hunt plan"
+            item["next_step_href"] = f"/projects/{item['id']}/sections/war-room"
+            item["activity_label"] = "Crown jewels selected"
+        else:
+            item["next_step_label"] = "Review hunt leads"
+            item["next_step_href"] = f"/projects/{item['id']}/sections/war-room#hunt-hypotheses"
+            item["activity_label"] = f"{len(hunt_findings)} hunt leads ready for review"
+    next_project = projects[0] if projects else None
     return templates.TemplateResponse(
         request=request,
         name="dashboard.html",
-        context={"session": session, "projects": store.list_projects(session["tenant_id"]), "error": error},
+        context={"session": session, "projects": projects, "risk_summary": totals, "next_project": next_project, "error": error},
+        status_code=status_code,
     )
 
 
@@ -747,7 +886,7 @@ def customer_workspace(request: Request):
 @app.get("/workspace/sections/{tab}", response_class=HTMLResponse)
 def open_workspace_section(
     request: Request, tab: str, error: str = "", notice: str = "",
-    dataset: str = "all", record_type: str = "all", q: str = "",
+    dataset: str = "all", record_type: str = "all", q: str = "", project_id: str = "",
 ):
     session = _session(request)
     if not session:
@@ -765,6 +904,16 @@ def open_workspace_section(
             name="blog.html",
             context={"session": session, "active_tab": "blog"},
         )
+    if tab in {"architecture-map", "asset-list", "crown-jewels"}:
+        projects = store.list_projects(session["tenant_id"])
+        if not projects:
+            return templates.TemplateResponse(
+                request=request,
+                name="workspace_discovery.html",
+                context={"session": session, "active_tab": tab, "project": None, "projects": []},
+            )
+        selected = project_id or projects[0]["id"]
+        return RedirectResponse(f"/projects/{selected}/sections/{tab}", status_code=303)
     projects = store.list_projects(session["tenant_id"])
     if not projects:
         return RedirectResponse("/workspace", status_code=303)
@@ -1279,12 +1428,7 @@ async def create_project(request: Request):
         raise HTTPException(status_code=403, detail="Request verification failed")
     name = str(form.get("name", "")).strip()
     if not name or len(name) > 120:
-        return templates.TemplateResponse(
-            request=request,
-            name="dashboard.html",
-            context={"session": session, "projects": store.list_projects(session["tenant_id"]), "error": "Assessment name must be 1–120 characters."},
-            status_code=400,
-        )
+        return _customer_dashboard(request, session, "Assessment name must be 1–120 characters.", status_code=400)
     project_id = store.create_project(session["tenant_id"], name)
     return RedirectResponse(f"/projects/{project_id}", status_code=303)
 
@@ -1448,7 +1592,10 @@ def project_page(
             **reference_context,
             "active_tab": active_tab,
             "assessment_tabs": ASSESSMENT_TABS,
+            "workspace_projects": store.list_projects(session["tenant_id"]),
             "crown_jewel_count": crown_jewel_count,
+            "architecture_map": _architecture_map_data(project) if active_tab == "architecture-map" else {},
+            "asset_components": project["architecture"].get("components", []),
             "telemetry_rows": telemetry_rows,
             "telemetry_counts": telemetry_counts(telemetry_rows),
             "telemetry_statuses": TELEMETRY_STATUSES,

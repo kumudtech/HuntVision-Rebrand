@@ -11,6 +11,8 @@ HuntVision includes open-source libraries and icon assets. Their licenses remain
 | Tesseract.js 7.0.0 and tesseract.js-core | Local OCR for image and scanned-PDF diagrams | Apache-2.0 | `js/vendor/tesseract-7.0.0/LICENSE.txt` and `THIRD-PARTY-NOTICES.txt` |
 | OpenCV.js 4.12.0 | Local image processing before OCR | Apache-2.0 | `js/vendor/opencv-4.12.0/LICENSE.txt` |
 | Lucide 1.72.0 icons | Cyber Simulation node icons | ISC; derived Feather icons retain MIT attribution | `assets/sim-icons/LICENSE` |
+| Inter variable font | Application typography | SIL Open Font License 1.1 | `app/static/fonts/inter-OFL.txt` |
+| JetBrains Mono variable font | Technical identifiers and code | SIL Open Font License 1.1 | `app/static/fonts/jetbrains-mono-OFL.txt` |
 
 MITRE ATT&CK, MITRE ATLAS, NIST, CISA KEV, CTID mappings, and Sigma rules are public reference data with their own terms and attribution. See the source-specific notices and usage descriptions in `README.md` and the data pages. The upstream HuntVision source attribution and reuse permission are recorded in `UPSTREAM_NOTICE.md`.
 

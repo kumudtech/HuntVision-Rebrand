@@ -1,0 +1,27 @@
+{% macro PageHeader(eyebrow, title, description='') %}
+<header class="ui-page-header"><div><div class="eyebrow">{{ eyebrow }}</div><h1>{{ title }}</h1>{% if description %}<p class="lede">{{ description }}</p>{% endif %}</div>{% if caller is defined %}<div class="ui-page-actions">{{ caller() }}</div>{% endif %}</header>
+{% endmacro %}
+
+{% macro Hero(eyebrow, title, description='', class_name='') %}
+<section class="ui-hero {{ class_name }}"><div class="eyebrow">{{ eyebrow }}</div><h2>{{ title }}</h2>{% if description %}<p>{{ description }}</p>{% endif %}{% if caller is defined %}<div class="ui-hero-actions">{{ caller() }}</div>{% endif %}</section>
+{% endmacro %}
+
+{% macro Card(title='', eyebrow='', class_name='') %}
+<section class="ui-card {{ class_name }}">{% if eyebrow %}<div class="eyebrow">{{ eyebrow }}</div>{% endif %}{% if title %}<h2>{{ title }}</h2>{% endif %}{% if caller is defined %}{{ caller() }}{% endif %}</section>
+{% endmacro %}
+
+{% macro Button(label, href='', kind='secondary', class_name='') %}
+{% if href %}<a class="button button-{{ kind }} {{ class_name }}" href="{{ href }}">{{ label }}</a>{% else %}<button class="button button-{{ kind }} {{ class_name }}" type="button">{{ label }}</button>{% endif %}
+{% endmacro %}
+
+{% macro StatusBadge(label, tone='neutral') %}
+<span class="ui-status-badge ui-status-{{ tone }}">{{ label }}</span>
+{% endmacro %}
+
+{% macro EmptyState(title, description, href='', action='') %}
+<section class="ui-empty-state"><span class="ui-empty-mark" aria-hidden="true">+</span><h2>{{ title }}</h2><p>{{ description }}</p>{% if href and action %}<a class="button button-primary" href="{{ href }}">{{ action }}</a>{% endif %}</section>
+{% endmacro %}
+
+{% macro DataTable(headers, rows, class_name='') %}
+<div class="ui-data-table-wrap"><table class="ui-data-table {{ class_name }}"><thead><tr>{% for header in headers %}<th scope="col">{{ header }}</th>{% endfor %}</tr></thead><tbody>{% for row in rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+{% endmacro %}

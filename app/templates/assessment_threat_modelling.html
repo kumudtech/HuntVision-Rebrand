@@ -2,7 +2,7 @@
   <h2>Threat Modeling</h2>
   <p class="muted">Upload an architecture, review its components and data flows, and mark the systems and data most critical to the customer. Choose threat references in Hunt Planning before generating the register if you need to pin an Enterprise ATT&amp;CK snapshot.</p>
 </section>
-<section class="panel upload-panel">
+<section class="panel upload-panel" id="diagram-upload">
   <div class="panel-title-row"><div><div class="eyebrow">STEP 01 · DIAGRAM</div><h2>Upload architecture</h2></div><span class="file-chip">draw.io · PDF · PNG · JPG · WebP</span></div>
   <p class="muted">Files are processed on this VPS. The original is discarded after extraction; only the reviewed structure is saved. PDF and image uploads use local English OCR, so check every suggested label.</p>
   <form action="/projects/{{ project.id }}/diagram" method="post" enctype="multipart/form-data" class="upload-form">

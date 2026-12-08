@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "ui_components.html" import PageHeader, EmptyState, Card %}
+{% block title %}{{ {'architecture-map':'Architecture Map','asset-list':'Asset List','crown-jewels':'Crown Jewels'}.get(active_tab, 'Discover') }} · HuntVision{% endblock %}
+{% block content %}
+{% set discovery_title = {'architecture-map':'Architecture Map','asset-list':'Asset List','crown-jewels':'Crown Jewels'}.get(active_tab, 'Discover') %}
+<div class="discovery-empty-page">
+  {{ PageHeader('DISCOVER YOUR ENVIRONMENT', discovery_title, 'These views are built from customer diagrams and analyst-reviewed assessment data.') }}
+  <div class="ui-card discovery-empty-card">
+    {{ EmptyState('Start with an architecture assessment', 'Upload a draw.io, PDF, or image diagram. HuntVision extracts a reviewable structure on this VPS; you confirm components before using the map, asset inventory, or crown-jewel view.', '/workspace#create-assessment', 'Create an assessment') }}
+  </div>
+  <section class="discovery-benefits" aria-label="What discovery views provide">
+    {% call Card('Architecture Map', '01 · RELATIONSHIPS', 'discovery-benefit') %}<p>Explore reviewed components and data paths together. Crown jewels and candidate threat prompts stay linked to the source architecture.</p>{% endcall %}
+    {% call Card('Asset List', '02 · INVENTORY', 'discovery-benefit') %}<p>Filter components by name, type, and trust zone. Review the details extracted from the diagram before treating them as accurate.</p>{% endcall %}
+    {% call Card('Crown Jewels', '03 · PRIORITIES', 'discovery-benefit') %}<p>See the systems and data the customer marked as most important, then use those selections to focus threat modeling and hunt planning.</p>{% endcall %}
+  </section>
+</div>
+{% endblock %}

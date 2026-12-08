@@ -482,3 +482,100 @@ if (sidebarToggle && sidebarOverlay && appSidebar) {
     if (window.innerWidth > 1100) setSidebarOpen(false);
   });
 }
+
+const desktopSidebarToggle = document.querySelector("[data-sidebar-collapse]");
+if (desktopSidebarToggle && appSidebar) {
+  let storedCollapsed = false;
+  try { storedCollapsed = localStorage.getItem("huntvision-sidebar-collapsed") === "true"; } catch { /* Use the expanded navigation when storage is unavailable. */ }
+  const applyCollapsed = collapsed => {
+    const desktop = window.innerWidth > 1100;
+    document.body.classList.toggle("sidebar-collapsed", Boolean(collapsed && desktop));
+    appSidebar.querySelectorAll(".sidebar-nav-group").forEach(group => {
+      const summary = group.querySelector(".sidebar-nav-label");
+      const label = group.querySelector(".sidebar-nav-label-copy");
+      if (summary && label) summary.title = collapsed && desktop ? label.textContent.trim() : "";
+    });
+    const expanded = !collapsed || !desktop;
+    desktopSidebarToggle.setAttribute("aria-expanded", String(expanded));
+    desktopSidebarToggle.setAttribute("aria-label", expanded ? "Collapse navigation" : "Expand navigation");
+    desktopSidebarToggle.title = expanded ? "Collapse navigation" : "Expand navigation";
+  };
+  applyCollapsed(storedCollapsed);
+  desktopSidebarToggle.addEventListener("click", () => {
+    storedCollapsed = !document.body.classList.contains("sidebar-collapsed");
+    try { localStorage.setItem("huntvision-sidebar-collapsed", String(storedCollapsed)); } catch { /* Keep the selected state for this page. */ }
+    applyCollapsed(storedCollapsed);
+  });
+  window.addEventListener("resize", () => applyCollapsed(storedCollapsed));
+}
+
+document.querySelectorAll("[data-architecture-map]").forEach(map => {
+  const nodes = [...map.querySelectorAll(".architecture-map-node")];
+  const edges = [...map.querySelectorAll(".architecture-map-edges path")];
+  const candidates = [...map.querySelectorAll("[data-map-candidate]")];
+  const noRelated = map.querySelector("[data-map-no-related]");
+  const detailFields = Object.fromEntries([...map.querySelectorAll("[data-map-detail]")].map(element => [element.dataset.mapDetail, element]));
+  const chooseNode = node => {
+    const componentId = node.dataset.componentId || "";
+    nodes.forEach(item => {
+      const selected = item === node;
+      item.classList.toggle("is-selected", selected);
+      item.setAttribute("aria-pressed", String(selected));
+    });
+    for (const [key, field] of Object.entries(detailFields)) {
+      const value = key === "priority" ? (node.dataset.crownJewel === "true" ? "Crown jewel" : "Standard component") : node.dataset[key.replace(/-([a-z])/g, (_, char) => char.toUpperCase())];
+      if (value !== undefined) field.textContent = value || "Not specified";
+    }
+    edges.forEach(edge => edge.classList.toggle("is-related", edge.dataset.source === componentId || edge.dataset.target === componentId));
+    let visibleCount = 0;
+    candidates.forEach(candidate => {
+      const related = (candidate.dataset.componentIds || "").split(",").filter(Boolean).includes(componentId);
+      candidate.hidden = !related;
+      if (related) visibleCount += 1;
+    });
+    if (noRelated) noRelated.hidden = visibleCount > 0 || candidates.length === 0;
+  };
+  nodes.forEach(node => {
+    node.addEventListener("click", () => chooseNode(node));
+    node.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") { event.preventDefault(); chooseNode(node); }
+    });
+  });
+  if (nodes[0]) chooseNode(nodes[0]);
+});
+
+document.querySelectorAll(".asset-inventory-card").forEach(card => {
+  const search = card.querySelector("[data-asset-search]");
+  const kind = card.querySelector("[data-asset-kind]");
+  const rows = [...card.querySelectorAll("[data-asset-row]")];
+  const count = card.querySelector("[data-asset-count]");
+  const empty = card.querySelector("[data-asset-empty]");
+  const filter = () => {
+    const query = (search?.value || "").trim().toLocaleLowerCase();
+    const selectedKind = (kind?.value || "").toLocaleLowerCase();
+    let visible = 0;
+    rows.forEach(row => {
+      const matches = (!query || (row.dataset.assetSearchValue || "").includes(query)) && (!selectedKind || row.dataset.assetKindValue === selectedKind);
+      row.hidden = !matches;
+      if (matches) visible += 1;
+    });
+    if (count) count.textContent = String(visible);
+    if (empty) empty.hidden = visible > 0;
+  };
+  search?.addEventListener("input", filter);
+  kind?.addEventListener("change", filter);
+  filter();
+});
+
+const syncLibraryNav = () => {
+  if (!window.location.pathname.includes("/workspace/sections/data")) return;
+  const anchor = window.location.hash.replace(/^#/, "") || "reference-snapshots";
+  document.querySelectorAll("[data-nav-anchor]").forEach(link => {
+    const active = link.dataset.navAnchor === anchor;
+    link.classList.toggle("is-active", active);
+    if (active) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  });
+};
+syncLibraryNav();
+window.addEventListener("hashchange", syncLibraryNav);

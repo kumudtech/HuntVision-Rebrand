@@ -1,0 +1,45 @@
+{% from "ui_components.html" import PageHeader, EmptyState, StatusBadge %}
+<section class="discovery-view architecture-view">
+  {% call PageHeader('DISCOVER · ARCHITECTURE', 'Architecture Map', 'Explore the reviewed components and connections parsed from this assessment. Select a component to inspect its details and related review leads.') %}
+    {% if workspace_projects|length > 1 %}<form class="assessment-switcher" method="get" action="/workspace/sections/architecture-map"><label for="map-assessment-select">Assessment</label><select id="map-assessment-select" name="project_id" onchange="this.form.submit()">{% for item in workspace_projects %}<option value="{{ item.id }}"{% if item.id == project.id %} selected{% endif %}>{{ item.name }}</option>{% endfor %}</select><noscript><button class="button button-secondary" type="submit">Open assessment</button></noscript></form>{% endif %}
+  {% endcall %}
+  {% if architecture_map.nodes %}
+  <div class="architecture-map-shell" data-architecture-map>
+    <div class="architecture-map-toolbar"><div><span class="map-legend-dot"></span>{{ architecture_map.nodes|length }} components <span aria-hidden="true">·</span> {{ architecture_map.edges|length }} connections</div><a href="{{ project_url }}/sections/threat-modelling#architecture-panel">Review architecture details <span aria-hidden="true">→</span></a></div>
+    <div class="architecture-map-layout">
+      <div class="architecture-map-scroll" tabindex="0" aria-label="Scrollable architecture diagram">
+        <svg class="architecture-map-canvas" viewBox="0 0 {{ architecture_map.width }} {{ architecture_map.height }}" width="{{ architecture_map.width }}" height="{{ architecture_map.height }}" role="group" aria-label="Architecture components and data flow connections">
+          <defs><marker id="map-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#8296b2"/></marker><clipPath id="map-node-name-clip"><rect x="13" y="29" width="192" height="21"/></clipPath></defs>
+          <g class="architecture-map-edges" aria-hidden="true">{% for edge in architecture_map.edges %}<path d="{{ edge.path }}" marker-end="url(#map-arrow)" data-source="{{ edge.source }}" data-target="{{ edge.target }}"><title>{{ edge.label or 'Architecture flow' }}</title></path>{% endfor %}</g>
+          {% for node in architecture_map.nodes %}
+          <g class="architecture-map-node{% if node.crown_jewel %} is-crown-jewel{% endif %}{% if node.internet_exposed %} is-internet-exposed{% endif %}{% if loop.first %} is-selected{% endif %}" transform="translate({{ node.x }} {{ node.y }})" data-component-id="{{ node.id }}" data-name="{{ node.name }}" data-kind="{{ node.kind }}" data-trust-zone="{{ node.trust_zone or 'Not specified' }}" data-data-sensitivity="{{ node.data_sensitivity or 'Not specified' }}" data-authentication="{{ node.authentication or 'Not specified' }}" data-crown-jewel="{{ 'true' if node.crown_jewel else 'false' }}" data-details="{{ node.details or 'No additional component notes were provided.' }}" role="button" tabindex="0" aria-pressed="{{ 'true' if loop.first else 'false' }}" aria-label="{{ node.name }}, {{ node.kind }}{% if node.crown_jewel %}, crown jewel{% endif %}{% if node.internet_exposed %}, internet exposed{% endif %}">
+            <title>{{ node.name }}</title><rect class="architecture-node-surface" x="0" y="0" width="218" height="76" rx="11"/><text class="architecture-node-kind" x="13" y="19">{{ node.kind }}</text><text class="architecture-node-name" x="13" y="42" clip-path="url(#map-node-name-clip)">{{ node.name }}</text>
+            {% if node.crown_jewel %}<text class="architecture-node-tag crown" x="13" y="62">CROWN JEWEL</text>{% endif %}{% if node.internet_exposed %}<text class="architecture-node-tag exposure" x="115" y="62">EXTERNAL</text>{% endif %}
+          </g>
+          {% endfor %}
+        </svg>
+      </div>
+      <aside class="architecture-map-inspector" aria-label="Selected component details">
+        {% set selected_node = architecture_map.nodes[0] %}
+        <div class="eyebrow">SELECTED COMPONENT</div>
+        <h2 data-map-detail="name">{{ selected_node.name }}</h2>
+        <p class="map-inspector-kind" data-map-detail="kind">{{ selected_node.kind }}</p>
+        <dl class="map-inspector-facts">
+          <div><dt>Trust zone</dt><dd data-map-detail="trust-zone">{{ selected_node.trust_zone or 'Not specified' }}</dd></div>
+          <div><dt>Data sensitivity</dt><dd data-map-detail="data-sensitivity">{{ selected_node.data_sensitivity or 'Not specified' }}</dd></div>
+          <div><dt>Authentication</dt><dd data-map-detail="authentication">{{ selected_node.authentication or 'Not specified' }}</dd></div>
+          <div><dt>Priority</dt><dd data-map-detail="priority">{{ 'Crown jewel' if selected_node.crown_jewel else 'Standard component' }}</dd></div>
+        </dl>
+        <p class="map-inspector-description" data-map-detail="details">{{ selected_node.details or 'No additional component notes were provided.' }}</p>
+        <div class="map-related-leads"><h3>Related review leads</h3>
+          <ul>{% for candidate in architecture_map.threat_candidates %}<li data-map-candidate data-component-ids="{{ candidate.component_ids|join(',') }}"><strong>{{ candidate.title }}</strong><span>{{ candidate.framework }} · {{ candidate.status }}</span></li>{% else %}<li class="map-no-leads">No threat-model or hunt-plan leads are saved yet.</li>{% endfor %}</ul><p class="map-no-related" data-map-no-related hidden>No saved review leads are linked to this component.</p>
+        </div>
+        <a class="map-inspector-link" href="{{ project_url }}/sections/threat-modelling">Open threat review <span aria-hidden="true">→</span></a>
+      </aside>
+    </div>
+    {% if architecture_map.omitted_components or architecture_map.omitted_flows %}<p class="architecture-map-limit">This visual is limited to 32 components for readability. The complete inventory remains available in Asset List.{% if architecture_map.omitted_flows %} {{ architecture_map.omitted_flows }} connections to hidden components are not drawn.{% endif %}</p>{% endif %}
+  </div>
+  {% else %}
+  <div class="ui-card discovery-empty-card">{{ EmptyState('No reviewed architecture yet', 'Upload and review a diagram before using the map. Imported labels and connections are suggestions until a customer analyst confirms them.', project_url ~ '/sections/threat-modelling#diagram-upload', 'Upload architecture') }}</div>
+  {% endif %}
+</section>

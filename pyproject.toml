@@ -26,4 +26,4 @@ dependencies = [
 include = ["app*"]
 
 [tool.setuptools.package-data]
-app = ["templates/*.html", "static/*"]
+app = ["templates/*.html", "static/*", "static/fonts/*"]
