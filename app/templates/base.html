@@ -4,81 +4,86 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}HuntVision{% endblock %}</title>
-  <link rel="stylesheet" href="/static/style.css?v=huntvision-huntplanning-1">
-  <script src="/static/app.js?v=huntvision-blog-1" defer></script>
+  <link rel="stylesheet" href="/static/style.css?v=huntvision-left-rail-1">
+  <script src="/static/app.js?v=huntvision-left-rail-1" defer></script>
 </head>
-<body>
-  <header class="site-header">
-  <div class="topbar">
-    <a class="brand" href="{{ '/workspace' if session else '/' }}" aria-label="HuntVision home"><span class="brand-mark">H</span><span class="brand-lockup"><span class="brand-name">Hunt<span class="brand-accent">Vision</span></span><small class="brand-caption">THREAT HUNTING · THREAT MODELING</small></span></a>
-    <div class="topbar-right">
-      <details class="frameworks-control">
-        <summary aria-label="Frameworks and reference sources">
-          <span class="frameworks-control-icon" aria-hidden="true">◈</span>
-          <span class="frameworks-control-label">Frameworks</span>
-          <span class="frameworks-control-caret" aria-hidden="true">⌄</span>
-        </summary>
-        <div class="frameworks-popover">
-          <header class="frameworks-popover-heading">
-            <div class="eyebrow">THE HUNTVISION METHOD MAP</div>
-            <h2>Frameworks behind the hunt</h2>
-            <p>Threat modeling, adversary context, control review, and supporting intelligence—together in one analyst workflow.</p>
-          </header>
-          <div class="frameworks-columns">
-            <section class="framework-group">
-              <div class="framework-group-heading"><span>01</span><h3>Threat frameworks &amp; methods</h3></div>
-              <article class="framework-item"><strong>MITRE ATT&amp;CK</strong><span>Enterprise · ICS · Mobile</span><small>Adversary tactics and techniques that inform hunt leads.</small></article>
-              <article class="framework-item"><strong>MITRE ATLAS</strong><span>AI &amp; machine learning</span><small>AI-focused adversary techniques and case-study context.</small></article>
-              <article class="framework-item"><strong>STRIDE-LM</strong><span>Architecture-led modeling</span><small>Structured threat candidates for components and paths.</small></article>
-              <article class="framework-item"><strong>CSA MAESTRO</strong><span>Seven-layer AI model</span><small>Optional layer prompts for AI-system components.</small></article>
-            </section>
-            <section class="framework-group">
-              <div class="framework-group-heading"><span>02</span><h3>Control review &amp; references</h3></div>
-              <article class="framework-item"><strong>NIST SP 800-53 Rev. 5</strong><span>Control catalog</span><small>Customer-recorded maturity and evidence notes; not a certification.</small></article>
-              <article class="framework-item"><strong>CSA-inspired threat cards</strong><span>Threat · Vulnerability · Control · Asset · Impact</span><small>Analyst review prompts for each modeled threat candidate.</small></article>
-              <article class="framework-item"><strong>CTID mappings</strong><span>ATT&amp;CK · NIST · CVE</span><small>Reference associations to support analyst investigation.</small></article>
-              <article class="framework-item"><strong>CISA KEV</strong><span>Known exploited vulnerabilities</span><small>Public CVE reference feed; does not confirm customer exposure.</small></article>
-              <article class="framework-item"><strong>SigmaHQ</strong><span>Detection-rule references</span><small>Tagged rule metadata for analysts; rules are not executed.</small></article>
-            </section>
-          </div>
-          <p class="frameworks-popover-note">Admins sync versioned catalogs, and assessments record the snapshots used. These references provide analyst leads; they do not prove observed activity, customer exposure, implemented controls, or compliance.</p>
-        </div>
-      </details>
-      <label class="theme-control"><span>Brand</span><select id="theme-select" aria-label="Brand colour theme"><option value="azure">AI Agents 007</option><option value="crimson">KIS</option></select></label>
-      {% if session %}
-      <span class="tenant-label">{{ 'PLATFORM ADMIN' if session.role == 'platform_admin' else session.tenant_name }}</span>
-      <span class="user-label">{{ session.username }}</span>
-      <a class="account-security-link" href="/account/security"{% if request.url.path == '/account/security' %} aria-current="page"{% endif %}><span class="account-security-full">Change password</span><span class="account-security-short">Password</span></a>
-      <form action="/logout" method="post" class="inline-form">
-        <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
-        <button class="button button-quiet" type="submit">Sign out</button>
-      </form>
+<body{% if session %} class="authenticated-shell"{% endif %}>
+{% if session %}
+{% set section_base = '/projects/' ~ (current_project_id|default('')) ~ '/sections/' if current_project_id|default('') else '/workspace/sections/' %}
+{% set active_key = active_tab|default('') %}
+<div class="app-frame">
+  <aside class="app-sidebar" id="app-sidebar" aria-label="HuntVision navigation">
+    <a class="brand sidebar-brand" href="{{ '/platform' if session.role == 'platform_admin' else '/workspace' }}" aria-label="HuntVision home">
+      <span class="brand-mark">H</span>
+      <span class="brand-lockup"><span class="brand-name">Hunt<span class="brand-accent">Vision</span></span><small class="brand-caption">THREAT HUNTING · THREAT MODELING</small></span>
+    </a>
+
+    <div class="sidebar-tenant">
+      <span class="sidebar-tenant-mark" aria-hidden="true">{{ 'P' if session.role == 'platform_admin' else (session.tenant_name[:1]|upper) }}</span>
+      <span><small>{{ 'PLATFORM CONSOLE' if session.role == 'platform_admin' else 'CUSTOMER WORKSPACE' }}</small><strong>{{ 'Platform operations' if session.role == 'platform_admin' else session.tenant_name }}</strong></span>
+    </div>
+
+    {% if session.role == 'platform_admin' %}
+    <nav class="sidebar-nav" aria-label="Platform menu">
+      <div class="sidebar-nav-label">OPERATIONS</div>
+      <a class="sidebar-link{% if request.url.path == '/platform' %} is-active{% endif %}" href="/platform"{% if request.url.path == '/platform' %} aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true">▦</span><span>Customer workspaces</span></a>
+      <a class="sidebar-link{% if request.url.path == '/platform/users' %} is-active{% endif %}" href="/platform/users"{% if request.url.path == '/platform/users' %} aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true">♙</span><span>User management</span></a>
+      <a class="sidebar-link{% if active_key == 'data' and request.url.path.startswith('/workspace/sections/data') %} is-active{% endif %}" href="/workspace/sections/data"{% if active_key == 'data' and request.url.path.startswith('/workspace/sections/data') %} aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true">◈</span><span>Threat Library &amp; sync</span></a>
+      <div class="sidebar-nav-label sidebar-nav-label-spaced">RESEARCH</div>
+      <a class="sidebar-link{% if active_key == 'blog' %} is-active{% endif %}" href="/workspace/sections/blog"{% if active_key == 'blog' %} aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true">▤</span><span>Blog</span></a>
+    </nav>
+    {% else %}
+    <nav class="sidebar-nav" aria-label="Workspace menu">
+      <div class="sidebar-nav-label">HUNT WORKSPACE</div>
+      <a class="sidebar-link{% if request.url.path in ['/', '/workspace'] %} is-active{% endif %}" href="/workspace"{% if request.url.path in ['/', '/workspace'] %} aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true">⌂</span><span>Assessments</span></a>
+      <a class="sidebar-link{% if active_key == 'data' and request.url.path.startswith('/workspace/sections/data') %} is-active{% endif %}" href="/workspace/sections/data"{% if active_key == 'data' and request.url.path.startswith('/workspace/sections/data') %} aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true">◈</span><span>Threat Library</span></a>
+      {% for key, label, icon in [('war-room','Hunt Planning','⌕'), ('threat-modelling','Threat Modeling','⌬'), ('cyber-simulation','Tabletop Exercise','◎'), ('reports','Reports','▧')] %}
+      <a class="sidebar-link{% if active_key == key %} is-active{% endif %}" href="{{ section_base ~ key }}"{% if active_key == key %} aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true">{{ icon }}</span><span>{{ label }}</span></a>
+      {% endfor %}
+      <a class="sidebar-link{% if active_key == 'blog' %} is-active{% endif %}" href="/workspace/sections/blog"{% if active_key == 'blog' %} aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true">▤</span><span>Blog</span></a>
+
+      <div class="sidebar-nav-label sidebar-nav-label-spaced">WORKSPACE ACCESS</div>
+      {% if session.role == 'admin' %}
+      <a class="sidebar-link{% if request.url.path == '/workspace/team' %} is-active{% endif %}" href="/workspace/team"{% if request.url.path == '/workspace/team' %} aria-current="page"{% endif %}><span class="sidebar-icon" aria-hidden="true">♧</span><span>User management</span></a>
+      {% else %}
+      <span class="sidebar-link sidebar-link-disabled" aria-disabled="true" title="Available to workspace and platform administrators"><span class="sidebar-icon" aria-hidden="true">♧</span><span>User management</span><small>ADMIN</small></span>
       {% endif %}
+    </nav>
+    {% endif %}
+
+    <div class="sidebar-bottom">
+      <a class="sidebar-account-link{% if request.url.path == '/account/security' %} is-active{% endif %}" href="/account/security"><span class="sidebar-icon" aria-hidden="true">⚙</span><span>Password &amp; security</span></a>
+      <div class="sidebar-user"><span class="sidebar-user-avatar" aria-hidden="true">{{ session.username[:1]|upper }}</span><span class="sidebar-user-copy"><strong>{{ session.username }}</strong><small>{{ 'Platform administrator' if session.role == 'platform_admin' else ('Workspace administrator' if session.role == 'admin' else 'Analyst') }}</small></span></div>
+    </div>
+  </aside>
+  <button class="sidebar-overlay" type="button" data-sidebar-close aria-label="Close navigation" hidden></button>
+
+  <div class="app-main">
+    <header class="site-header">
+      <div class="topbar">
+        <button class="sidebar-toggle" type="button" data-sidebar-toggle aria-controls="app-sidebar" aria-expanded="false" aria-label="Open navigation"><span aria-hidden="true">☰</span></button>
+        <div class="topbar-context"><span>{{ 'PLATFORM OPERATIONS' if session.role == 'platform_admin' else session.tenant_name }}</span><strong>{{ project.name if project is defined else ('Customer workspaces' if session.role == 'platform_admin' else 'Hunt workspace') }}</strong></div>
+        <div class="topbar-right">
+          {% include "frameworks_control.html" %}
+          <label class="theme-control"><span>Brand</span><select id="theme-select" aria-label="Brand colour theme"><option value="azure">AI Agents 007</option><option value="crimson">KIS</option></select></label>
+          <span class="tenant-label">{{ 'PLATFORM ADMIN' if session.role == 'platform_admin' else session.tenant_name }}</span>
+          <form action="/logout" method="post" class="inline-form"><input type="hidden" name="csrf_token" value="{{ session.csrf_token }}"><button class="button button-quiet" type="submit">Sign out</button></form>
+        </div>
+      </div>
+    </header>
+{% else %}
+<header class="site-header">
+  <div class="topbar">
+    <a class="brand" href="/" aria-label="HuntVision home"><span class="brand-mark">H</span><span class="brand-lockup"><span class="brand-name">Hunt<span class="brand-accent">Vision</span></span><small class="brand-caption">THREAT HUNTING · THREAT MODELING</small></span></a>
+    <div class="topbar-right">
+      {% include "frameworks_control.html" %}
+      <label class="theme-control"><span>Brand</span><select id="theme-select" aria-label="Brand colour theme"><option value="azure">AI Agents 007</option><option value="crimson">KIS</option></select></label>
     </div>
   </div>
-  {% if session %}
-  {% set section_base = '/projects/' ~ current_project_id ~ '/sections/' if current_project_id else '/workspace/sections/' %}
-  <nav class="global-nav" aria-label="Main navigation">
-    {% for key, label in [('data','Threat Library'), ('war-room','Hunt Planning'), ('threat-modelling','Threat Modeling'), ('cyber-simulation','Tabletop Exercise'), ('blog','Blog')] %}
-    <a href="{{ '/workspace/sections/blog' if key == 'blog' else ('/workspace/sections/data' if key == 'data' else section_base ~ key) }}"{% if active_tab == key and (key != 'data' or request.url.path.startswith('/workspace/sections/data')) %} aria-current="page"{% endif %}>{{ label }}</a>
-    {% endfor %}
-    <span class="global-nav-divider" aria-hidden="true"></span>
-    {% if session.role == 'platform_admin' %}
-    <a href="/platform/users"{% if request.url.path in ['/platform', '/platform/users'] %} aria-current="page"{% endif %}>User Management</a>
-    {% elif session.role == 'admin' %}
-    <a href="/workspace/team"{% if request.url.path == '/workspace/team' %} aria-current="page"{% endif %}>User Management</a>
-    {% else %}
-    <span class="global-nav-disabled" aria-disabled="true" title="Available to workspace and platform administrators">User Management <small>Admin only</small></span>
-    {% endif %}
-  </nav>
-  {% endif %}
-  </header>
-  <main class="page-shell">
-    {% block content %}{% endblock %}
-  </main>
-  <footer class="footer">
-    <span>HuntVision · Architecture-led threat hunting</span>
-    <span>Private by default · Analyst review required</span>
-  </footer>
+</header>
+{% endif %}
+<main class="page-shell">{% block content %}{% endblock %}</main>
+<footer class="footer"><span>HuntVision · Architecture-led threat hunting</span><span>Private by default · Analyst review required</span></footer>
+{% if session %}</div></div>{% endif %}
 </body>
 </html>

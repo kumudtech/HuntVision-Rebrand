@@ -11,8 +11,6 @@
   </section>
   {% if error %}<div class="notice notice-error" role="alert">{{ error }}</div>{% endif %}
   {% if notice %}<div class="notice notice-success" role="status">{{ notice }}</div>{% endif %}
-  {% include "platform_manage_nav.html" %}
-
   <section class="customer-user-directory" aria-label="Customer accounts">
     {% if tenants %}
       {% for tenant in tenants %}

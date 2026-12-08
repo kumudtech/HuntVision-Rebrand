@@ -458,3 +458,27 @@ document.querySelectorAll("[data-customer-directory]").forEach(directory => {
   sort.addEventListener("change", refreshDirectory);
   refreshDirectory();
 });
+
+const sidebarToggle = document.querySelector("[data-sidebar-toggle]");
+const sidebarOverlay = document.querySelector("[data-sidebar-close]");
+const appSidebar = document.getElementById("app-sidebar");
+if (sidebarToggle && sidebarOverlay && appSidebar) {
+  const setSidebarOpen = open => {
+    document.body.classList.toggle("sidebar-open", open);
+    sidebarToggle.setAttribute("aria-expanded", String(open));
+    sidebarToggle.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
+    sidebarOverlay.hidden = !open;
+  };
+  sidebarToggle.addEventListener("click", () => setSidebarOpen(sidebarToggle.getAttribute("aria-expanded") !== "true"));
+  sidebarOverlay.addEventListener("click", () => setSidebarOpen(false));
+  appSidebar.querySelectorAll("a").forEach(link => link.addEventListener("click", () => setSidebarOpen(false)));
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && sidebarToggle.getAttribute("aria-expanded") === "true") {
+      setSidebarOpen(false);
+      sidebarToggle.focus();
+    }
+  });
+  window.addEventListener("resize", () => {
+    if (window.innerWidth > 980) setSidebarOpen(false);
+  });
+}
