@@ -47,6 +47,7 @@ Threat Modeling and Cyber Simulation pages use a restrained background drawing a
 out in Windows High Contrast (forced colours) and when printing.
 
 For bundled software licenses and the rationale for retaining or integrating other products, see [Third-party notices](THIRD_PARTY_NOTICES.md) and the [component alternatives review](docs/COMPONENT_DECISIONS.md).
+The current source-review findings and pre-pilot work are recorded in [Security review](docs/SECURITY_REVIEW.md).
 
 ## Local prototype sign-in
 
