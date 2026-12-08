@@ -263,7 +263,7 @@
           ? `${row.cells[0].textContent.trim()} · pinned framework reference`
           : "Pinned framework reference";
         fields.replaceChildren();
-        row.cells.forEach((cell, index) => {
+        [...row.cells].forEach((cell, index) => {
           if (!cell.textContent.trim() || index === Math.min(1, row.cells.length - 1)) return;
           const term = document.createElement("dt");
           term.textContent = headers[index]?.dataset.wrSortLabel || headers[index]?.textContent.trim() || `Field ${index + 1}`;
