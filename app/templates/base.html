@@ -33,7 +33,7 @@
 {% if session %}
 {% set section_base = '/projects/' ~ (current_project_id|default('')) ~ '/sections/' if current_project_id|default('') else '/workspace/sections/' %}
 {% set active_key = active_tab|default('') %}
-{% set page_titles = {'architecture-map':'Architecture Map','asset-list':'Asset List','crown-jewels':'Crown Jewels','data':'Threat Library','war-room':'Hunt Plans','threat-modelling':'Threat Models','cyber-simulation':'Tabletop Exercise','reports':'Assessment Reports','blog':'Blog'} %}
+{% set page_titles = {'architecture-map':'Architecture Map','asset-list':'Asset List','crown-jewels':'Crown Jewels','data':'Threat Library','war-room':'Hunt Planning','threat-modelling':'Threat Models','cyber-simulation':'Tabletop Exercise','reports':'Assessment Reports','blog':'Blog'} %}
 {% if request.url.path == '/platform' %}
   {% set page_title = 'Customer workspaces' %}
 {% elif request.url.path in ['/platform/users', '/workspace/team'] %}
@@ -65,6 +65,9 @@
           <a class="sidebar-link{% if request.url.path == '/platform/users' %} is-active{% endif %}" href="/platform/users"{% if request.url.path == '/platform/users' %} aria-current="page"{% endif %} title="User management"><span class="sidebar-icon"><svg class="icon-svg" aria-hidden="true"><use href="#i-users"/></svg></span><span class="sidebar-link-copy">User management</span></a>
         </div>
       </details>
+      {% if project is defined %}
+      <a class="sidebar-link{% if active_key == 'war-room' %} is-active{% endif %}" href="/projects/{{ project.id }}/sections/war-room"{% if active_key == 'war-room' %} aria-current="page"{% endif %} title="Hunt Planning"><span class="sidebar-icon"><svg class="icon-svg" aria-hidden="true"><use href="#i-hunt"/></svg></span><span class="sidebar-link-copy">Hunt Planning</span></a>
+      {% endif %}
       <details class="sidebar-nav-group" data-rail-group="LIBRARY" name="platform-navigation"{% if active_key == 'data' %} open{% endif %}>
         <summary class="sidebar-nav-label"><span class="sidebar-group-icon"><svg class="icon-svg" aria-hidden="true"><use href="#i-library"/></svg></span><span class="sidebar-nav-label-copy">Library</span><span class="sidebar-nav-chevron"><svg class="icon-svg" aria-hidden="true"><use href="#i-chevron"/></svg></span></summary>
         <div class="sidebar-nav-items"><a class="sidebar-link{% if active_key == 'data' %} is-active{% endif %}" href="/workspace/sections/data#reference-snapshots"{% if active_key == 'data' %} aria-current="page"{% endif %} title="Threat Library"><span class="sidebar-icon"><svg class="icon-svg" aria-hidden="true"><use href="#i-library"/></svg></span><span class="sidebar-link-copy">Threat Library</span></a><a class="sidebar-link" data-nav-anchor="library-glossary" href="/workspace/sections/data#library-glossary" title="Glossary"><span class="sidebar-icon"><svg class="icon-svg" aria-hidden="true"><use href="#i-glossary"/></svg></span><span class="sidebar-link-copy">Glossary</span></a></div>
@@ -97,14 +100,7 @@
           <a class="sidebar-link{% if active_key == 'blog' %} is-active{% endif %}" href="/workspace/sections/blog"{% if active_key == 'blog' %} aria-current="page"{% endif %} title="Blog"><span class="sidebar-icon"><svg class="icon-svg" aria-hidden="true"><use href="#i-article"/></svg></span><span class="sidebar-link-copy">Blog</span></a>
         </div>
       </details>
-      <details class="sidebar-nav-group" data-rail-group="HUNT" name="workspace-navigation"{% if active_key == 'war-room' %} open{% endif %}>
-        <summary class="sidebar-nav-label"><span class="sidebar-group-icon"><svg class="icon-svg" aria-hidden="true"><use href="#i-hunt"/></svg></span><span class="sidebar-nav-label-copy">Hunt</span><span class="sidebar-nav-chevron"><svg class="icon-svg" aria-hidden="true"><use href="#i-chevron"/></svg></span></summary>
-        <div class="sidebar-nav-items">
-          <a class="sidebar-link{% if active_key == 'war-room' %} is-active{% endif %}" href="{{ section_base ~ 'war-room' }}"{% if active_key == 'war-room' %} aria-current="page"{% endif %} title="Hunt Plans"><span class="sidebar-icon"><svg class="icon-svg" aria-hidden="true"><use href="#i-hunt"/></svg></span><span class="sidebar-link-copy">Hunt Plans</span></a>
-          <a class="sidebar-link" href="{{ section_base ~ 'war-room#hunt-technique-map' }}" title="ATT&amp;CK and ATLAS Coverage"><span class="sidebar-icon"><svg class="icon-svg" aria-hidden="true"><use href="#i-target"/></svg></span><span class="sidebar-link-copy">ATT&amp;CK / ATLAS Coverage</span></a>
-          <a class="sidebar-link" href="{{ section_base ~ 'war-room#telemetry-checklist' }}" title="Detection References"><span class="sidebar-icon"><svg class="icon-svg" aria-hidden="true"><use href="#i-assets"/></svg></span><span class="sidebar-link-copy">Detection References</span></a>
-        </div>
-      </details>
+      <a class="sidebar-link{% if active_key == 'war-room' %} is-active{% endif %}" href="{{ section_base ~ 'war-room' }}"{% if active_key == 'war-room' %} aria-current="page"{% endif %} title="Hunt Planning"><span class="sidebar-icon"><svg class="icon-svg" aria-hidden="true"><use href="#i-hunt"/></svg></span><span class="sidebar-link-copy">Hunt Planning</span></a>
       <details class="sidebar-nav-group" data-rail-group="PRIORITISE" name="workspace-navigation">
         <summary class="sidebar-nav-label"><span class="sidebar-group-icon"><svg class="icon-svg" aria-hidden="true"><use href="#i-target"/></svg></span><span class="sidebar-nav-label-copy">Prioritise</span><span class="sidebar-nav-chevron"><svg class="icon-svg" aria-hidden="true"><use href="#i-chevron"/></svg></span></summary>
         <div class="sidebar-nav-items">
