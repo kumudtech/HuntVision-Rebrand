@@ -66,7 +66,7 @@
         </div>
       </details>
       {% if project is defined %}
-      <a class="sidebar-link{% if active_key == 'war-room' %} is-active{% endif %}" href="/projects/{{ project.id }}/sections/war-room"{% if active_key == 'war-room' %} aria-current="page"{% endif %} title="Hunt Planning"><span class="sidebar-icon"><svg class="icon-svg" aria-hidden="true"><use href="#i-hunt"/></svg></span><span class="sidebar-link-copy">Hunt Planning</span></a>
+      <a class="sidebar-link sidebar-link-hunt{% if active_key == 'war-room' %} is-active{% endif %}" href="/projects/{{ project.id }}/sections/war-room"{% if active_key == 'war-room' %} aria-current="page"{% endif %} title="Hunt Planning"><span class="sidebar-icon"><svg class="icon-svg" aria-hidden="true"><use href="#i-hunt"/></svg></span><span class="sidebar-link-copy">Hunt Planning</span>{% if active_key == 'war-room' and hunt_matrix is defined %}<span class="sidebar-link-count" aria-label="{{ hunt_matrix.technique_count }} candidate techniques">{{ hunt_matrix.technique_count }}</span>{% endif %}<span class="sidebar-link-arrow" aria-hidden="true">→</span></a>
       {% endif %}
       <details class="sidebar-nav-group" data-rail-group="LIBRARY" name="platform-navigation"{% if active_key == 'data' %} open{% endif %}>
         <summary class="sidebar-nav-label"><span class="sidebar-group-icon"><svg class="icon-svg" aria-hidden="true"><use href="#i-library"/></svg></span><span class="sidebar-nav-label-copy">Library</span><span class="sidebar-nav-chevron"><svg class="icon-svg" aria-hidden="true"><use href="#i-chevron"/></svg></span></summary>
@@ -100,7 +100,7 @@
           <a class="sidebar-link{% if active_key == 'blog' %} is-active{% endif %}" href="/workspace/sections/blog"{% if active_key == 'blog' %} aria-current="page"{% endif %} title="Blog"><span class="sidebar-icon"><svg class="icon-svg" aria-hidden="true"><use href="#i-article"/></svg></span><span class="sidebar-link-copy">Blog</span></a>
         </div>
       </details>
-      <a class="sidebar-link{% if active_key == 'war-room' %} is-active{% endif %}" href="{{ section_base ~ 'war-room' }}"{% if active_key == 'war-room' %} aria-current="page"{% endif %} title="Hunt Planning"><span class="sidebar-icon"><svg class="icon-svg" aria-hidden="true"><use href="#i-hunt"/></svg></span><span class="sidebar-link-copy">Hunt Planning</span></a>
+      <a class="sidebar-link sidebar-link-hunt{% if active_key == 'war-room' %} is-active{% endif %}" href="{{ section_base ~ 'war-room' }}"{% if active_key == 'war-room' %} aria-current="page"{% endif %} title="Hunt Planning"><span class="sidebar-icon"><svg class="icon-svg" aria-hidden="true"><use href="#i-hunt"/></svg></span><span class="sidebar-link-copy">Hunt Planning</span>{% if active_key == 'war-room' and hunt_matrix is defined %}<span class="sidebar-link-count" aria-label="{{ hunt_matrix.technique_count }} candidate techniques">{{ hunt_matrix.technique_count }}</span>{% endif %}<span class="sidebar-link-arrow" aria-hidden="true">→</span></a>
       <details class="sidebar-nav-group" data-rail-group="PRIORITISE" name="workspace-navigation">
         <summary class="sidebar-nav-label"><span class="sidebar-group-icon"><svg class="icon-svg" aria-hidden="true"><use href="#i-target"/></svg></span><span class="sidebar-nav-label-copy">Prioritise</span><span class="sidebar-nav-chevron"><svg class="icon-svg" aria-hidden="true"><use href="#i-chevron"/></svg></span></summary>
         <div class="sidebar-nav-items">

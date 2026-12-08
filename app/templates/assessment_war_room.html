@@ -1,50 +1,52 @@
 {% set hypothesis_count = (findings.get('findings') or [])|length if findings else 0 %}
 {% set saved_catalog_versions = (findings.get('catalog_versions') or {}) if findings else {} %}
+{% set scope_complete = crown_jewel_count > 0 %}
+{% set coverage_complete = scope_complete and hunt_matrix.technique_count > 0 %}
+{% set hunt_complete = findings and hypothesis_count > 0 %}
+{% set control_reviewed_count = control_assessment_summary.not_implemented + control_assessment_summary.planned + control_assessment_summary.partially_implemented + control_assessment_summary.implemented + control_assessment_summary.not_applicable %}
+{% set evidence_complete = hunt_complete and ((telemetry_rows and telemetry_counts.not_reviewed == 0 and telemetry_counts.requested == 0) or (not telemetry_rows and control_reviewed_count > 0)) %}
+{% set workflow_completed = (1 if scope_complete else 0) + (1 if coverage_complete else 0) + (1 if hunt_complete else 0) + (1 if evidence_complete else 0) %}
 <section class="hunt-planning-hero" aria-labelledby="hunt-planning-title">
   <div class="hunt-planning-hero-copy">
     <div class="hunt-planning-kicker"><span></span>HUNT PLANNING <i>·</i> {{ project.name }}</div>
     <h2 id="hunt-planning-title">Plan around <em>what matters.</em></h2>
     <p>Connect public threat references to the reviewed architecture, then give analysts a practical path from hypothesis to customer evidence.</p>
-    <div class="hunt-planning-snapshot-row">
-      {% if catalog.sha256 %}<span class="hunt-snapshot-tag hunt-snapshot-attack"><i></i>ATT&amp;CK Enterprise · {{ saved_catalog_versions.get('attack_enterprise', {}).get('content_version') or catalog.content_version or 'Pinned' }}</span>{% else %}<span class="hunt-snapshot-tag">ATT&amp;CK Enterprise unavailable</span>{% endif %}
-      {% for additional in additional_catalogs %}{% if additional.catalog.sha256 %}<span class="hunt-snapshot-tag hunt-snapshot-attack"><i></i>ATT&amp;CK {{ additional.title }} · {{ saved_catalog_versions.get(additional.kind, {}).get('content_version') or additional.catalog.content_version or 'Pinned' }}</span>{% endif %}{% endfor %}
-      {% if atlas_catalog.sha256 %}<span class="hunt-snapshot-tag hunt-snapshot-atlas"><i></i>ATLAS · {{ saved_catalog_versions.get('atlas', {}).get('content_version') or atlas_catalog.content_version or 'Pinned' }}</span>{% endif %}
-      {% if nist_catalog.sha256 %}<span class="hunt-snapshot-tag hunt-snapshot-controls"><i></i>NIST SP 800-53 · {{ nist_catalog.content_version or 'Rev. 5' }}</span>{% endif %}
-      {% if ctid_catalog.sha256 %}<span class="hunt-snapshot-tag hunt-snapshot-controls"><i></i>CTID mappings</span>{% endif %}
-      {% if kev_catalog.sha256 %}<span class="hunt-snapshot-tag hunt-snapshot-controls"><i></i>CISA KEV · {{ saved_catalog_versions.get('cisa_kev', {}).get('content_version') or kev_catalog.catalog_version or 'Catalog' }}</span>{% endif %}
-      {% if sigma_catalog.sha256 %}<span class="hunt-snapshot-tag hunt-snapshot-controls"><i></i>SigmaHQ · {{ saved_catalog_versions.get('sigma', {}).get('content_version') or sigma_catalog.commit or 'Rules' }}</span>{% endif %}
-      <span class="hunt-snapshot-tag hunt-snapshot-private"><i></i>Assessment scoped</span>
-    </div>
+    <details class="hunt-snapshot-details"><summary><strong>Reference versions</strong><span>Show pinned catalogs <i aria-hidden="true">⌄</i></span></summary>
+      <div class="hunt-planning-snapshot-row">
+        {% if catalog.sha256 %}<span class="hunt-snapshot-tag hunt-snapshot-attack"><i></i>ATT&amp;CK Enterprise · {{ saved_catalog_versions.get('attack_enterprise', {}).get('content_version') or catalog.content_version or 'Pinned' }}</span>{% else %}<span class="hunt-snapshot-tag">ATT&amp;CK Enterprise unavailable</span>{% endif %}
+        {% for additional in additional_catalogs %}{% if additional.catalog.sha256 %}<span class="hunt-snapshot-tag hunt-snapshot-attack"><i></i>ATT&amp;CK {{ additional.title }} · {{ saved_catalog_versions.get(additional.kind, {}).get('content_version') or additional.catalog.content_version or 'Pinned' }}</span>{% endif %}{% endfor %}
+        {% if atlas_catalog.sha256 %}<span class="hunt-snapshot-tag hunt-snapshot-atlas"><i></i>ATLAS · {{ saved_catalog_versions.get('atlas', {}).get('content_version') or atlas_catalog.content_version or 'Pinned' }}</span>{% endif %}
+        {% if nist_catalog.sha256 %}<span class="hunt-snapshot-tag hunt-snapshot-controls"><i></i>NIST SP 800-53 · {{ nist_catalog.content_version or 'Rev. 5' }}</span>{% endif %}
+        {% if ctid_catalog.sha256 %}<span class="hunt-snapshot-tag hunt-snapshot-controls"><i></i>CTID mappings</span>{% endif %}
+        {% if kev_catalog.sha256 %}<span class="hunt-snapshot-tag hunt-snapshot-controls"><i></i>CISA KEV · {{ saved_catalog_versions.get('cisa_kev', {}).get('content_version') or kev_catalog.catalog_version or 'Catalog' }}</span>{% endif %}
+        {% if sigma_catalog.sha256 %}<span class="hunt-snapshot-tag hunt-snapshot-controls"><i></i>SigmaHQ · {{ saved_catalog_versions.get('sigma', {}).get('content_version') or sigma_catalog.commit or 'Rules' }}</span>{% endif %}
+        <span class="hunt-snapshot-tag hunt-snapshot-private"><i></i>Assessment scoped</span>
+      </div>
+    </details>
     <div class="hunt-planning-hero-actions">
       <a class="button button-quiet" href="#threat-profile">Edit threat scope</a>
       <button class="button button-primary" type="submit" form="threat-profile-form" formaction="{{ project_url }}/hunt" {% if not crown_jewel_count %}disabled{% endif %}>Build hunt plan <span aria-hidden="true">→</span></button>
       {% if findings %}<a class="hunt-hero-report-link" href="{{ project_url }}/sections/reports">Review reports</a>{% endif %}
     </div>
   </div>
-  <div class="hunt-planning-hero-side">
-    <div class="hunt-stage-heading">A REVIEWABLE HUNT WORKFLOW</div>
-    <ol class="hunt-stage-list">
-      <li class="{% if crown_jewel_count %}is-ready{% endif %}"><span>01</span><div><strong>Set the scope</strong><small>Threat context + crown jewels</small></div><b>{% if crown_jewel_count %}Ready{% else %}Needs architecture{% endif %}</b></li>
-      <li class="{% if findings %}is-ready{% endif %}"><span>02</span><div><strong>Build hypotheses</strong><small>Architecture-based investigation leads</small></div><b>{% if findings %}Generated{% else %}Not generated{% endif %}</b></li>
-      <li class="{% if telemetry_rows and telemetry_counts.not_reviewed < telemetry_rows|length %}is-ready{% endif %}"><span>03</span><div><strong>Validate evidence</strong><small>Customer-reported source availability</small></div><b>{% if telemetry_rows and telemetry_counts.not_reviewed < telemetry_rows|length %}In review{% else %}Analyst review{% endif %}</b></li>
-    </ol>
-  </div>
-  <div class="hunt-planning-metrics" aria-label="Hunt plan summary">
-    <div class="hunt-metric hunt-metric-leads"><span>Hunt hypotheses</span><strong>{{ hypothesis_count }}</strong><small>{% if findings %}Architecture-derived leads{% else %}Generate a plan to begin{% endif %}</small></div>
-    <div class="hunt-metric hunt-metric-techniques"><span>Candidate techniques</span><strong>{{ hunt_matrix.technique_count }}</strong><small>Grouped by framework tactic</small></div>
-    <div class="hunt-metric hunt-metric-evidence"><span>Evidence sources</span><strong>{{ telemetry_rows|length }}</strong><small>{% if telemetry_rows %}{{ telemetry_counts.available }} reported available{% else %}Suggested after plan generation{% endif %}</small></div>
-    <div class="hunt-metric hunt-metric-controls"><span>Mapped controls</span><strong>{{ mapped_controls|length }}</strong><small>Reference links for review</small></div>
+  <aside class="hunt-readiness-card" aria-label="Architecture readiness">
+    <div class="hunt-readiness-heading"><span>ARCHITECTURE READINESS</span><span class="hunt-readiness-state {% if scope_complete %}is-ready{% endif %}">{% if scope_complete %}READY{% else %}ACTION NEEDED{% endif %}</span></div>
+    <div class="hunt-readiness-numbers"><div><strong>{{ project.architecture.components|length }}</strong><span>Reviewed components</span></div><div><strong>{{ crown_jewel_count }}</strong><span>Crown jewels marked</span></div></div>
+    <p>{% if scope_complete %}Your critical systems are set as hunt targets.{% else %}Mark the systems whose compromise would matter most to this customer.{% endif %}</p>
+    <a href="{{ project_url }}/sections/threat-modelling">Review architecture <span aria-hidden="true">↗</span></a>
   </div>
 </section>
 
-<nav class="hunt-planning-nav" aria-label="Hunt Planning sections">
-  <span>JUMP TO</span>
-  <a href="#threat-profile">Scope <b>01</b></a>
-  <a href="#hunt-technique-map">Technique map <b>{{ hunt_matrix.technique_count }}</b></a>
-  <a href="#hunt-hypotheses">Hypotheses <b>{{ hypothesis_count }}</b></a>
-  {% if findings %}<a href="#mapped-controls">Control mappings <b>{{ mapped_controls|length }}</b></a>{% endif %}
-  {% if telemetry_rows %}<a href="#telemetry-checklist">Evidence <b>{{ telemetry_rows|length }}</b></a>{% endif %}
-  <a href="#control-assessment">NIST review</a>
+<nav class="hunt-planning-nav" aria-label="Hunt Planning workflow">
+  <div class="hunt-planning-nav-heading"><span>WORKFLOW <b>{{ workflow_completed }} / 4 milestones ready</b></span><small>Scroll or select a step to move through the plan</small></div>
+  <div class="hunt-planning-progress" role="progressbar" aria-label="Hunt Planning milestones complete" aria-valuemin="0" aria-valuemax="4" aria-valuenow="{{ workflow_completed }}"><span style="--workflow-progress: {{ workflow_completed * 25 }}%"></span></div>
+  <div class="hunt-planning-nav-steps">
+    <a class="hunt-planning-step{% if scope_complete %} is-complete{% endif %} is-current" data-hunt-step href="#threat-profile" aria-current="step"><b>01</b><span><strong>Set scope</strong><small>{{ project.architecture.components|length }} components · {{ crown_jewel_count }} crown jewels</small></span><em>{% if scope_complete %}Ready{% else %}Action needed{% endif %}</em><i aria-hidden="true">→</i></a>
+    <a class="hunt-planning-step{% if coverage_complete %} is-complete{% endif %}" data-hunt-step href="#hunt-technique-map"><b>02</b><span><strong>Review coverage</strong><small>{{ hunt_matrix.technique_count }} candidate techniques</small></span><em>{% if coverage_complete %}Ready{% elif scope_complete %}Review{% else %}Next{% endif %}</em><i aria-hidden="true">→</i></a>
+    <a class="hunt-planning-step{% if hunt_complete %} is-complete{% endif %}" data-hunt-step href="#hunt-hypotheses"><b>03</b><span><strong>Build hunt plan</strong><small>{% if hunt_complete %}{{ hypothesis_count }} hypotheses{% else %}Architecture-led investigation{% endif %}</small></span><em>{% if hunt_complete %}Ready{% else %}Generate{% endif %}</em><i aria-hidden="true">→</i></a>
+    <a class="hunt-planning-step{% if evidence_complete %} is-complete{% endif %}" data-hunt-step href="{% if telemetry_rows %}#telemetry-checklist{% else %}#control-assessment{% endif %}"><b>04</b><span><strong>Validate evidence</strong><small>{% if telemetry_rows %}{{ telemetry_counts.available }} available · {{ telemetry_counts.not_reviewed + telemetry_counts.requested }} pending{% else %}{{ control_reviewed_count }} NIST controls reviewed{% endif %}</small></span><em>{% if evidence_complete %}Reviewed{% elif hunt_complete %}Review{% else %}After plan{% endif %}</em><i aria-hidden="true">→</i></a>
+  </div>
+  <a class="hunt-planning-controls-link" href="#control-assessment">NIST control review <span aria-hidden="true">↗</span></a>
 </nav>
 {% if not crown_jewel_count %}
 <div class="notice notice-amber">A hunt plan needs a saved architecture with at least one crown jewel. <a href="{{ project_url }}/sections/threat-modelling">Review the architecture</a>.</div>
@@ -308,8 +310,7 @@
     <form action="/projects/{{ project.id }}/control-assessment/refresh" method="post"><input type="hidden" name="csrf_token" value="{{ session.csrf_token }}"><button class="button button-quiet" type="submit">Update to active NIST catalog</button></form>
   </div>
   {% endif %}
-  {% set reviewed_total = control_assessment_summary.not_implemented + control_assessment_summary.planned + control_assessment_summary.partially_implemented + control_assessment_summary.implemented + control_assessment_summary.not_applicable %}
-  <div class="selected-profile-summary nist-assessment-summary"><div><strong>{{ reviewed_total }} controls reviewed</strong><p>Implemented: {{ control_assessment_summary.implemented }} · Partial: {{ control_assessment_summary.partially_implemented }} · Planned: {{ control_assessment_summary.planned }} · Not implemented: {{ control_assessment_summary.not_implemented }} · Not applicable: {{ control_assessment_summary.not_applicable }}</p></div><div><strong>Assessment snapshot</strong><p>NIST {{ control_assessment.catalog_version or nist_catalog.content_version }} · SHA-256 {{ nist_catalog.sha256[:16] }}{% if control_assessment.reviewed_at %}<br>Last saved {{ control_assessment.reviewed_at[:10] }}{% endif %}</p></div></div>
+  <div class="selected-profile-summary nist-assessment-summary"><div><strong>{{ control_reviewed_count }} controls reviewed</strong><p>Implemented: {{ control_assessment_summary.implemented }} · Partial: {{ control_assessment_summary.partially_implemented }} · Planned: {{ control_assessment_summary.planned }} · Not implemented: {{ control_assessment_summary.not_implemented }} · Not applicable: {{ control_assessment_summary.not_applicable }}</p></div><div><strong>Assessment snapshot</strong><p>NIST {{ control_assessment.catalog_version or nist_catalog.content_version }} · SHA-256 {{ nist_catalog.sha256[:16] }}{% if control_assessment.reviewed_at %}<br>Last saved {{ control_assessment.reviewed_at[:10] }}{% endif %}</p></div></div>
   <div class="control-status-guide"><strong>Review states</strong><span><b>Not assessed</b> · no answer yet</span><span><b>Not implemented</b> · absent today</span><span><b>Planned</b> · an approved future action</span><span><b>Partially implemented</b> · incomplete or uneven</span><span><b>Implemented</b> · the customer reports it in place</span><span><b>Not applicable</b> · explain the scope decision in notes</span></div>
   <label class="field control-search-label"><span>Find a NIST control</span><input type="search" data-control-search placeholder="Search control ID, family, title, or statement" autocomplete="off"></label>
   <div class="nist-family-list">

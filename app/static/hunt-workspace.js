@@ -42,6 +42,35 @@
     selectTab(tabs.find(tab => tab.getAttribute("aria-selected") === "true")?.dataset.wrTab, false);
   }
 
+  const workflowLinks = [...document.querySelectorAll("[data-hunt-step]")];
+  const workflowTargets = workflowLinks.map(link => document.querySelector(link.getAttribute("href"))).filter(Boolean);
+  if (workflowLinks.length && workflowTargets.length) {
+    const updateWorkflowStep = () => {
+      let current = 0;
+      workflowTargets.forEach((target, index) => {
+        if (target.getBoundingClientRect().top <= 170) current = index;
+      });
+      workflowLinks.forEach((link, index) => {
+        const selected = index === current;
+        link.classList.toggle("is-current", selected);
+        if (selected) link.setAttribute("aria-current", "step");
+        else link.removeAttribute("aria-current");
+      });
+    };
+    let workflowUpdateQueued = false;
+    window.addEventListener("scroll", () => {
+      if (workflowUpdateQueued) return;
+      workflowUpdateQueued = true;
+      window.requestAnimationFrame(() => {
+        workflowUpdateQueued = false;
+        updateWorkflowStep();
+      });
+    }, { passive: true });
+    window.addEventListener("hashchange", updateWorkflowStep);
+    window.addEventListener("resize", updateWorkflowStep);
+    updateWorkflowStep();
+  }
+
   document.querySelectorAll("[data-wr-filter]").forEach(input => {
     const table = document.getElementById(input.dataset.wrFilter);
     if (!table) return;
