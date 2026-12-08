@@ -59,9 +59,11 @@
   }
 
   const workflowLinks = [...document.querySelectorAll("[data-hunt-step]")];
+  const workflowNav = document.querySelector(".hunt-planning-nav");
   const workflowTargets = workflowLinks.map(link => document.querySelector(link.getAttribute("href"))).filter(Boolean);
   if (workflowLinks.length && workflowTargets.length) {
     const updateWorkflowStep = () => {
+      workflowNav?.classList.toggle("is-compact", window.scrollY > 280);
       let current = 0;
       workflowTargets.forEach((target, index) => {
         if (target.getBoundingClientRect().top <= 170) current = index;

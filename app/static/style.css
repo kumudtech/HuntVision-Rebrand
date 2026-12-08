@@ -1880,7 +1880,7 @@ h3 { font-size: var(--type-section); }
 .hunt-readiness-card > p { margin:0;color:#c3d1e0;font-size:var(--type-caption);line-height:1.55;}
 .hunt-readiness-card > a { align-self:flex-start;display:inline-flex;align-items:center;gap:7px;color:#a8c8ff;font-size:var(--type-caption);font-weight:700;text-decoration:none;}
 .hunt-readiness-card > a:hover,.hunt-readiness-card > a:focus-visible { color:#fff;text-decoration:underline;text-underline-offset:3px;}
-.hunt-planning-nav { position:sticky;top:72px;z-index:24;display:grid;gap:7px;margin:0 0 15px;padding:10px 11px;border:1px solid var(--line);border-radius:13px;background:color-mix(in srgb,var(--surface-soft) 90%,white);box-shadow:0 7px 18px rgba(16,42,67,.07);backdrop-filter:blur(14px);}
+.hunt-planning-nav { position:sticky;top:72px;z-index:24;display:grid;gap:7px;margin:0 0 15px;padding:10px 11px;border:1px solid var(--line);border-radius:13px;background:color-mix(in srgb,var(--surface-soft) 90%,white);box-shadow:0 7px 18px rgba(16,42,67,.07);backdrop-filter:blur(14px);transition:gap .18s ease,padding .18s ease;}
 .hunt-planning-nav-heading { display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 2px;}
 .hunt-planning-nav-heading > span { display:flex;align-items:center;gap:10px;color:var(--teal-dark);font:700 var(--type-caption) var(--font-sans),monospace;letter-spacing:.13em;}
 .hunt-planning-nav-heading > span b { padding:3px 7px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--muted);font:700 10px var(--font-sans),monospace;letter-spacing:.04em;}
@@ -1905,6 +1905,17 @@ h3 { font-size: var(--type-section); }
 .hunt-planning-step.is-current.is-complete > b { color:#fff;}
 .hunt-planning-controls-link { justify-self:end;display:inline-flex;align-items:center;gap:6px;padding:2px 3px;color:var(--muted);font-size:var(--type-caption);font-weight:650;text-decoration:none;}
 .hunt-planning-controls-link:hover,.hunt-planning-controls-link:focus-visible { color:var(--teal-dark);text-decoration:underline;text-underline-offset:3px;}
+.hunt-planning-nav.is-compact { gap:4px;padding:6px 9px;}
+.hunt-planning-nav.is-compact .hunt-planning-nav-heading > small { display:none;}
+.hunt-planning-nav.is-compact .hunt-planning-nav-heading > span { gap:7px;letter-spacing:.08em;}
+.hunt-planning-nav.is-compact .hunt-planning-nav-heading > span b { padding:2px 6px;}
+.hunt-planning-nav.is-compact .hunt-planning-progress { height:2px;}
+.hunt-planning-nav.is-compact .hunt-planning-nav-steps { gap:4px;}
+.hunt-planning-nav.is-compact .hunt-planning-step { grid-template-columns:26px minmax(0,1fr) auto 10px;gap:6px;min-height:38px;padding:4px 7px;}
+.hunt-planning-nav.is-compact .hunt-planning-step > b { width:24px;height:24px;}
+.hunt-planning-nav.is-compact .hunt-planning-step small { display:none;}
+.hunt-planning-nav.is-compact .hunt-planning-step > em { padding:2px 5px;font-size:9px;}
+.hunt-planning-nav.is-compact .hunt-planning-controls-link { padding:0 2px;font-size:10px;}
 .hunt-planning-workspace { display:grid;grid-template-columns:minmax(305px,.82fr) minmax(0,1.75fr);align-items:start;gap:16px;margin-top:14px; }
 .hunt-planning-scope-column,.hunt-planning-analysis-column { min-width:0; }
 .hunt-planning-workspace .threat-profile-panel { margin:0; }
