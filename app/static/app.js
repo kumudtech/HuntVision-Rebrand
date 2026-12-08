@@ -371,16 +371,19 @@ document.querySelectorAll(".threat-profile-form").forEach(form => {
   for (const picker of form.querySelectorAll(".profile-picker")) {
     const search = picker.querySelector("[data-profile-search]");
     const descriptions = picker.querySelector("[data-profile-description-toggle]");
+    const since = picker.querySelector("[data-profile-since]");
     const options = [...picker.querySelectorAll("[data-profile-option]")];
     const resultsCount = picker.querySelector("[data-profile-results-count]");
     const limitMessage = picker.querySelector("[data-profile-limit-message]");
     const updateVisibleOptions = () => {
       const terms = (search?.value || "").trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
       const includeDescriptions = Boolean(descriptions?.checked);
+      const minimumYear = Number(since?.value || 0);
       let visible = 0;
       for (const option of options) {
         const haystack = `${option.dataset.search || ""} ${includeDescriptions ? option.dataset.description || "" : ""}`.toLocaleLowerCase();
-        const matches = terms.every(term => haystack.includes(term));
+        const firstSeenYear = Number((option.dataset.startDate || "").slice(0, 4));
+        const matches = terms.every(term => haystack.includes(term)) && (!minimumYear || firstSeenYear >= minimumYear);
         option.hidden = !matches;
         if (matches) visible += 1;
       }
@@ -388,6 +391,7 @@ document.querySelectorAll(".threat-profile-form").forEach(form => {
     };
     search?.addEventListener("input", updateVisibleOptions);
     descriptions?.addEventListener("change", updateVisibleOptions);
+    since?.addEventListener("change", updateVisibleOptions);
     picker.querySelector("[data-profile-select-visible]")?.addEventListener("click", () => {
       const limit = Number(picker.dataset.profileLimit || 0);
       const selectionName = options.map(option => option.querySelector("[data-profile-selection]")?.name).find(Boolean);

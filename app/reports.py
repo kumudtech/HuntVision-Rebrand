@@ -168,11 +168,20 @@ def build_workbook(project: dict, findings: dict, architecture: dict) -> bytes:
         overview.append([f"{version_label} snapshot SHA-256", _excel_value(version.get("sha256"))])
         overview.append([f"{version_label} retrieved", _excel_value(version.get("retrieved_at"))])
     profile = findings.get("threat_profile", {})
+    hunt_workspace = project.get("hunt_workspace") if isinstance(project.get("hunt_workspace"), dict) else {}
     threat_model = project.get("threat_model") or {}
     control_assessment = project.get("control_assessment") or {}
     nist_catalog = project.get("nist_catalog") or {}
     overview.append(["Selected profile techniques", profile.get("technique_count", 0)])
     overview.append(["Profile techniques omitted by report limit", profile.get("omitted_techniques", 0)])
+    if hunt_workspace:
+        workspace_counts = hunt_workspace.get("counts", {})
+        overview.append(["War Room techniques in scope", workspace_counts.get("techniques", 0)])
+        overview.append(["War Room mitigation references", workspace_counts.get("mitigations", 0)])
+        overview.append(["War Room detection references", workspace_counts.get("detections", 0)])
+        overview.append(["War Room NIST controls mapped", workspace_counts.get("nist_controls", 0)])
+        overview.append(["War Room mapped CVEs", workspace_counts.get("kev_cves", 0)])
+        overview.append(["War Room customer-reported coverage", f'{workspace_counts.get("coverage_percent", 0)}%'])
     overview.append(["STRIDE-LM candidates", threat_model.get("event_count", 0)])
     overview.append(["Threat-model entries omitted", threat_model.get("omitted_events", 0)])
     overview.append(["Cloud threat card reviews", len(threat_model.get("events", []))])
@@ -400,6 +409,54 @@ def build_workbook(project: dict, findings: dict, architecture: dict) -> bytes:
              row["notes"], row["reviewed_at"]]
             for row in evidence_rows
         ]))
+    if hunt_workspace:
+        status_labels = hunt_workspace.get("posture_statuses", {})
+        matrix_rows = []
+        for group in hunt_workspace.get("matrix_groups", []):
+            for technique in group.get("techniques", []):
+                if not technique.get("in_scope"):
+                    continue
+                matrix_rows.append([
+                    technique.get("framework"), technique.get("domain"), group.get("tactic"),
+                    technique.get("id"), technique.get("name"), technique.get("in_scope"),
+                    "\n".join(technique.get("selected_by", [])),
+                    ", ".join(technique.get("finding_ids", [])),
+                    technique.get("coverage_score", 0),
+                    "Customer-reported reference posture; this does not indicate observed adversary activity.",
+                ])
+        sheets.append(("War Room Matrix", ["Framework", "Domain", "Tactic", "Technique ID", "Technique", "In scope", "Profile links", "Architecture hypotheses", "Posture score · 0–4", "Interpretation limit"], matrix_rows))
+        mitigation_rows = [[
+            row.get("domain"), row.get("id"), row.get("name"), status_labels.get(row.get("status"), row.get("status")),
+            ", ".join(row.get("technique_ids", [])), row.get("url"),
+            "Customer-reported review; no evidence was independently checked.",
+        ] for row in hunt_workspace.get("mitigations", [])]
+        sheets.append(("Mitigation Review", ["Domain", "Mitigation ID", "Mitigation", "Customer-reported status", "Related techniques", "Source", "Interpretation limit"], mitigation_rows))
+        detection_rows = [[
+            row.get("domain"), row.get("kind"), row.get("id"), row.get("name"),
+            status_labels.get(row.get("status"), row.get("status")), ", ".join(row.get("technique_ids", [])),
+            row.get("source"), row.get("url"), row.get("level", ""),
+            "Reference only; HuntVision did not execute detections or inspect customer telemetry.",
+        ] for row in hunt_workspace.get("detections", [])]
+        sheets.append(("Detection Review", ["Domain", "Reference type", "Reference ID", "Detection reference", "Customer-reported status", "Related techniques", "Source / author", "Reference URL", "Rule level", "Interpretation limit"], detection_rows))
+        sheets.append(("War Room NIST Mappings", ["Domain", "Control ID", "Control", "Family", "Mapping status", "Related techniques", "Mapping notes", "Source"], [[
+            row.get("domain"), row.get("id"), row.get("title"), row.get("family_id"), row.get("status"),
+            ", ".join(row.get("technique_ids", [])), "\n".join(row.get("notes", [])), row.get("url"),
+        ] for row in hunt_workspace.get("nist_mappings", [])]))
+        sheets.append(("War Room KEV Mappings", ["Domain", "CVE", "In CISA KEV snapshot", "Vendor", "Product", "Vulnerability", "Date added", "Due date", "Mapping role", "Related techniques", "Reference"], [[
+            row.get("domain"), row.get("id"), "Yes" if row.get("is_kev") else "Mapping only", row.get("vendor"), row.get("product"),
+            row.get("name"), row.get("date_added"), row.get("due_date"), row.get("mapping_role"),
+            ", ".join(row.get("technique_ids", [])), row.get("url"),
+        ] for row in hunt_workspace.get("kev_mappings", [])]))
+        sheets.append(("War Room Telemetry", ["Domain", "Data component ID", "Data component / source", "Data sources", "Description", "Related techniques"], [[
+            row.get("domain"), row.get("id"), row.get("name"), ", ".join(row.get("data_source_names", [])),
+            row.get("description"), ", ".join(row.get("technique_ids", [])),
+        ] for row in hunt_workspace.get("telemetry_components", [])]))
+        if hunt_workspace.get("assets"):
+            sheets.append(("ICS Asset References", ["Domain", "Asset ID", "Asset type", "Description", "Related techniques", "Reference"], [[
+                row.get("domain"), row.get("id"), row.get("name"), row.get("description"),
+                ", ".join(row.get("technique_ids", [])), row.get("url"),
+            ] for row in hunt_workspace.get("assets", [])]))
+
     assumptions = [
         ["Input", project.get("source_name", "")],
         ["Method", "Deterministic rules applied to the analyst-reviewed architecture."],
@@ -418,6 +475,7 @@ def build_workbook(project: dict, findings: dict, architecture: dict) -> bytes:
         ["Reference source", findings.get("source_url", "")],
         ["Threat profile snapshot", profile.get("catalog_sha256", "Not selected")],
         ["Profile technique limit", f"{profile.get('technique_count', 0)} considered; {profile.get('omitted_techniques', 0)} omitted after the report limit."],
+        ["War Room profile view", f'{hunt_workspace.get("counts", {}).get("techniques", 0)} techniques; {hunt_workspace.get("counts", {}).get("mitigations", 0)} mitigation references; {hunt_workspace.get("counts", {}).get("detections", 0)} detection references. Review values are customer-entered, not independently verified.'],
         ["Threat model method", threat_model.get("method", "Not generated")],
         ["Threat model reviewed", threat_model.get("reviewed_at", "Not yet reviewed")],
         ["Threat model limitations", threat_model.get("limitations", "No STRIDE-LM register was generated.")],
@@ -530,6 +588,26 @@ def build_presentation(project: dict, findings: dict, architecture: dict) -> byt
     for i, line in enumerate(summary):
         _add_text(slide, f"•  {line}", 0.85, 1.7 + i * 0.83, 11.5, 0.55, 21)
     _add_text(slide, f"Business context: {project.get('business_context') or 'Not provided'}", 0.85, 5.45, 11.5, 0.8, 14, color=(79, 99, 119))
+
+    hunt_workspace = project.get("hunt_workspace") if isinstance(project.get("hunt_workspace"), dict) else {}
+    if hunt_workspace:
+        counts = hunt_workspace.get("counts", {})
+        slide = _new_slide(prs, "War Room profile and customer posture", "Framework relationships and analyst-reported review · not observed activity")
+        metric_lines = [
+            f'{counts.get("techniques", 0)} in-scope techniques across {counts.get("tactics", 0)} tactics',
+            f'{counts.get("mitigations", 0)} mitigation references · {counts.get("detections", 0)} detection references',
+            f'{counts.get("nist_controls", 0)} NIST controls · {counts.get("kev_cves", 0)} mapped CVEs · {counts.get("data_components", 0)} telemetry components',
+            f'{counts.get("coverage_percent", 0)}% of scoped techniques have at least one linked mitigation or detection marked partial or better',
+        ]
+        for index, line in enumerate(metric_lines):
+            _add_text(slide, f"•  {line}", 0.8, 1.45 + index * 0.62, 11.8, 0.43, 16 if index < 3 else 13,
+                      color=(16, 88, 111) if index < 3 else (79, 99, 119), bold=index < 3)
+        tactic_summary = sorted(hunt_workspace.get("tactics", []), key=lambda row: (-row.get("coverage_percent", 0), row.get("domain", ""), row.get("tactic", "")))[:8]
+        _add_text(slide, "Coverage by tactic", 0.8, 4.35, 11.8, 0.35, 16, color=(19, 130, 130), bold=True)
+        tactic_lines = [f'{row["domain"]} · {row["tactic"]}: {row["covered"]}/{row["technique_count"]} · {row["coverage_percent"]}%' for row in tactic_summary]
+        _add_text(slide, "\n".join(tactic_lines) or "No saved profile techniques", 0.85, 4.78, 11.7, 1.45, 12, color=(45, 63, 82))
+        _add_text(slide, "Statuses reflect customer or analyst input. A mapped CVE, technique, mitigation, or detection reference does not establish asset presence, control effectiveness, targeting, or a confirmed detection.",
+                  0.85, 6.45, 11.7, 0.5, 9, color=(79, 99, 119))
 
     slide = _new_slide(prs, "Crown jewels and architecture scope")
     jewels = findings.get("crown_jewels", [])

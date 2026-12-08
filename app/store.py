@@ -6,11 +6,17 @@ import secrets
 import sqlite3
 import time
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from app.security import decrypt_json, encrypt_json
 from app.telemetry import telemetry_sources
+
+HUNT_POSTURE_STATUSES = {
+    "not_assessed", "not_implemented", "planned",
+    "partially_implemented", "largely_implemented", "implemented",
+}
 
 
 def data_dir() -> Path:
@@ -83,6 +89,7 @@ def initialize() -> None:
                 control_assessment_ciphertext TEXT,
                 findings_ciphertext TEXT,
                 telemetry_review_ciphertext TEXT,
+                hunt_posture_ciphertext TEXT,
                 catalog_digest TEXT NOT NULL DEFAULT '',
                 created_at INTEGER NOT NULL,
                 updated_at INTEGER NOT NULL
@@ -143,6 +150,8 @@ def initialize() -> None:
             db.execute("ALTER TABLE projects ADD COLUMN control_assessment_ciphertext TEXT")
         if "telemetry_review_ciphertext" not in project_columns:
             db.execute("ALTER TABLE projects ADD COLUMN telemetry_review_ciphertext TEXT")
+        if "hunt_posture_ciphertext" not in project_columns:
+            db.execute("ALTER TABLE projects ADD COLUMN hunt_posture_ciphertext TEXT")
         tenant_columns = {row["name"] for row in db.execute("PRAGMA table_info(tenants)").fetchall()}
         if "default_threat_profile_ciphertext" not in tenant_columns:
             db.execute("ALTER TABLE tenants ADD COLUMN default_threat_profile_ciphertext TEXT")
@@ -645,13 +654,16 @@ def get_project(project_id: str, tenant_id: str) -> dict[str, Any] | None:
     project["business_context"] = decrypt_json(project.pop("business_context_ciphertext"), "")
     project["source_name"] = decrypt_json(project.pop("source_name_ciphertext"), "")
     project["architecture"] = decrypt_json(project.pop("architecture_ciphertext"), {"components": [], "flows": []})
-    project["threat_profile"] = decrypt_json(project.pop("threat_profile_ciphertext"), {})
+    profile_ciphertext = project.pop("threat_profile_ciphertext")
+    project["threat_profile"] = decrypt_json(profile_ciphertext, {})
     project["threat_model"] = decrypt_json(project.pop("threat_model_ciphertext"), None)
     project["control_assessment"] = decrypt_json(project.pop("control_assessment_ciphertext"), {})
     findings_ciphertext = project.pop("findings_ciphertext")
     project["findings"] = decrypt_json(findings_ciphertext, None)
     project["hunt_revision"] = _hunt_revision(findings_ciphertext)
+    project["war_room_revision"] = _war_room_revision(profile_ciphertext, findings_ciphertext)
     project["telemetry_reviews"] = decrypt_json(project.pop("telemetry_review_ciphertext"), {})
+    project["hunt_posture"] = decrypt_json(project.pop("hunt_posture_ciphertext"), {})
     return project
 
 
@@ -678,7 +690,7 @@ def save_architecture(
             return True
         fields = [
             "architecture_ciphertext=?", "threat_model_ciphertext=NULL", "findings_ciphertext=NULL",
-            "telemetry_review_ciphertext=NULL", "updated_at=?",
+            "telemetry_review_ciphertext=NULL", "hunt_posture_ciphertext=NULL", "updated_at=?",
         ]
         values: list[Any] = [encrypt_json(architecture), now]
         if source_name is not None:
@@ -705,6 +717,7 @@ def save_threat_profile(project_id: str, tenant_id: str, profile: dict[str, Any]
             return True
         cur = db.execute(
             """UPDATE projects SET threat_profile_ciphertext=?, threat_model_ciphertext=NULL, findings_ciphertext=NULL,
+               hunt_posture_ciphertext=NULL,
                catalog_digest='', updated_at=? WHERE id=? AND tenant_id=?""",
             (encrypt_json(profile), now, project_id, tenant_id),
         )
@@ -752,6 +765,11 @@ def _hunt_revision(ciphertext: str | None) -> str:
     return hashlib.sha256(ciphertext.encode("ascii")).hexdigest() if ciphertext else ""
 
 
+def _war_room_revision(profile_ciphertext: str | None, findings_ciphertext: str | None) -> str:
+    payload = f"{profile_ciphertext or ''}\0{findings_ciphertext or ''}".encode("ascii")
+    return hashlib.sha256(payload).hexdigest()
+
+
 def save_telemetry_review(
     project_id: str,
     tenant_id: str,
@@ -779,6 +797,44 @@ def save_telemetry_review(
     return True
 
 
+def save_hunt_posture(
+    project_id: str,
+    tenant_id: str,
+    kind: str,
+    values: dict[str, str],
+    hunt_revision: str,
+) -> bool:
+    if kind not in {"mitigations", "detections"} or len(values) > 5000:
+        return False
+    cleaned: dict[str, str] = {}
+    for key, status in values.items():
+        key = str(key).strip()
+        status = str(status).strip()
+        if not key or len(key) > 220 or status not in HUNT_POSTURE_STATUSES:
+            return False
+        cleaned[key] = status
+    with connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        current = db.execute(
+            "SELECT threat_profile_ciphertext, findings_ciphertext, hunt_posture_ciphertext FROM projects WHERE id=? AND tenant_id=?",
+            (project_id, tenant_id),
+        ).fetchone()
+        if not current or not hunt_revision or _war_room_revision(
+            current["threat_profile_ciphertext"], current["findings_ciphertext"]
+        ) != hunt_revision:
+            return False
+        saved = decrypt_json(current["hunt_posture_ciphertext"], {})
+        if saved.get("revision") != hunt_revision:
+            saved = {"revision": hunt_revision, "mitigations": {}, "detections": {}}
+        saved[kind] = {**(saved.get(kind) or {}), **cleaned}
+        saved["updated_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        db.execute(
+            "UPDATE projects SET hunt_posture_ciphertext=?, updated_at=? WHERE id=? AND tenant_id=?",
+            (encrypt_json(saved), int(time.time()), project_id, tenant_id),
+        )
+    return True
+
+
 def save_findings(project_id: str, tenant_id: str, findings: dict[str, Any], catalog_digest: str) -> bool:
     now = int(time.time())
     encrypted = encrypt_json(findings)
@@ -795,7 +851,8 @@ def save_findings(project_id: str, tenant_id: str, findings: dict[str, Any], cat
         matching_reviews = {source_id: review for source_id, review in reviews.items() if source_id in sources}
         ciphertext = encrypt_json(matching_reviews) if matching_reviews else None
         cur = db.execute(
-            """UPDATE projects SET findings_ciphertext=?, telemetry_review_ciphertext=?, catalog_digest=?, updated_at=?
+            """UPDATE projects SET findings_ciphertext=?, telemetry_review_ciphertext=?, hunt_posture_ciphertext=NULL,
+               catalog_digest=?, updated_at=?
                WHERE id=? AND tenant_id=?""",
             (encrypted, ciphertext, catalog_digest[:128], now, project_id, tenant_id),
         )

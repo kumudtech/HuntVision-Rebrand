@@ -2893,4 +2893,17 @@ body.authenticated-shell.sidebar-collapsed .sidebar-bottom :focus-visible { outl
   body.authenticated-shell .sidebar-nav-chevron,
   body.authenticated-shell .sidebar-link { transition:none; }
 }
+.war-room-radar-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr)); gap:16px; margin:18px 0 24px; }
+.war-room-radar-card { min-width:0; margin:0; padding:18px; border:1px solid var(--line); border-radius:16px; background:var(--panel); }
+.war-room-radar-card figcaption { display:grid; gap:4px; margin-bottom:8px; }
+.war-room-radar-card figcaption strong { color:var(--ink); font-size:var(--type-heading-sm); }
+.war-room-radar-card figcaption span,.war-room-radar-legend { color:var(--muted); font-size:var(--type-caption); }
+.war-room-radar-card svg { display:block; width:100%; max-height:440px; overflow:visible; }
+.war-room-radar-gridlines polygon { fill:none; stroke:var(--line); stroke-width:1; }
+.war-room-radar-spokes line { stroke:var(--line); stroke-width:1; }
+.war-room-radar-value { fill:color-mix(in srgb,var(--accent) 20%,transparent); stroke:var(--accent); stroke-width:2.5; stroke-linejoin:round; }
+.war-room-radar-labels text { fill:var(--muted); font:500 10px var(--font-sans); }
+.war-room-radar-legend { display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; }
+.war-room-radar-legend i { display:inline-block; width:11px; height:11px; margin-right:5px; border-radius:50%; background:var(--accent); vertical-align:-1px; }
+@media(max-width:640px) { .war-room-radar-card { padding:12px; } .war-room-radar-labels text { font-size:8px; } }
 

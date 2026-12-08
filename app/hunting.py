@@ -253,6 +253,9 @@ def build_hunt_plan(
     catalog_by_kind.setdefault(enterprise_kind, catalog)
     selection_by_kind = {enterprise_kind: profile}
     selection_by_kind.update(profile.get("domain_profiles", {}))
+    profile_options = profile.get("options") if isinstance(profile.get("options"), dict) else {}
+    include_linked_software = profile_options.get("include_linked_software", True)
+    include_attributed_campaigns = profile_options.get("include_attributed_campaigns", True)
     contextual_techniques: list[tuple[str, str, list[str], dict, dict]] = []
     for catalog_kind, selection in selection_by_kind.items():
         domain_catalog = catalog_by_kind.get(catalog_kind, catalog if catalog_kind == enterprise_kind else {})
@@ -265,14 +268,21 @@ def build_hunt_plan(
         }.get(catalog_kind, catalog_kind)
         for entity_kind in ("groups", "software", "campaigns"):
             entries = profile_catalog.get(entity_kind, {})
-            for object_id in selection.get(entity_kind, []):
+            selected_ids = set(selection.get(entity_kind, []))
+            selected_group_ids = set(selection.get("groups", []))
+            if entity_kind == "campaigns" and include_attributed_campaigns:
+                selected_ids.update(
+                    campaign_id for campaign_id, campaign in entries.items()
+                    if selected_group_ids.intersection(campaign.get("group_ids") or [])
+                )
+            for object_id in selected_ids:
                 entity = entries.get(object_id)
                 if not entity:
                     continue
                 label = f"{domain_label}: {object_id} {entity.get('name', '')}".strip()
                 for attack_id in entity.get("technique_ids", []):
                     profile_sources.setdefault(attack_id, set()).add(label)
-                if entity_kind == "groups":
+                if entity_kind == "groups" and include_linked_software:
                     for software_id in entity.get("software_ids", []):
                         software = profile_catalog.get("software", {}).get(software_id)
                         if not software:

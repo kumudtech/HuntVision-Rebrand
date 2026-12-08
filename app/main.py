@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 import hashlib
+import csv
+import io
 import os
 import re
 import secrets
@@ -29,7 +31,7 @@ from app.kev_catalog import KEV_KIND, load_kev_catalog, sync_kev_catalog
 from app.nist_catalog import NIST_KIND, load_nist_catalog, sync_nist_catalog
 from app.sigma_catalog import SIGMA_KIND, load_sigma_catalog, sync_sigma_catalog
 from app.coverage import CONTROL_REVIEW_STATUSES, mapped_control_review
-from app.hunt_planning import build_technique_matrix
+from app.hunt_planning import POSTURE_STATUSES, build_technique_matrix, build_war_room_workspace
 from app.diagrams import parse_drawio, validate_architecture
 from app.hunting import build_hunt_plan
 from app.reports import build_dfd_export, build_presentation, build_workbook
@@ -1540,6 +1542,29 @@ def project_page(
         build_technique_matrix(project.get("findings"))
         if active_tab == "war-room" else {"groups": [], "technique_count": 0, "tactic_count": 0}
     )
+    hunt_workspace = (
+        build_war_room_workspace(
+            profile,
+            domain_catalogs,
+            atlas_catalog,
+            project.get("findings"),
+            ctid_catalog,
+            kev_catalog,
+            sigma_catalog,
+            project.get("hunt_posture")
+            if (project.get("hunt_posture") or {}).get("revision") == project.get("war_room_revision")
+            else {},
+        )
+        if active_tab == "war-room"
+        else {"counts": {}, "techniques": [], "matrix_groups": [], "tactics": [], "mitigations": [],
+              "detections": [], "nist_mappings": [], "kev_mappings": [], "telemetry_components": [], "assets": []}
+    )
+    if active_tab == "war-room":
+        hunt_matrix = {
+            "groups": hunt_workspace["matrix_groups"],
+            "technique_count": hunt_workspace["counts"]["techniques"],
+            "tactic_count": hunt_workspace["counts"]["tactics"],
+        }
     reference_context = {}
     if active_tab == "data":
         report_snapshots = (project["findings"] or {}).get("catalog_versions") or {}
@@ -1616,6 +1641,8 @@ def project_page(
             "control_assessment": control_assessment,
             "mapped_controls": mapped_controls,
             "hunt_matrix": hunt_matrix,
+            "hunt_workspace": hunt_workspace,
+            "hunt_posture_statuses": POSTURE_STATUSES,
             "control_assessment_summary": control_assessment_summary,
             "atlas_profile": profile.get("atlas_profile") or {},
             "atlas_platforms": atlas_platforms,
@@ -1625,11 +1652,191 @@ def project_page(
             "workspace_default_applied": bool(profile.get("workspace_default_applied")),
             "catalog_platforms": catalog_platforms,
             "error": error,
-            "notice": notice if notice in {"profile-saved", "workspace-profile-saved", "profile-refreshed", "threat-model-generated", "threat-model-saved", "simulation-saved", "telemetry-saved", "controls-saved", "controls-refreshed"} else "",
+            "notice": notice if notice in {"profile-saved", "workspace-profile-saved", "profile-refreshed", "threat-model-generated", "threat-model-saved", "simulation-saved", "telemetry-saved", "controls-saved", "controls-refreshed", "posture-saved"} else "",
             "control_review_statuses": CONTROL_REVIEW_STATUSES,
             "removed_profile_entries": max(0, min(removed, 500)),
             "upload_status": upload if upload in {"success", "failed"} else "",
         },
+    )
+
+
+def _war_room_workspace_for_project(project: dict) -> dict:
+    profile = project.get("threat_profile") or {}
+    saved_domains = profile.get("domain_profiles") or {}
+    catalogs = {
+        kind: load_catalog(
+            (profile.get("catalog_digest") if kind == CATALOG_KIND else saved_domains.get(kind, {}).get("catalog_digest")) or None,
+            kind=kind,
+        )
+        for kind in ATTACK_CATALOGS
+    }
+    atlas_profile = profile.get("atlas_profile") or {}
+    posture = project.get("hunt_posture") or {}
+    if posture.get("revision") != project.get("war_room_revision"):
+        posture = {}
+    return build_war_room_workspace(
+        profile, catalogs, load_atlas_catalog(atlas_profile.get("catalog_digest") or None),
+        project.get("findings"), load_ctid_catalog(), load_kev_catalog(), load_sigma_catalog(), posture,
+    )
+
+
+@app.post("/projects/{project_id}/hunt-posture")
+async def save_hunt_posture(request: Request, project_id: str):
+    session = _session(request)
+    if not session:
+        return RedirectResponse("/login", status_code=303)
+    project = _project_or_404(project_id, session)
+    form = await request.form(max_fields=5005, max_part_size=8192)
+    if not _csrf_ok(request, session, form):
+        from fastapi import HTTPException
+        raise HTTPException(status_code=403, detail="Request verification failed")
+    kind = str(form.get("kind", ""))
+    if kind not in {"mitigations", "detections"}:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=400, detail="Unknown War Room review type")
+    prefix = f"{kind}["
+    values = {}
+    for name, value in form.multi_items():
+        if name.startswith(prefix) and name.endswith("]"):
+            key = name[len(prefix):-1]
+            status = str(value)
+            if status not in POSTURE_STATUSES:
+                return RedirectResponse(
+                    f"/projects/{project_id}/sections/war-room?error={quote('Choose a valid analyst review state.') }#wr-panel-{kind}",
+                    status_code=303,
+                )
+            values[key] = status
+    workspace = _war_room_workspace_for_project(project)
+    allowed = {item["key"] for item in workspace[kind]}
+    if len(values) > 5000 or any(key not in allowed for key in values):
+        return RedirectResponse(
+            f"/projects/{project_id}/sections/war-room?error={quote('The threat scope changed. Reload the page before saving this review.') }#wr-panel-{kind}",
+            status_code=303,
+        )
+    if not store.save_hunt_posture(
+        project_id, session["tenant_id"], kind, values, str(form.get("hunt_revision", "")),
+    ):
+        return RedirectResponse(
+            f"/projects/{project_id}/sections/war-room?error={quote('The threat scope changed. Reload the page before saving this review.') }#wr-panel-{kind}",
+            status_code=303,
+        )
+    return RedirectResponse(
+        f"/projects/{project_id}/sections/war-room?notice=posture-saved#wr-panel-{kind}",
+        status_code=303,
+    )
+
+
+@app.get("/projects/{project_id}/hunt.csv")
+def export_hunt_csv(request: Request, project_id: str):
+    session = _session(request)
+    if not session:
+        return RedirectResponse("/login", status_code=303)
+    project = _project_or_404(project_id, session)
+    workspace = _war_room_workspace_for_project(project)
+    mitigation_by_technique: dict[tuple[str, str], list[str]] = {}
+    detection_by_technique: dict[tuple[str, str], list[str]] = {}
+    nist_by_technique: dict[tuple[str, str], list[str]] = {}
+    kev_by_technique: dict[tuple[str, str], list[str]] = {}
+    for row in workspace["mitigations"]:
+        for technique_id in row["technique_ids"]:
+            mitigation_by_technique.setdefault((row["domain"], technique_id), []).append(f'{row["id"]} · {row["status"]}')
+    for row in workspace["detections"]:
+        for technique_id in row["technique_ids"]:
+            detection_by_technique.setdefault((row["domain"], technique_id), []).append(f'{row["name"]} · {row["status"]}')
+    for row in workspace["nist_mappings"]:
+        for technique_id in row["technique_ids"]:
+            nist_by_technique.setdefault((row["domain"], technique_id), []).append(row["id"])
+    for row in workspace["kev_mappings"]:
+        for technique_id in row["technique_ids"]:
+            kev_by_technique.setdefault((row["domain"], technique_id), []).append(row["id"])
+    stream = io.StringIO(newline="")
+    writer = csv.writer(stream)
+    writer.writerow(["Framework", "Domain", "Technique ID", "Technique", "Tactics", "Selected through",
+                     "Mitigation references and customer status", "Detection references and customer status",
+                     "Mapped NIST controls", "Mapped CVEs", "Profile status"])
+    for item in workspace["techniques"]:
+        writer.writerow([
+            item["framework"], item["domain"], item["id"], item["name"],
+            "; ".join(item["tactics"]), "; ".join(item["selected_by"]),
+            "; ".join(mitigation_by_technique.get((item["domain"], item["id"]), [])),
+            "; ".join(detection_by_technique.get((item["domain"], item["id"]), [])),
+            "; ".join(nist_by_technique.get((item["domain"], item["id"]), [])),
+            "; ".join(kev_by_technique.get((item["domain"], item["id"]), [])),
+            f'Customer-reported score {item.get("coverage_score", 0)}/4; not telemetry evidence',
+        ])
+    filename = _report_filename(project["name"], "hunt-profile.csv")
+    return Response(
+        content="\ufeff" + stream.getvalue(),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@app.get("/projects/{project_id}/navigator.json")
+def export_navigator_layer(request: Request, project_id: str, domain: str = CATALOG_KIND):
+    session = _session(request)
+    if not session:
+        return RedirectResponse("/login", status_code=303)
+    project = _project_or_404(project_id, session)
+    accepted = {**ATTACK_CATALOGS, "atlas": {"domain": "atlas-atlas", "title": "ATLAS"}}
+    if domain not in accepted:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=400, detail="Choose Enterprise, ICS, Mobile, or ATLAS.")
+    workspace = _war_room_workspace_for_project(project)
+    catalog = load_atlas_catalog(
+        (project.get("threat_profile", {}).get("atlas_profile") or {}).get("catalog_digest") or None
+    ) if domain == "atlas" else load_catalog(
+        ((project.get("threat_profile") or {}).get("catalog_digest") if domain == CATALOG_KIND
+         else ((project.get("threat_profile") or {}).get("domain_profiles") or {}).get(domain, {}).get("catalog_digest")) or None,
+        kind=domain,
+    )
+    items = [
+        {
+            "techniqueID": row["id"],
+            "enabled": True,
+            "showSubtechniques": True,
+            "score": max(0, min(100, int(row.get("coverage_score", 0) * 25))),
+            "comment": "Profile reference only. Customer-reported posture; not evidence of activity.",
+        }
+        for row in workspace["techniques"] if row["catalog_kind"] == domain
+    ]
+    nav_domain = accepted[domain].get("domain") or catalog.get("domain") or accepted[domain]["title"].lower()
+    profile = project.get("threat_profile") or {}
+    selected_platforms = (
+        (profile.get("atlas_profile") or {}).get("platforms", []) if domain == "atlas"
+        else profile.get("platforms", []) if domain == CATALOG_KIND
+        else ((profile.get("domain_profiles") or {}).get(domain) or {}).get("platforms", [])
+    )
+    release = str(catalog.get("release_version") or catalog.get("content_version") or "18")
+    navigator_versions = (
+        {"navigator": "5.3.2", "layer": "4.5"}
+        if domain == "atlas"
+        else {"attack": release.split(".", 1)[0], "navigator": "5.1.0", "layer": "4.5"}
+    )
+    layer = {
+        "name": f'HuntVision · {project["name"]} · {accepted[domain]["title"]}',
+        "versions": navigator_versions,
+        "domain": nav_domain,
+        "description": "Selected public threat profile with customer-reported mitigation or detection posture. No customer telemetry was queried.",
+        "filters": {"platforms": selected_platforms},
+        "sorting": 0,
+        "layout": {"layout": "side", "aggregateFunction": "average", "showID": False, "showName": True},
+        "hideDisabled": False,
+        "techniques": items,
+        "gradient": {
+            "colors": ["#d9e5f2", "#f0c766", "#159b8a"],
+            "minValue": 0, "maxValue": 100,
+        },
+        "metadata": [
+            {"name": "HuntVision scope", "value": "Assessment-scoped public profile references"},
+            {"name": "Interpretation", "value": "Posture scores are customer-reported; no activity is asserted."},
+        ],
+    }
+    filename = _report_filename(project["name"], f"navigator-{domain}.json")
+    return Response(
+        content=json.dumps(layer, ensure_ascii=False, separators=(",", ":")),
+        media_type="application/json",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
 
@@ -1918,6 +2125,10 @@ def _profile_from_form(form, current_catalogs: dict[str, dict]) -> dict:
     return {
         **selected,
         "platforms": platforms,
+        "options": {
+            "include_linked_software": str(form.get("include_linked_software", "")).lower() in {"on", "true", "1"},
+            "include_attributed_campaigns": str(form.get("include_attributed_campaigns", "")).lower() in {"on", "true", "1"},
+        },
         "notes": str(form.get("profile_notes", "")).strip()[:2000],
         "catalog_digest": str(current_catalog.get("sha256", "")),
         "catalog_id": str(current_catalog.get("catalog_id", "")),
@@ -2064,6 +2275,10 @@ async def refresh_project_profile(request: Request, project_id: str):
         }
     refreshed.update({
         "notes": str(prior.get("notes", ""))[:2000],
+        "options": {
+            "include_linked_software": (prior.get("options") or {}).get("include_linked_software", True),
+            "include_attributed_campaigns": (prior.get("options") or {}).get("include_attributed_campaigns", True),
+        },
         "domain_profiles": domain_profiles,
         "atlas_profile": atlas_profile,
     })
@@ -2199,7 +2414,7 @@ async def run_hunt_plan(request: Request, project_id: str):
         store.save_findings(project_id, session["tenant_id"], plan, catalog.get("sha256", ""))
     except ValueError as exc:
         return RedirectResponse(f"/projects/{project_id}/sections/war-room?error={quote(str(exc))}", status_code=303)
-    return RedirectResponse(f"/projects/{project_id}/sections/reports", status_code=303)
+    return RedirectResponse(f"/projects/{project_id}/sections/war-room#hunt-hypotheses", status_code=303)
 
 
 @app.post("/projects/{project_id}/delete")
@@ -2231,6 +2446,7 @@ def download_workbook(request: Request, project_id: str):
         return RedirectResponse(f"/projects/{project_id}/sections/reports", status_code=303)
     control_assessment = project.get("control_assessment") or {}
     project["nist_catalog"] = load_nist_catalog(control_assessment.get("catalog_digest") or None)
+    project["hunt_workspace"] = _war_room_workspace_for_project(project)
     body = build_workbook(project, project["findings"], project["architecture"])
     return Response(
         content=body,
@@ -2268,6 +2484,7 @@ def download_presentation(request: Request, project_id: str):
         return RedirectResponse(f"/projects/{project_id}/sections/reports", status_code=303)
     control_assessment = project.get("control_assessment") or {}
     project["nist_catalog"] = load_nist_catalog(control_assessment.get("catalog_digest") or None)
+    project["hunt_workspace"] = _war_room_workspace_for_project(project)
     body = build_presentation(project, project["findings"], project["architecture"])
     return Response(
         content=body,

@@ -109,13 +109,14 @@
       <details class="profile-picker" data-profile-limit="100" {% if threat_profile.get(kind) %}open{% endif %}>
         <summary><span>{{ title }}</span><span class="profile-option-count">{{ entries|length }} available</span></summary>
         <label class="profile-search-label">Search {{ title|lower }}<input type="search" class="profile-search" data-profile-search placeholder="Name or ATT&amp;CK ID" autocomplete="off"></label>
+        {% if kind == 'campaigns' %}<label class="profile-search-label">Campaigns active since<select data-profile-since><option value="">Any date</option><option value="2020">2020 onward</option><option value="2023">2023 onward</option><option value="2025">2025 onward</option></select></label>{% endif %}
         <label class="profile-description-toggle"><input type="checkbox" data-profile-description-toggle> Include descriptions</label>
         <div class="profile-picker-bulk"><span><span data-profile-results-count>{{ entries|length }} shown</span><small class="profile-picker-limit-message" data-profile-limit-message aria-live="polite"></small></span><span><button type="button" data-profile-select-visible>Select all shown</button><button type="button" data-profile-clear-visible>Clear shown</button></span></div>
         <div class="profile-option-list">
           {% for object_id, item in entries|dictsort %}
-          <label class="profile-option" data-profile-option data-search="{{ (object_id ~ ' ' ~ item.name ~ ' ' ~ (item.get('aliases', [])|join(' ')) ~ ' ' ~ (item.platforms|join(' ')))|lower }}" data-description="{{ item.description|default('')|lower }}">
+          <label class="profile-option" data-profile-option data-start-date="{{ item.get('first_seen', '') }}" data-search="{{ (object_id ~ ' ' ~ item.name ~ ' ' ~ (item.get('aliases', [])|join(' ')) ~ ' ' ~ (item.platforms|join(' ')))|lower }}" data-description="{{ item.description|default('')|lower }}">
             <input type="checkbox" name="{{ kind }}" value="{{ object_id }}" data-profile-selection data-profile-source="attack_enterprise" aria-label="{{ item.name }}" {% if object_id in threat_profile.get(kind, []) %}checked{% endif %}>
-            <span class="profile-option-copy"><strong>{{ object_id }}</strong><span>{{ item.name }}</span>{% if item.platforms %}<small class="profile-option-meta">{{ item.platforms|join(', ') }}</small>{% endif %}</span><span class="profile-option-tech-count">{{ item.technique_ids|length }} TTPs</span>
+            <span class="profile-option-copy"><strong>{{ object_id }}</strong><span>{{ item.name }}</span>{% if item.platforms %}<small class="profile-option-meta">{{ item.platforms|join(', ') }}</small>{% endif %}{% if kind == 'campaigns' and item.first_seen %}<small class="profile-option-meta">First observed {{ item.first_seen }}{% if item.last_seen %} · Last observed {{ item.last_seen }}{% endif %}</small>{% endif %}</span><span class="profile-option-tech-count">{{ item.technique_ids|length }} TTPs</span>
           </label>
           {% else %}
           <p class="profile-empty">No entries are available in this catalog.</p>
@@ -152,13 +153,14 @@
           <details class="profile-picker" data-profile-limit="100" {% if additional.profile.get(kind) %}open{% endif %}>
             <summary><span>{{ title }}</span><span class="profile-option-count">{{ entries|length }} available</span></summary>
             <label class="profile-search-label">Search {{ title|lower }}<input type="search" class="profile-search" data-profile-search placeholder="Name or ATT&amp;CK ID" autocomplete="off"></label>
+            {% if kind == 'campaigns' %}<label class="profile-search-label">Campaigns active since<select data-profile-since><option value="">Any date</option><option value="2020">2020 onward</option><option value="2023">2023 onward</option><option value="2025">2025 onward</option></select></label>{% endif %}
             <label class="profile-description-toggle"><input type="checkbox" data-profile-description-toggle> Include descriptions</label>
             <div class="profile-picker-bulk"><span><span data-profile-results-count>{{ entries|length }} shown</span><small class="profile-picker-limit-message" data-profile-limit-message aria-live="polite"></small></span><span><button type="button" data-profile-select-visible>Select all shown</button><button type="button" data-profile-clear-visible>Clear shown</button></span></div>
             <div class="profile-option-list">
               {% for object_id, item in entries|dictsort %}
-              <label class="profile-option" data-profile-option data-search="{{ (object_id ~ ' ' ~ item.name ~ ' ' ~ (item.get('aliases', [])|join(' ')) ~ ' ' ~ (item.platforms|join(' ')))|lower }}" data-description="{{ item.description|default('')|lower }}">
+              <label class="profile-option" data-profile-option data-start-date="{{ item.get('first_seen', '') }}" data-search="{{ (object_id ~ ' ' ~ item.name ~ ' ' ~ (item.get('aliases', [])|join(' ')) ~ ' ' ~ (item.platforms|join(' ')))|lower }}" data-description="{{ item.description|default('')|lower }}">
                 <input type="checkbox" name="{{ additional.kind }}_{{ kind }}" value="{{ object_id }}" data-profile-selection data-profile-source="{{ additional.kind }}" aria-label="{{ item.name }}" {% if object_id in additional.profile.get(kind, []) %}checked{% endif %}>
-                <span class="profile-option-copy"><strong>{{ object_id }}</strong><span>{{ item.name }}</span>{% if item.platforms %}<small class="profile-option-meta">{{ item.platforms|join(', ') }}</small>{% endif %}</span><span class="profile-option-tech-count">{{ item.technique_ids|length }} TTPs</span>
+              <span class="profile-option-copy"><strong>{{ object_id }}</strong><span>{{ item.name }}</span>{% if item.platforms %}<small class="profile-option-meta">{{ item.platforms|join(', ') }}</small>{% endif %}{% if kind == 'campaigns' and item.first_seen %}<small class="profile-option-meta">First observed {{ item.first_seen }}{% if item.last_seen %} · Last observed {{ item.last_seen }}{% endif %}</small>{% endif %}</span><span class="profile-option-tech-count">{{ item.technique_ids|length }} TTPs</span>
               </label>
               {% else %}<p class="profile-empty">No entries are available in this catalog.</p>{% endfor %}
             </div>
@@ -228,6 +230,12 @@
     {% else %}
     <div class="notice notice-amber"><strong>ATLAS is not synced.</strong> A platform administrator can sync the official AI-system threat catalog from the platform dashboard. ATT&amp;CK and architecture rules remain available independently.</div>
     {% endif %}
+    <fieldset class="profile-scope-options">
+      <legend>Profile expansion</legend>
+      <label><input type="checkbox" name="include_linked_software" value="on" {% if threat_profile.get('options', {}).get('include_linked_software', true) %}checked{% endif %}> Include techniques from software linked to selected groups</label>
+      <label><input type="checkbox" name="include_attributed_campaigns" value="on" {% if threat_profile.get('options', {}).get('include_attributed_campaigns', true) %}checked{% endif %}> Include campaigns attributed to selected groups</label>
+      <small>These options expand the profile with public ATT&amp;CK relationships; they do not indicate customer activity.</small>
+    </fieldset>
     <label class="field profile-notes"><span>Profile notes <small>Optional · saved with this assessment</small></span><textarea name="profile_notes" rows="2" maxlength="2000" placeholder="Why these threats or platforms are in scope">{{ threat_profile.get('notes', '') }}</textarea></label>
     <div class="editor-actions profile-actions">
       {% if profile_catalog_available %}<button class="button button-secondary" type="submit" formaction="/projects/{{ project.id }}/profile">Save threat profile</button>{% endif %}
@@ -238,32 +246,7 @@
 </section>
   </aside>
   <div class="hunt-planning-analysis-column">
-<section class="panel hunt-matrix-panel" id="hunt-technique-map" aria-labelledby="hunt-matrix-title">
-  <div class="panel-title-row">
-    <div><div class="eyebrow">MATRIX · CANDIDATE TECHNIQUES</div><h2 id="hunt-matrix-title">Technique map</h2><p class="muted">A compact map of ATT&amp;CK and ATLAS references attached to generated hypotheses. A technique is a research lead, not observed activity or coverage.</p></div>
-    <span class="hunt-matrix-count">{{ hunt_matrix.tactic_count }} tactics · {{ hunt_matrix.technique_count }} techniques</span>
-  </div>
-  {% if hunt_matrix.groups %}
-  <div class="hunt-tactic-grid">
-    {% for group in hunt_matrix.groups %}
-    <section class="hunt-tactic-card {% if group.catalog_kind == 'atlas' %}hunt-tactic-atlas{% else %}hunt-tactic-attack{% endif %}">
-      <div class="hunt-tactic-heading"><span>{{ group.domain }}</span><h3>{{ group.tactic }}</h3><small>{{ group.techniques|length }} {{ 'technique' if group.techniques|length == 1 else 'techniques' }}</small></div>
-      <div class="hunt-technique-list">
-        {% for technique in group.techniques %}
-        <a class="hunt-technique-cell" href="#hypothesis-{{ technique.first_finding_id }}" title="Open a linked hypothesis">
-          <span class="hunt-technique-id">{{ technique.id }}</span>
-          <strong>{{ technique.name }}</strong>
-          <span class="hunt-technique-meta">{{ technique.hypothesis_count }} linked {{ 'hypothesis' if technique.hypothesis_count == 1 else 'hypotheses' }}{% if technique.highest_priority %} · {{ technique.highest_priority }}{% endif %}</span>
-        </a>
-        {% endfor %}
-      </div>
-    </section>
-    {% endfor %}
-  </div>
-  {% else %}
-  <div class="hunt-matrix-empty"><span aria-hidden="true">⌘</span><div><strong>{% if findings %}No technique references are attached to this plan{% else %}Your technique map appears after plan generation{% endif %}</strong><p>{% if findings %}Review the generated hypotheses and architecture context; the matrix only lists techniques explicitly attached to saved hypotheses.{% else %}Choose threat context below and build the hunt plan. HuntVision will group candidate techniques by framework tactic and link each to its hypothesis.{% endif %}</p></div>{% if not findings %}<a class="button button-secondary" href="#threat-profile">Set hunt scope <span aria-hidden="true">↓</span></a>{% endif %}</div>
-  {% endif %}
-</section>
+{% include "war_room_workspace.html" %}
 
 
 
