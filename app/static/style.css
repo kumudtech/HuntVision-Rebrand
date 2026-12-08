@@ -1951,7 +1951,7 @@ h3 { font-size: var(--type-section); }
 .hunt-matrix-empty strong { color:var(--ink);font-size: var(--type-caption);}
 .hunt-matrix-empty p { margin:4px 0 0;color:var(--muted);font-size: var(--type-caption);line-height:1.5;}
 .hunt-matrix-empty .button { margin-left:auto;white-space:nowrap;}
-.hunt-matrix-panel[id],#threat-profile,#hunt-hypotheses,#mapped-controls,#control-assessment { scroll-margin-top:88px;}
+.hunt-matrix-panel[id],#threat-profile,#hunt-hypotheses,#mapped-controls,#control-assessment,#telemetry-checklist { scroll-margin-top:190px;}
 .threat-profile-panel > .panel-title-row { align-items:flex-start;}
 .threat-profile-panel > .panel-title-row h2 { margin:4px 0;}
 .threat-profile-panel > .panel-title-row p { margin:0;font-size: var(--type-caption);}
@@ -2010,7 +2010,7 @@ h3 { font-size: var(--type-section); }
 .profile-category-tab[aria-pressed="true"] b { background:var(--accent);color:white; }
 .profile-category-panel[hidden] { display:none!important; }
 .profile-category-panel > summary { display:none; }
-.results-heading[id] { scroll-margin-top:88px;}
+.results-heading[id] { scroll-margin-top:190px;}
 @media(max-width:700px) {
   .profile-builder { padding:12px; }
   .profile-builder-heading { flex-direction:column;gap:8px; }
