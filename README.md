@@ -16,7 +16,7 @@ Vulnerabilities** catalog, using the Center for Threat-Informed Defense's (CTID)
 - **Threat Modeling** (`threatmodel.html`): threat-model an architecture or network diagram with that
   profile, to the CSA Guide to Cyber Threat Modeling, and download the threat register and the
   data-flow diagram with threats.
-- **Cyber Simulation** (`cybersim.html`): an illustrative coverage map of the profile over a generated estate or
+- **Tabletop Exercise** (`cybersim.html`): an illustrative coverage map of the profile over a generated estate or
   your own architecture diagram, with a modelled attack route and your Threat Modeling attack sequences replayed
   step by step, each step carrying a modelled block rate.
 
@@ -43,7 +43,7 @@ server-side.
 right of any page, including sign-in. It colours links, buttons, tabs, progress bars and focus rings. The choice is
 shared across pages in this browser. Light or dark appearance follows the system setting. Status and data colours
 (coverage, the matrix, the DFD preview) and downloaded files remain consistent. The Threat Library, Hunt Planning,
-Threat Modeling and Cyber Simulation pages use a restrained background drawing and translucent cards. The drawing is left
+Threat Modeling and Tabletop Exercise pages use a restrained background drawing and translucent cards. The drawing is left
 out in Windows High Contrast (forced colours) and when printing.
 
 For bundled software licenses and the rationale for retaining or integrating other products, see [Third-party notices](THIRD_PARTY_NOTICES.md) and the [component alternatives review](docs/COMPONENT_DECISIONS.md).
@@ -1049,9 +1049,9 @@ how many requests were sent, answered or broken off and the tokens Anthropic rep
 only root can read (`EnvironmentFile=/etc/huntvision/claude.env` holding `ANTHROPIC_API_KEY=…`). Behind
 nginx, raise `client_max_body_size` (see [Hosting](#hosting)) or larger pictures are refused.
 
-## Cyber Simulation
+## Tabletop Exercise
 
-The **Cyber Simulation** tab draws the threat profile over an estate and lets you step through it. Nothing is
+The **Tabletop Exercise** tab draws the threat profile over an estate and lets you step through it. Nothing is
 executed: every command, log line and alert it shows is an illustrative example.
 
 **The board.** Without an upload it builds a generated, illustrative estate: each tile is one in-scope technique,

@@ -958,3 +958,70 @@ button.primary { box-shadow: 0 6px 15px color-mix(in srgb, var(--accent-strong) 
 .workbench-frameworks { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 7px; flex: 0 0 auto; max-width: 350px; }
 .workbench-frameworks span { border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--muted); padding: 7px 11px; font-size: 11px; font-weight: 650; white-space: nowrap; }
 @media (max-width: 800px) { .workbench-heading { align-items: flex-start; flex-direction: column; } .workbench-frameworks { justify-content: flex-start; max-width: none; } }
+
+/* Browser-backed HuntVision pages: shared left rail with a focused right-side work area. */
+.prototype-shell { display:flex;min-height:100vh; }
+.product-sidebar { position:sticky;top:0;align-self:flex-start;z-index:60;display:flex;flex:0 0 258px;flex-direction:column;width:258px;height:100vh;overflow-y:auto;padding:21px 14px 15px;border-right:1px solid #223247;background:#101c2d;color:#eef3f8;scrollbar-color:#40516a transparent;scrollbar-width:thin; }
+.product-sidebar .product-brand { min-height:43px;padding:0 9px;color:#f5f7fa; }
+.product-sidebar .brand-mark { flex:0 0 36px;width:36px;height:36px;font-size:18px; }
+.product-sidebar .brand-name { color:#f5f7fa;font-size:15px;letter-spacing:-.02em; }
+.product-sidebar .brand-accent { color:#61d2c3 !important; }
+.product-sidebar .brand-caption { display:block;color:#91a1b5;font-size:8px; }
+.product-sidebar .brand { order:initial;flex-basis:auto; }
+.product-side-context { display:grid;gap:4px;margin:25px 3px 22px;padding:14px 11px;border:1px solid #2a394d;border-radius:11px;background:linear-gradient(130deg,rgba(255,255,255,.055),rgba(255,255,255,.018)); }
+.product-side-context span,.product-nav-label { color:#8292a7;font:8px var(--mono);letter-spacing:.16em; }
+.product-side-context strong { color:#f2f5f9;font-size:11px; }
+.product-nav { display:grid;gap:4px;margin:0;padding:0; }
+.product-nav-label { padding:0 10px 7px; }
+.product-nav a { position:relative;display:flex;align-items:center;gap:11px;min-height:43px;padding:0 10px;border:1px solid transparent;border-radius:9px;color:#b8c5d3;font-size:12px;font-weight:620;text-decoration:none;transition:background .16s ease,color .16s ease,border-color .16s ease; }
+.product-nav a svg { display:block;flex:0 0 22px;width:22px;height:22px;fill:none;stroke:#8da2b8;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round; }
+.product-nav a:hover { border-color:#31445c;background:#1a293d;color:#fff; }
+.product-nav a:hover svg { stroke:#d4e4f0; }
+.product-nav a[aria-current="page"] { border-color:color-mix(in srgb,var(--accent) 32%,#2b3c53);background:linear-gradient(100deg,color-mix(in srgb,var(--accent) 22%,#1b2b40),#1a293d 84%);color:#fff;box-shadow:none; }
+.product-nav a[aria-current="page"]::before { position:absolute;top:9px;bottom:9px;left:-1px;width:3px;border-radius:0 4px 4px 0;background:var(--accent);content:""; }
+.product-nav a[aria-current="page"] svg { stroke:#8fc9ff; }
+.product-nav a > span { min-width:0; }
+.product-sidebar-foot { display:flex;align-items:center;gap:10px;margin-top:auto;padding:15px 8px 3px;border-top:1px solid #2b394c; }
+.product-foot-mark { color:#45c39b;font-size:9px; }
+.product-sidebar-foot > span:last-child { display:grid;gap:4px; }
+.product-sidebar-foot strong { color:#e7edf4;font-size:10px; }
+.product-sidebar-foot small { color:#95a3b4;font-size:9px; }
+.product-main { display:flex;flex:1;flex-direction:column;min-width:0; }
+.product-main > header { position:sticky;top:0;z-index:40;width:100%;padding-inline:0;background:color-mix(in srgb,var(--surface) 96%,transparent);backdrop-filter:blur(14px); }
+.product-main > header .wrap { display:flex;align-items:center;gap:14px;width:100%;max-width:none;min-height:68px;padding:8px clamp(16px,2.4vw,36px); }
+.product-main > header .colour-pick { margin-left:0; }
+.product-page-context { display:grid;min-width:0;gap:3px;margin-right:auto; }
+.product-page-context span { color:var(--muted);font:8px var(--mono);letter-spacing:.14em; }
+.product-page-context strong { overflow:hidden;color:var(--text);font-size:13px;text-overflow:ellipsis;white-space:nowrap; }
+.product-menu-toggle { display:none;align-items:center;justify-content:center;flex:0 0 36px;width:36px;height:36px;padding:0;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font-size:16px; }
+.product-main > main.wrap { width:min(100%,1600px);max-width:1600px;flex:1;padding:30px 24px 48px; }
+.product-main > footer { width:100%;padding:20px 0 24px; }
+.product-main > footer .wrap { max-width:1600px;margin:0 auto;padding-inline:24px; }
+.product-scrim { display:none; }
+@media(max-width:980px) {
+  .product-sidebar { position:fixed;left:0;transform:translateX(-105%);width:min(86vw,290px);box-shadow:18px 0 50px rgba(8,18,31,.25);transition:transform .22s ease; }
+  body.product-menu-open .product-sidebar { transform:translateX(0); }
+  .product-menu-toggle { display:inline-flex; }
+  .product-scrim:not([hidden]) { position:fixed;inset:0;z-index:55;display:block;width:100%;height:100%;padding:0;border:0;border-radius:0;background:rgba(8,16,27,.48);backdrop-filter:blur(2px); }
+  .product-main > header .wrap { gap:10px; }
+}
+@media(max-width:800px) {
+  .product-sidebar .product-nav { order:0;width:auto;overflow:visible;padding-bottom:0; }
+  .product-sidebar-foot { order:1; }
+  .product-main > header .wrap { flex-wrap:nowrap; }
+  .product-main > header .account { flex-wrap:nowrap;gap:0; }
+  .product-main > header .account .who { display:none; }
+  .product-main > header .account button.link { padding:5px 6px;font-size:11px; }
+  .product-main > header .colour-pick { order:initial;flex:0 0 auto;width:auto;min-height:35px;margin-left:0;padding-inline:8px;font-size:12px; }
+  .product-main > main.wrap { padding:24px 16px 42px; }
+  .product-main > footer .wrap { padding-inline:16px; }
+}
+@media(max-width:430px) {
+  .product-main > header .wrap { gap:8px;padding-inline:11px; }
+  .product-page-context span { font-size:7px; }
+  .product-page-context strong { font-size:11px; }
+  .product-main > header .account button.link { font-size:10px; }
+  .product-main > header .colour-pick { max-width:106px;min-height:33px;padding-inline:5px;font-size:10px; }
+  .product-main > main.wrap { padding-inline:13px; }
+}
+@media(prefers-reduced-motion:reduce) { .product-sidebar,.product-nav a { transition:none; } }

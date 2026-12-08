@@ -7,6 +7,7 @@
 <script src="js/auth.js"></script>
 <script src="js/storage-scope.js"></script>
 <script src="js/theme.js"></script>
+<script src="js/app-shell.js" defer></script>
 <link rel="stylesheet" href="css/app.css">
 <style>
   /* ---- data-viz tokens: sequential blue (usage) + status (coverage) ---- */
@@ -388,15 +389,25 @@
 </style>
 </head>
 <body data-backdrop="war-room">
+<div class="prototype-shell">
+<aside class="product-sidebar" id="product-sidebar" aria-label="HuntVision navigation">
+  <a class="brand product-brand" href="index.html" aria-label="HuntVision home"><span class="brand-mark" aria-hidden="true">H</span><span class="brand-lockup"><span class="brand-name">Hunt<span class="brand-accent">Vision</span></span><small class="brand-caption">THREAT HUNTING · THREAT MODELING</small></span></a>
+  <div class="product-side-context"><span>ANALYST WORKSPACE</span><strong>Threat intelligence</strong></div>
+  <nav class="product-nav" aria-label="Primary navigation">
+    <span class="product-nav-label">WORKSPACE</span>
+    <a href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v13H4zM8 9h8M8 12h8M8 15h5"/></svg><span>Threat Library</span></a>
+    <a href="simulator.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 4 4M10.5 7v7M7 10.5h7"/></svg><span>Hunt Planning</span></a>
+    <a href="threatmodel.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="6" height="6" rx="1.5"/><rect x="15" y="14" width="6" height="6" rx="1.5"/><circle cx="18" cy="6" r="3"/><path d="M9 7h6M7 10v8h8M15 17h-4"/></svg><span>Threat Modeling</span></a>
+    <a href="cybersim.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 19 6v5c0 4.5-2.8 7.7-7 10-4.2-2.3-7-5.5-7-10V6z"/><path d="m10 8 5 3-5 3z"/></svg><span>Tabletop Exercise</span></a>
+  </nav>
+  <div class="product-sidebar-foot"><span class="product-foot-mark" aria-hidden="true">●</span><span><strong>Private by default</strong><small>Reference data stays in this browser</small></span></div>
+</aside>
+<button class="product-scrim" type="button" data-sidebar-close aria-label="Close navigation" hidden></button>
+<div class="product-main">
 <header>
   <div class="wrap">
-    <a class="brand" href="index.html" aria-label="HuntVision home"><span class="brand-mark" aria-hidden="true">H</span><span class="brand-lockup"><span class="brand-name">Hunt<span class="brand-accent">Vision</span></span><small class="brand-caption">THREAT INTELLIGENCE · HUNT PLANNING</small></span></a>
-    <nav aria-label="Primary navigation">
-      <a href="index.html">Threat Library</a>
-      <a href="simulator.html" aria-current="page">Hunt Planning</a>
-      <a href="threatmodel.html">Threat Modeling</a>
-      <a href="cybersim.html">Cyber Simulation</a>
-    </nav>
+    <button class="product-menu-toggle" type="button" data-sidebar-toggle aria-controls="product-sidebar" aria-expanded="false" aria-label="Open navigation"><span aria-hidden="true">☰</span></button>
+    <div class="product-page-context"><span>HUNTVISION</span><strong>Hunt Planning</strong></div>
   </div>
 </header>
 
@@ -515,5 +526,7 @@
 <script src="js/nist-catalog.js"></script>
 <script src="js/nist-maturity.js"></script>
 <script src="js/simulator.js"></script>
+</div>
+</div>
 </body>
 </html>
