@@ -713,8 +713,10 @@ if (desktopSidebarToggle && appSidebar) {
     if (label && !link.dataset.sidebarTooltip) link.dataset.sidebarTooltip = label;
   });
   navGroups.forEach(group => {
-    const label = group.querySelector(".sidebar-nav-label-copy")?.textContent.trim();
+    const labelCopy = group.querySelector(".sidebar-nav-label-copy");
+    const label = labelCopy?.textContent.trim();
     const summary = group.querySelector(".sidebar-nav-label");
+    if (labelCopy) labelCopy.setAttribute("aria-hidden", "true");
     if (summary && label) summary.setAttribute("aria-label", label);
   });
 
@@ -868,3 +870,4 @@ const syncLibraryNav = () => {
 };
 syncLibraryNav();
 window.addEventListener("hashchange", syncLibraryNav);
+
