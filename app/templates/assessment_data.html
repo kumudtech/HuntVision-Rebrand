@@ -1,0 +1,46 @@
+<section class="panel reference-panel">
+  <div class="panel-title-row">
+    <div><h2>Threat Library</h2><p class="muted">Check which public catalogs are available, which versions this assessment has pinned, and which snapshots its last hunt plan used.</p></div>
+    <a class="button button-secondary" href="/workspace/sections/data#reference-snapshots">Open shared Threat Library</a>
+  </div>
+  <div class="assessment-table-wrap" tabindex="0" aria-label="Reference snapshots">
+    <table class="assessment-table">
+      <thead><tr><th scope="col">Reference source</th><th scope="col">Active on VPS</th><th scope="col">Pinned to assessment</th><th scope="col">Used in last hunt plan</th></tr></thead>
+      <tbody>
+      {% for key, label, active, pinned in source_rows %}
+      {% set report = report_snapshots.get(key, {}) %}
+      <tr>
+        <th scope="row">{{ label }}</th>
+        <td>{% if active.sha256 %}{{ active.retrieved_at[:10] }} <code title="{{ active.sha256 }}">{{ active.sha256[:12] }}</code>{% else %}<span class="muted">Awaiting sync</span>{% endif %}</td>
+        <td>{% if pinned %}<code title="{{ pinned }}">{{ pinned[:12] }}</code>{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td>{% if report.sha256 %}<code title="{{ report.sha256 }}">{{ report.sha256[:12] }}</code>{% else %}<span class="muted">—</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="muted">The assessment column reflects saved Hunt Planning selections and the NIST control review. The hunt plan column reflects the snapshots recorded at generation time.</p>
+</section>
+
+<section class="panel reference-panel" id="catalog-browser">
+  <h2>Browse framework techniques</h2>
+  <p class="muted">Search ATT&amp;CK and ATLAS by technique name or ID. The browser uses the saved profile snapshot when one is pinned.</p>
+  <form method="get" action="{{ project_url }}/sections/data#catalog-browser" class="reference-search">
+    <label class="field"><span>Catalog</span><select name="catalog_domain">{% for key, label in catalog_browser_options.items() %}<option value="{{ key }}"{% if key == catalog_domain %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label class="field"><span>Technique</span><input type="search" name="q" value="{{ catalog_query }}" maxlength="80" placeholder="Name or ID"></label>
+    <button class="button button-secondary" type="submit">Search</button>
+  </form>
+  {% if not catalog_browser_digest %}
+  <p class="notice notice-amber">This catalog is not available yet. A platform admin can sync it.</p>
+  {% elif not catalog_matches %}
+  <p class="muted">No matching techniques in {{ catalog_browser_options[catalog_domain] }}.</p>
+  {% else %}
+  <p class="muted">Showing {{ catalog_matches|length }} of {{ catalog_match_count }} techniques · snapshot <code title="{{ catalog_browser_digest }}">{{ catalog_browser_digest[:12] }}</code>{% if catalog_match_count > catalog_matches|length %} · narrow the search to see other records{% endif %}</p>
+  <div class="assessment-table-wrap" tabindex="0" aria-label="Technique results">
+    <table class="assessment-table">
+      <thead><tr><th scope="col">ID</th><th scope="col">Technique</th><th scope="col">Tactics</th></tr></thead>
+      <tbody>{% for id, technique in catalog_matches %}<tr><th scope="row"><code>{{ id }}</code></th><td>{{ technique.name }}</td><td>{{ (technique.tactics or [])|join(', ') or '—' }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  {% endif %}
+</section>

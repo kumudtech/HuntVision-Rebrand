@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% block title %}User management · HuntVision{% endblock %}
+{% block content %}
+<div class="account-management-page platform-user-management">
+  <section class="account-page-heading">
+    <div class="account-page-heading-copy">
+      <span class="account-heading-icon" aria-hidden="true">♙</span>
+      <div><div class="eyebrow">PLATFORM ADMINISTRATION</div><h1>User management</h1><p class="lede">Create customer logins, manage workspace roles, and maintain platform operator access.</p></div>
+    </div>
+    <a class="button button-secondary" href="/platform">Customer workspaces</a>
+  </section>
+  {% if error %}<div class="notice notice-error" role="alert">{{ error }}</div>{% endif %}
+  {% if notice %}<div class="notice notice-success" role="status">{{ notice }}</div>{% endif %}
+  <section class="customer-user-directory" aria-label="Customer accounts">
+    {% if tenants %}
+      {% for tenant in tenants %}
+      <article class="account-surface customer-account-card" id="tenant-{{ tenant.id }}" aria-labelledby="customer-{{ tenant.id }}-title">
+        <header class="customer-account-header">
+          <div class="customer-account-title">
+            <div class="eyebrow">CUSTOMER WORKSPACE</div>
+            <h2 id="customer-{{ tenant.id }}-title">{{ tenant.name }}</h2>
+            <div class="customer-id-chip"><span>Customer ID</span><code>{{ tenant.slug }}</code><button class="copy-id-button" type="button" data-copy-text="{{ tenant.slug }}" aria-label="Copy customer ID {{ tenant.slug }}">Copy</button></div>
+          </div>
+          <div class="customer-account-tools">
+            <span class="count-pill">{{ tenant.users|length }} {{ 'user' if tenant.users|length == 1 else 'users' }}</span>
+            <button class="button button-secondary" type="button" data-dialog-open="create-user-{{ tenant.id }}">+ Add user</button>
+          </div>
+        </header>
+
+        {% if tenant.users %}
+        <div class="account-table-scroll">
+          <table class="account-table customer-user-table">
+            <thead><tr><th scope="col">Login ID</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+            <tbody>
+              {% for user in tenant.users %}
+              <tr>
+                <td data-label="Login ID"><div class="account-identity"><span class="account-avatar" aria-hidden="true">{{ user.username[:2]|upper }}</span><code>{{ user.username }}</code>{% if user.is_default %}<span class="account-state-badge account-default">Protected default</span>{% endif %}</div></td>
+                <td data-label="Role"><span class="account-role-badge">{{ 'Customer admin' if user.role == 'admin' else 'Analyst' }}</span></td>
+                <td data-label="Status">{% if user.active %}<span class="account-state-badge account-active">Active</span>{% else %}<span class="account-state-badge account-inactive">Disabled</span>{% endif %}</td>
+                <td data-label="Actions">
+                  <div class="account-row-actions">
+                    <button class="account-action-button" type="button" data-dialog-open="role-user-{{ user.id }}">Role</button>
+                    <button class="account-action-button" type="button" data-dialog-open="password-user-{{ user.id }}">Reset password</button>
+                    {% if user.is_default and user.active %}
+                    <span class="account-row-note">Protected</span>
+                    {% else %}
+                    <form action="/platform/users/{{ user.id }}/status" method="post" class="account-inline-action" {% if user.active %}data-confirm-deactivate{% endif %}>
+                      <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+                      <input type="hidden" name="active" value="{{ '0' if user.active else '1' }}">
+                      <button class="account-action-button" type="submit">{{ 'Disable' if user.active else 'Enable' }}</button>
+                    </form>
+                    {% endif %}
+                    {% if not user.is_default %}<button class="account-action-button account-action-danger" type="button" data-dialog-open="delete-user-{{ user.id }}">Delete</button>{% endif %}
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="account-empty-state"><span class="account-empty-icon" aria-hidden="true">＋</span><strong>No customer logins yet</strong><p>Add the first customer admin or analyst login for this workspace.</p></div>
+        {% endif %}
+
+        <dialog class="account-dialog account-drawer" id="create-user-{{ tenant.id }}" aria-labelledby="create-user-title-{{ tenant.id }}">
+          <div class="account-dialog-heading"><div><span class="eyebrow">{{ tenant.name }}</span><h2 id="create-user-title-{{ tenant.id }}">Create customer login</h2><p>Choose the access level for this workspace.</p></div><button class="dialog-icon-close" type="button" data-dialog-close aria-label="Close">×</button></div>
+          <form action="/platform/customers/{{ tenant.id }}/users" method="post" class="account-dialog-form" data-password-match>
+            <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+            <label class="field"><span>Username</span><input name="username" pattern="[a-z0-9][a-z0-9._@+-]{1,63}" minlength="2" maxlength="64" autocomplete="username" required></label>
+            <label class="field"><span>Role</span><select name="role"><option value="analyst">Analyst</option><option value="admin">Customer admin</option></select></label>
+            <label class="field"><span>Initial password</span><input type="password" name="password" minlength="14" maxlength="256" autocomplete="new-password" data-password-strength required><span class="password-strength" aria-hidden="true"><i></i><i></i><i></i><i></i></span><small data-strength-label>Use at least 14 characters.</small></label>
+            <label class="field"><span>Confirm password</span><input type="password" name="password_confirm" minlength="14" maxlength="256" autocomplete="new-password" required><small class="field-validation" data-password-match-message aria-live="polite"></small></label>
+            <footer class="account-dialog-footer"><button class="button button-primary" type="submit">Create user</button><button class="button button-secondary" type="button" data-dialog-close>Cancel</button></footer>
+          </form>
+        </dialog>
+
+        {% for user in tenant.users %}
+        <dialog class="account-dialog account-modal" id="role-user-{{ user.id }}" aria-labelledby="role-user-title-{{ user.id }}">
+          <div class="account-dialog-heading"><div><span class="eyebrow">{{ user.username }}</span><h2 id="role-user-title-{{ user.id }}">Change account role</h2><p>Role changes revoke this account’s active sessions.</p></div><button class="dialog-icon-close" type="button" data-dialog-close aria-label="Close">×</button></div>
+          <form action="/platform/users/{{ user.id }}/role" method="post" class="account-dialog-form">
+            <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+            <label class="field"><span>Workspace role</span><select name="role"><option value="admin" {% if user.role == 'admin' %}selected{% endif %}>Customer admin</option><option value="analyst" {% if user.role == 'analyst' %}selected{% endif %}>Analyst</option></select></label>
+            <footer class="account-dialog-footer"><button class="button button-primary" type="submit">Save role</button><button class="button button-secondary" type="button" data-dialog-close>Cancel</button></footer>
+          </form>
+        </dialog>
+        <dialog class="account-dialog account-modal" id="password-user-{{ user.id }}" aria-labelledby="password-user-title-{{ user.id }}">
+          <div class="account-dialog-heading"><div><span class="eyebrow">{{ user.username }}</span><h2 id="password-user-title-{{ user.id }}">Reset password</h2><p>The account will need to sign in again with the new password.</p></div><button class="dialog-icon-close" type="button" data-dialog-close aria-label="Close">×</button></div>
+          <form action="/platform/users/{{ user.id }}/password" method="post" class="account-dialog-form" data-password-match>
+            <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+            <label class="field"><span>New password</span><input type="password" name="password" minlength="14" maxlength="256" autocomplete="new-password" required></label>
+            <label class="field"><span>Confirm new password</span><input type="password" name="password_confirm" minlength="14" maxlength="256" autocomplete="new-password" required><small class="field-validation" data-password-match-message aria-live="polite"></small></label>
+            <footer class="account-dialog-footer"><button class="button button-primary" type="submit">Reset password</button><button class="button button-secondary" type="button" data-dialog-close>Cancel</button></footer>
+          </form>
+        </dialog>
+        {% if not user.is_default %}
+        <dialog class="account-dialog account-modal" id="delete-user-{{ user.id }}" aria-labelledby="delete-user-title-{{ user.id }}">
+          <div class="account-dialog-heading"><div><span class="eyebrow">{{ user.username }}</span><h2 id="delete-user-title-{{ user.id }}">Delete customer login</h2><p>The workspace and its saved assessments will remain.</p></div><button class="dialog-icon-close" type="button" data-dialog-close aria-label="Close">×</button></div>
+          <form action="/platform/users/{{ user.id }}/delete" method="post" class="account-dialog-form">
+            <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+            <label class="field"><span>Your current password</span><input type="password" name="current_password" maxlength="256" autocomplete="current-password" required></label>
+            <footer class="account-dialog-footer"><button class="button button-danger" type="submit">Delete login</button><button class="button button-secondary" type="button" data-dialog-close>Cancel</button></footer>
+          </form>
+        </dialog>
+        {% endif %}
+        {% endfor %}
+      </article>
+      {% endfor %}
+    {% else %}
+    <div class="account-surface account-empty-state"><strong>No customer workspaces yet</strong><p>Create a workspace before adding its first login.</p><a class="button button-primary" href="/platform">Create a customer</a></div>
+    {% endif %}
+  </section>
+
+  <section class="account-surface platform-admin-section" aria-labelledby="platform-admins-heading">
+    <header class="platform-admin-page-header">
+      <div class="account-page-heading-copy"><span class="account-heading-icon" aria-hidden="true">⌑</span><div><div class="eyebrow">GLOBAL ACCESS</div><h2 id="platform-admins-heading">Platform administrators</h2><p>These accounts can manage every customer workspace and shared reference catalog.</p></div></div>
+      <div class="platform-admin-header-actions"><span class="operator-count">{{ platform_admins|length }} {{ 'operator' if platform_admins|length == 1 else 'operators' }}</span><button class="button button-primary" type="button" data-dialog-open="create-platform-admin">+ Add administrator</button></div>
+    </header>
+    <div class="account-warning-banner"><span aria-hidden="true">!</span><p>Platform administrators have global access to every workspace.</p></div>
+    {% if platform_admins %}
+    <div class="account-table-scroll">
+      <table class="account-table platform-admin-table">
+        <thead><tr><th scope="col">Administrator</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Associated workspace</th><th scope="col">Actions</th></tr></thead>
+        <tbody>
+          {% for admin in platform_admins %}
+          <tr>
+            <td data-label="Administrator"><div class="account-identity"><span class="account-avatar" aria-hidden="true">{{ admin.username[:2]|upper }}</span><span class="account-username-stack"><code>{{ admin.username }}</code>{% if admin.is_default %}<span class="account-default-badge">Default</span>{% endif %}</span></div></td>
+            <td data-label="Role"><span class="account-role-badge role-platform-admin">Platform admin</span></td>
+            <td data-label="Status">{% if admin.active %}<span class="account-state-badge account-active">Active</span>{% else %}<span class="account-state-badge account-inactive">Disabled</span>{% endif %}</td>
+            <td data-label="Associated workspace"><span class="account-workspace-name">{{ admin.tenant_name or '—' }}</span></td>
+            <td data-label="Actions"><div class="account-row-actions">
+              {% if admin.id != session.user_id %}<button class="account-action-button" type="button" data-dialog-open="password-admin-{{ admin.id }}">{{ 'Change default password' if admin.is_default else 'Reset password' }}</button>{% else %}<a class="account-action-button" href="/account/security">Change my password</a>{% endif %}
+              {% if not admin.is_default and admin.active %}<button class="account-action-button" type="button" data-dialog-open="default-admin-{{ admin.id }}">Make default</button>{% endif %}
+              {% if not admin.is_default and admin.id != session.user_id %}<button class="account-action-button account-action-danger" type="button" data-dialog-open="delete-admin-{{ admin.id }}">Delete</button>{% endif %}
+            </div></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<div class="account-empty-state"><strong>No platform administrator accounts found.</strong></div>{% endif %}
+    <p class="account-help-note">The selected default platform administrator is protected from deletion, and at least one platform admin must remain. You can move the default designation to any active platform admin. Creating admins, changing the default, resetting passwords, and deleting accounts require your current password.</p>
+  </section>
+
+  <dialog class="account-dialog account-drawer" id="create-platform-admin" aria-labelledby="create-platform-admin-title">
+    <div class="account-dialog-heading"><div><span class="eyebrow">GLOBAL ACCESS</span><h2 id="create-platform-admin-title">Create platform administrator</h2><p>New accounts receive platform-wide access.</p></div><button class="dialog-icon-close" type="button" data-dialog-close aria-label="Close">×</button></div>
+    <form action="/platform/admins" method="post" class="account-dialog-form" data-password-match>
+      <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+      <label class="field"><span>Username</span><input name="username" pattern="[a-z0-9][a-z0-9._@+-]{1,63}" minlength="2" maxlength="64" autocomplete="username" required></label>
+      <label class="field"><span>Initial password</span><input type="password" name="password" minlength="14" maxlength="256" autocomplete="new-password" data-password-strength required><span class="password-strength" aria-hidden="true"><i></i><i></i><i></i><i></i></span><small data-strength-label>Use at least 14 characters.</small></label>
+      <label class="field"><span>Confirm initial password</span><input type="password" name="password_confirm" minlength="14" maxlength="256" autocomplete="new-password" required><small class="field-validation" data-password-match-message aria-live="polite"></small></label>
+      <label class="field"><span>Your current password</span><input type="password" name="current_password" maxlength="256" autocomplete="current-password" required></label>
+      <p class="account-dialog-note">The new account receives platform-wide access. Its associated workspace is internal account metadata and does not limit permissions.</p>
+      <footer class="account-dialog-footer"><button class="button button-primary" type="submit">Create admin</button><button class="button button-secondary" type="button" data-dialog-close>Cancel</button></footer>
+    </form>
+  </dialog>
+
+  {% for admin in platform_admins %}
+  {% if admin.id != session.user_id %}
+  <dialog class="account-dialog account-modal" id="password-admin-{{ admin.id }}" aria-labelledby="password-admin-title-{{ admin.id }}">
+    <div class="account-dialog-heading"><div><span class="eyebrow">{{ admin.username }}</span><h2 id="password-admin-title-{{ admin.id }}">{{ 'Change default password' if admin.is_default else 'Reset platform admin password' }}</h2><p>This revokes the account’s active sessions.</p></div><button class="dialog-icon-close" type="button" data-dialog-close aria-label="Close">×</button></div>
+    <form action="/platform/admins/{{ admin.id }}/password" method="post" class="account-dialog-form" data-password-match>
+      <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+      <label class="field"><span>New password</span><input type="password" name="password" minlength="14" maxlength="256" autocomplete="new-password" required></label>
+      <label class="field"><span>Confirm new password</span><input type="password" name="password_confirm" minlength="14" maxlength="256" autocomplete="new-password" required><small class="field-validation" data-password-match-message aria-live="polite"></small></label>
+      <label class="field"><span>Your current password</span><input type="password" name="current_password" maxlength="256" autocomplete="current-password" required></label>
+      <footer class="account-dialog-footer"><button class="button button-primary" type="submit">{{ 'Change password' if admin.is_default else 'Reset password' }}</button><button class="button button-secondary" type="button" data-dialog-close>Cancel</button></footer>
+    </form>
+  </dialog>
+  {% endif %}
+  {% if not admin.is_default and admin.active %}
+  <dialog class="account-dialog account-modal" id="default-admin-{{ admin.id }}" aria-labelledby="default-admin-title-{{ admin.id }}">
+    <div class="account-dialog-heading"><div><span class="eyebrow">PROTECTED ACCOUNT</span><h2 id="default-admin-title-{{ admin.id }}">Make {{ admin.username }} the default?</h2><p>The current default will lose its protection from deletion.</p></div><button class="dialog-icon-close" type="button" data-dialog-close aria-label="Close">×</button></div>
+    <form action="/platform/admins/{{ admin.id }}/default" method="post" class="account-dialog-form">
+      <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+      <label class="field"><span>Your current password</span><input type="password" name="current_password" maxlength="256" autocomplete="current-password" required></label>
+      <footer class="account-dialog-footer"><button class="button button-primary" type="submit">Confirm default</button><button class="button button-secondary" type="button" data-dialog-close>Cancel</button></footer>
+    </form>
+  </dialog>
+  {% endif %}
+  {% if not admin.is_default and admin.id != session.user_id %}
+  <dialog class="account-dialog account-modal" id="delete-admin-{{ admin.id }}" aria-labelledby="delete-admin-title-{{ admin.id }}">
+    <div class="account-dialog-heading"><div><span class="eyebrow">GLOBAL ACCESS</span><h2 id="delete-admin-title-{{ admin.id }}">Delete {{ admin.username }}?</h2><p>This removes the platform-admin login and revokes its sessions.</p></div><button class="dialog-icon-close" type="button" data-dialog-close aria-label="Close">×</button></div>
+    <form action="/platform/admins/{{ admin.id }}/delete" method="post" class="account-dialog-form">
+      <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+      <label class="field"><span>Your current password</span><input type="password" name="current_password" maxlength="256" autocomplete="current-password" required></label>
+      <footer class="account-dialog-footer"><button class="button button-danger" type="submit">Delete administrator</button><button class="button button-secondary" type="button" data-dialog-close>Cancel</button></footer>
+    </form>
+  </dialog>
+  {% endif %}
+  {% endfor %}
+</div>
+{% endblock %}

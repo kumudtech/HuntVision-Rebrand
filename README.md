@@ -16,20 +16,41 @@ Vulnerabilities** catalog, using the Center for Threat-Informed Defense's (CTID)
 - **Threat Modeling** (`threatmodel.html`): threat-model an architecture or network diagram with that
   profile, to the CSA Guide to Cyber Threat Modeling, and download the threat register and the
   data-flow diagram with threats.
-- **Cyber Simulation** (`cybersim.html`): an illustrative coverage map of the profile over a generated estate or
+- **Tabletop Exercise** (`cybersim.html`): an illustrative coverage map of the profile over a generated estate or
   your own architecture diagram, with a modelled attack route and your Threat Modeling attack sequences replayed
   step by step, each step carrying a modelled block rate.
+- **Blog** (`blog.html`): a plain-language HuntVision research brief about NIST’s adversarial machine-learning draft.
+
+## Run modes and customer workspaces
+
+This repository contains two related run modes. `python server.py` runs the browser-based prototype described
+below; its threat profiles and modeling drafts are stored in each signed-in user's browser and are not shared
+between a customer's team. It is for local evaluation, not the multi-customer service.
+
+The Docker deployment runs the tenant-aware HuntVision workspace (`app.main:app`). It stores customer assessments
+on the VPS in SQLite, encrypts assessment content with the configured application key, scopes project access by
+customer workspace, processes architecture uploads locally, and generates downloadable PowerPoint and Excel
+reports. Platform and customer account provisioning uses the `app.cli` commands in the [deployment guide](deploy/README.md).
+Use this deployment for `hunt.aiagents007.tech`; do not expose `server.py` as the multi-customer service.
+To run this server locally on Windows without Docker, follow [Local setup on Windows](docs/LOCAL_SETUP_WINDOWS.md).
+
+The two interfaces are not yet a single synchronized application: browser-prototype profiles and local browser
+catalog caches do not appear in the server-backed customer workspaces. The production workspace uses its
+server-rendered Threat Library, Hunt Planning, Threat Modeling, Tabletop Exercise, Reports, and User Management
+pages. This boundary is deliberate until the browser features can be connected to tenant APIs and persisted
+server-side.
 
 **Brand palette:** choose **AI Agents 007** (the default) or **KIS** in the **Brand palette** dropdown at the top
 right of any page, including sign-in. It colours links, buttons, tabs, progress bars and focus rings. The choice is
 shared across pages in this browser. Light or dark appearance follows the system setting. Status and data colours
 (coverage, the matrix, the DFD preview) and downloaded files remain consistent. The Threat Library, Hunt Planning,
-Threat Modeling and Cyber Simulation pages use a restrained background drawing and translucent cards. The drawing is left
+Threat Modeling and Tabletop Exercise pages use a restrained background drawing and translucent cards. The drawing is left
 out in Windows High Contrast (forced colours) and when printing.
 
 For bundled software licenses and the rationale for retaining or integrating other products, see [Third-party notices](THIRD_PARTY_NOTICES.md) and the [component alternatives review](docs/COMPONENT_DECISIONS.md).
+The current source-review findings and pre-pilot work are recorded in [Security review](docs/SECURITY_REVIEW.md).
 
-## Sign-in
+## Local prototype sign-in
 
 HuntVision runs behind its own small server, `server.py`, which checks the session on every request.
 Until you sign in it serves only the sign-in page and the stylesheet and scripts that page needs. The
@@ -61,14 +82,15 @@ and the sign-in page says why, but the files are out.)
   username) asks for a new password. You can run it while the server is running; that account's
   sessions end.
 
-Your browser downloads the MITRE data straight from GitHub and keeps it in its own database
-(IndexedDB), as before. The server only serves the app. That data, and the threat profile built on the Hunt Planning tab
-and posture, belong to the browser and the exact address you open, not to the account. Every account
-that signs in from that browser shares them, and they stay after sign-out, so people who share a
-computer should use separate browser profiles. `localhost` and `127.0.0.1` count as different
-addresses, so keep to one.
+Your browser downloads public reference catalogs from their sources and caches them in IndexedDB.
+The Hunt Planning profile and simulation effectiveness settings are saved in a username-scoped local
+browser namespace. Threat Modeling also keeps its draft and latest run in this browser under the
+signed-in username. This is a temporary safeguard against accounts on the same browser seeing one
+another's customer state; it is not server-side workspace storage, does not sync between teammates,
+and is not a backup. Data stays on the device after sign-out. Older shared profile keys are not
+automatically assigned to an account. `localhost` and `127.0.0.1` count as different addresses.
 
-## Hunt Planning
+## Local prototype Hunt Planning
 
 The **Hunt Planning** tab (`simulator.html`; it was called *Threat Profile*, and *Simulator* before that) builds the threat profile and
 maps it to mitigations and detections.
@@ -1028,9 +1050,9 @@ how many requests were sent, answered or broken off and the tokens Anthropic rep
 only root can read (`EnvironmentFile=/etc/huntvision/claude.env` holding `ANTHROPIC_API_KEY=…`). Behind
 nginx, raise `client_max_body_size` (see [Hosting](#hosting)) or larger pictures are refused.
 
-## Cyber Simulation
+## Tabletop Exercise
 
-The **Cyber Simulation** tab draws the threat profile over an estate and lets you step through it. Nothing is
+The **Tabletop Exercise** tab draws the threat profile over an estate and lets you step through it. Nothing is
 executed: every command, log line and alert it shows is an illustrative example.
 
 **The board.** Without an upload it builds a generated, illustrative estate: each tile is one in-scope technique,

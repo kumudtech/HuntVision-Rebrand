@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Assessments · HuntVision{% endblock %}
+{% block content %}
+{% set diagrams_total = projects|selectattr('has_architecture')|list|length %}
+{% set plans_total = projects|selectattr('has_findings')|list|length %}
+<section class="workspace-dashboard-hero">
+  <div class="workspace-hero-copy">
+    <div class="workspace-hero-kicker"><span></span>{{ session.tenant_name }} · PRIVATE WORKSPACE</div>
+    <h1>See the architecture.<br><em>Focus the hunt.</em></h1>
+    <p>Turn a reviewed system diagram into focused threat scenarios, clear crown-jewel priorities, and evidence questions your team can validate.</p>
+    <div class="workspace-hero-actions">
+      <a class="button button-primary" href="#create-assessment">Create assessment <span aria-hidden="true">→</span></a>
+      <a class="workspace-hero-secondary" href="#recent-assessments">Browse assessments</a>
+    </div>
+    <div class="workspace-privacy-note"><span aria-hidden="true">●</span> Diagram processing stays on this VPS · Analyst review is required</div>
+  </div>
+  <div class="workspace-hero-visual">
+    <div class="workspace-visual-heading"><span>THE HUNTVISION WORKFLOW</span><span>01 — 03</span></div>
+    <div class="workspace-topology" aria-hidden="true">
+      <svg viewBox="0 0 560 260" preserveAspectRatio="none">
+        <defs><linearGradient id="workflow-line" x1="0" x2="1"><stop offset="0" stop-color="#35c7bd"/><stop offset="1" stop-color="#6b8dff"/></linearGradient></defs>
+        <path d="M155 108 C170 108 180 166 200 166"/><path d="M360 166 C385 156 372 108 396 108"/><path d="M280 201 C280 215 296 224 303 224"/>
+      </svg>
+      <div class="topology-node topology-node-source"><span>01</span><strong>Architecture</strong><small>Review components</small></div>
+      <div class="topology-node topology-node-center"><span class="topology-core-mark">H</span><strong>HuntVision</strong><small>Analyst-led workflow</small></div>
+      <div class="topology-node topology-node-jewels"><span>02</span><strong>Crown jewels</strong><small>Set the priority</small></div>
+      <div class="topology-node topology-node-plan"><span>03</span><strong>Hunt plan</strong><small>Validate with evidence</small></div>
+    </div>
+    <div class="workspace-hero-metrics" aria-label="Workspace assessment summary">
+      <div><strong>{{ projects|length }}</strong><span>Assessments</span></div>
+      <div><strong>{{ diagrams_total }}</strong><span>Diagrams in workspace</span></div>
+      <div><strong>{{ plans_total }}</strong><span>Hunt plans ready</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="workspace-workflow-strip" aria-label="Assessment workflow">
+  <article><span>01</span><div><h2>Review architecture</h2><p>Check components, connections, trust zones, and data flows.</p></div></article>
+  <article><span>02</span><div><h2>Mark crown jewels</h2><p>Focus the assessment on the systems and data that matter most.</p></div></article>
+  <article><span>03</span><div><h2>Build the hunt plan</h2><p>Review candidate threats and define the evidence to investigate.</p></div></article>
+</section>
+{% if error %}<div class="notice notice-error" role="alert">{{ error }}</div>{% endif %}
+<section class="dashboard-grid workspace-dashboard-grid">
+  <div class="panel list-panel" id="recent-assessments">
+    <div class="section-heading">
+      <div><div class="eyebrow">YOUR WORK</div><h2>Recent assessments</h2><p class="muted">Continue a review or open a completed hunt plan.</p></div>
+      <span class="count-pill">{{ projects|length }}</span>
+    </div>
+    {% if projects %}
+      <div class="project-list">
+      {% for project in projects %}
+        <a class="project-row" href="/projects/{{ project.id }}">
+          <span class="project-icon">⌁</span>
+          <span class="project-main"><strong>{{ project.name }}</strong><small>{% if project.source_name %}{{ project.source_name }}{% else %}Diagram not uploaded{% endif %}</small></span>
+          <span class="project-state">{% if project.has_findings %}Plan ready{% elif project.has_architecture %}Review diagram{% else %}Start setup{% endif %}</span>
+          <span class="row-arrow" aria-hidden="true">→</span>
+        </a>
+        {% if project.has_findings %}<a class="project-report-link" href="/projects/{{ project.id }}/sections/reports" aria-label="Reports for {{ project.name }}">Reports →</a>{% endif %}
+      {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state"><div class="empty-glyph">◇</div><strong>No assessments yet</strong><span>Create one, then upload a draw.io, PDF, or image diagram.</span></div>
+    {% endif %}
+  </div>
+  <div class="panel create-panel" id="create-assessment">
+    <div class="eyebrow">NEW ASSESSMENT</div>
+    <h2>Start with an architecture</h2>
+    <p class="muted">Create a private assessment for one system, its review, and its reports.</p>
+    <form action="/projects" method="post" class="stack-form">
+      <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+      <label class="field"><span>Assessment name</span><input name="name" maxlength="120" placeholder="Customer portal — production" required></label>
+      <button class="button button-primary" type="submit">Create assessment <span aria-hidden="true">→</span></button>
+    </form>
+  </div>
+</section>
+{% if session.role == 'admin' %}
+<a class="workspace-team-promo" href="/workspace/team">
+  <span class="workspace-team-promo-mark" aria-hidden="true">TM</span>
+  <span class="workspace-team-promo-copy"><strong>Manage analyst access</strong><small>Create accounts, reset passwords, or pause analyst access in this workspace.</small></span>
+  <span class="workspace-team-promo-action">Manage team <span aria-hidden="true">→</span></span>
+</a>
+{% endif %}
+{% include "role_guide.html" %}
+<section class="note-strip"><strong>What this produces:</strong> architecture-based hunt hypotheses and telemetry recommendations. It does not query customer logs or claim to detect a live incident.</section>
+{% endblock %}

@@ -1,9 +1,9 @@
 /*
  * cybersim-load.js — the Cyber Simulation data loader.
  *
- * Global `CyberLoad`. The Cyber Simulation tab is a SEPARATE page, so it has no in-memory access to the War
- * Room tab's state (simulator.js keeps `state` module-local). This loader does EXACTLY what the Hunt Planning
- * tab does, through the shared engine: read the persisted profile from localStorage 'threatsim.sim.v1', load the
+ * Global `CyberLoad`. The Cyber Simulation tab is a SEPARATE page, so it has no in-memory access to the
+ * Hunt Planning tab's state (simulator.js keeps `state` module-local). This loader does EXACTLY what the Hunt Planning
+ * tab does, through the shared engine: read the signed-in user's namespaced browser profile, load the
  * MITRE models from AttackDB, index the CTID mappings, and re-run SimEngine.runProfile — so its results are
  * identical to simulator.js's analyze() (the loader-parity test is the release gate, PHASE-AB-DESIGN.md §8/§12).
  *
@@ -14,7 +14,7 @@
 (function (global) {
   'use strict';
 
-  const STORE_KEY = 'threatsim.sim.v1';
+  const STORE_KEY = global.HuntVisionStorage.key('threatsim.sim.v1');
   // ATT&CK domains a saved profile could have known before ATLAS was added (simulator.js PRE_ATLAS_DOMAINS).
   const PRE_ATLAS_DOMAINS = ['enterprise-attack', 'ics-attack', 'mobile-attack'];
   const SELECTION_KEYS = ['groups', 'software', 'campaigns', 'caseStudies', 'entities', 'atlasSoftware'];

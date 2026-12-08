@@ -1,0 +1,46 @@
+{% if findings %}
+<section class="results-heading">
+  <div><div class="eyebrow">ASSESSMENT EXPORTS</div><h2>Reports</h2><p class="muted">{{ findings.findings|length }} hypotheses · {{ findings.crown_jewels|length }} crown jewels · generated {{ findings.created_at[:10] }}</p></div>
+  <div class="download-actions"><a class="button button-secondary" href="/projects/{{ project.id }}/report.xlsx">Download Excel</a><a class="button button-primary" href="/projects/{{ project.id }}/report.pptx">Download PowerPoint</a></div>
+</section>
+{% set saved_profile = findings.threat_profile or {} %}
+<div class="panel selected-profile-summary">
+  <div><strong>Threat profile used</strong><p>
+    {% set profile_names = [] %}
+    {% for entry in saved_profile.groups %}{% set _ = profile_names.append(entry.id ~ ' ' ~ entry.name) %}{% endfor %}
+    {% for entry in saved_profile.software %}{% set _ = profile_names.append(entry.id ~ ' ' ~ entry.name) %}{% endfor %}
+    {% for entry in saved_profile.campaigns %}{% set _ = profile_names.append(entry.id ~ ' ' ~ entry.name) %}{% endfor %}
+    {% for domain_key, domain_profile in (saved_profile.get('domains') or {}).items() %}
+      {% if domain_key != 'attack_enterprise' %}
+        {% for entry in domain_profile.groups %}{% set _ = profile_names.append(domain_profile.name ~ ' · ' ~ entry.id ~ ' ' ~ entry.name) %}{% endfor %}
+        {% for entry in domain_profile.software %}{% set _ = profile_names.append(domain_profile.name ~ ' · ' ~ entry.id ~ ' ' ~ entry.name) %}{% endfor %}
+        {% for entry in domain_profile.campaigns %}{% set _ = profile_names.append(domain_profile.name ~ ' · ' ~ entry.id ~ ' ' ~ entry.name) %}{% endfor %}
+      {% endif %}
+    {% endfor %}
+    {% for entry in saved_profile.get('atlas_techniques', []) %}{% set _ = profile_names.append('ATLAS · ' ~ entry.id ~ ' ' ~ entry.name) %}{% endfor %}
+    {% for entry in saved_profile.get('atlas_case_studies', []) %}{% set _ = profile_names.append('ATLAS case study · ' ~ entry.id ~ ' ' ~ entry.name ~ (' [' ~ entry.type ~ ']' if entry.type else '')) %}{% endfor %}
+    {% for entry in saved_profile.get('atlas_entities', []) %}{% set _ = profile_names.append('ATLAS entity · ' ~ entry.id ~ ' ' ~ entry.name ~ (' [' ~ entry.activity_purposes|join(', ') ~ ']' if entry.activity_purposes else '')) %}{% endfor %}
+    {% for entry in saved_profile.get('atlas_software', []) %}{% set _ = profile_names.append('ATLAS software · ' ~ entry.id ~ ' ' ~ entry.name) %}{% endfor %}
+    {% for platform in (saved_profile.get('domains') or {}).get('atlas', {}).get('platforms', []) %}{% set _ = profile_names.append('ATLAS AI-system type · ' ~ platform) %}{% endfor %}
+    {% if profile_names %}{{ profile_names|join(' · ') }}{% else %}No explicit adversary profile; architecture-based rules only.{% endif %}
+  </p></div>
+  <div><strong>Reference snapshots</strong><p>Enterprise: {{ saved_profile.catalog_sha256[:12] if saved_profile.catalog_sha256 else 'Unavailable' }}
+    {% for domain_key, domain_profile in (saved_profile.get('domains') or {}).items() %}{% if domain_key != 'attack_enterprise' and domain_profile.catalog_sha256 %}<br>{{ domain_profile.name }}: {{ domain_profile.catalog_sha256[:12] }} · {{ domain_profile.technique_count }} profile techniques{% endif %}{% endfor %}
+    <br>{{ saved_profile.technique_count }} profile techniques total{% if saved_profile.omitted_techniques %} · {{ saved_profile.omitted_techniques }} beyond the 30-finding cap{% endif %}</p></div>
+</div>
+<section class="panel report-formats" aria-label="Report formats">
+  <div><h3>Excel workpaper</h3><p class="muted">Hunt hypotheses, the telemetry evidence checklist, framework references, and available threat and control review details.</p></div>
+  <div><h3>PowerPoint summary</h3><p class="muted">A briefing on the assessment scope, priority findings, crown jewels, and reported telemetry availability.</p></div>
+</section>
+<p class="assessment-next"><a href="{{ project_url }}/sections/war-room#hunt-hypotheses">Review hypotheses in Hunt Planning →</a></p>
+{% else %}
+<section class="panel assessment-empty">
+  <h2>Reports</h2>
+  <p class="muted">Build the hunt plan to unlock the Excel analyst workpaper and PowerPoint briefing.</p>
+  {% if crown_jewel_count %}
+  <a class="button button-primary" href="{{ project_url }}/sections/war-room">Open Hunt Planning</a>
+  {% else %}
+  <a class="button button-primary" href="{{ project_url }}/sections/threat-modelling">Review architecture and mark crown jewels</a>
+  {% endif %}
+</section>
+{% endif %}

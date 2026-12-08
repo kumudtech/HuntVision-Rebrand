@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}Threat Library · HuntVision{% endblock %}
+{% block content %}
+<section class="hero-row">
+  <div>
+    <div class="eyebrow">SHARED INTELLIGENCE · PLAIN-LANGUAGE GUIDE</div>
+    <h1>Threat Library</h1>
+    <p class="lede">Shared threat and security references for every customer workspace. Browse local records, review coverage, and look up the terms used across the library.</p>
+  </div>
+</section>
+{% if error %}<div class="notice notice-error" role="alert">{{ error }}</div>{% endif %}
+{% if notice %}<div class="notice notice-success" role="status">{{ notice }}</div>{% endif %}
+
+<section class="panel reference-panel" id="reference-snapshots">
+  <div class="panel-title-row">
+    <div><div class="eyebrow">PUBLIC DATA · SHARED ACROSS WORKSPACES</div><h2>Shared frameworks &amp; catalogs</h2><p class="muted">Each card shows its active version and pull status. Platform admins choose the release used for future analysis; existing assessments keep their pinned source versions.</p></div>
+    <span class="catalog-sync-total">{{ catalog_sources|length }} SOURCES</span>
+  </div>
+  {% include "catalog_sync_management.html" %}
+</section>
+
+<section class="panel reference-panel" id="stored-inventory">
+  <div class="panel-title-row"><div><div class="eyebrow">ACTIVE SNAPSHOT INVENTORY</div><h2>What’s stored</h2><p class="muted">Counts below describe the latest synced snapshots on this VPS. A dash means that record type is not part of that framework or no snapshot is active.</p></div><span class="catalog-sync-total">{{ catalog_snapshot_count }} SAVED SNAPSHOTS</span></div>
+  <div class="assessment-table-wrap" tabindex="0" aria-label="Stored reference record counts">
+    <table class="assessment-table catalog-inventory-table">
+      <thead><tr><th scope="col">Active records</th>{% for column in stored_inventory_columns %}<th scope="col"><strong>{{ column.label }}</strong><small>{{ column.version }}{% if column.retrieved_at %}<br>pulled {{ column.retrieved_at[:10] }}{% endif %}</small></th>{% endfor %}</tr></thead>
+      <tbody>{% for row in stored_inventory_rows %}<tr><th scope="row">{{ row.label }}</th>{% for value in row['values'] %}<td>{{ value if value is not none else '—' }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  <p class="muted">Counts reflect normalized records stored for local browsing. Relationship references are stored link counts, not unique relationship objects. MITRE ATT&amp;CK and ATLAS versions are identified by their immutable snapshot hashes where the upstream bundle does not publish a single collection-wide version string.</p>
+</section>
+
+<section class="panel reference-panel" id="mapping-inventory">
+  <div class="panel-title-row"><div><div class="eyebrow">CROSS-FRAMEWORK COVERAGE</div><h2>Control and vulnerability mappings</h2><p class="muted">CTID links selected ATT&amp;CK techniques to control and CVE references. The official NIST and CISA catalogs are shown separately from those mapping relationships.</p></div></div>
+  <div class="assessment-table-wrap" tabindex="0" aria-label="Mapping data summary">
+    <table class="assessment-table mapping-summary-table">
+      <thead><tr><th scope="col">Dataset</th><th scope="col">Version</th><th scope="col">Mappings / records</th><th scope="col">Distinct controls / CVEs</th><th scope="col">ATT&amp;CK techniques linked</th><th scope="col">Not mappable</th><th scope="col">Additional detail</th></tr></thead>
+      <tbody>{% for row in mapping_summary %}<tr><th scope="row">{{ row.dataset }}</th><td>{% if row.available %}{{ row.version }}{% else %}<span class="muted">Not synced</span>{% endif %}</td><td>{{ row.mappings if row.available else '—' }}</td><td>{{ row.unique if row.available else '—' }}</td><td>{{ row.techniques if row.available else '—' }}</td><td>{{ row.unmapped if row.available else '—' }}</td><td>{{ row.detail if row.available else '—' }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  <p class="muted">Mappings are associations for analyst review. They do not establish control implementation, product usage, vulnerability, or observed activity.</p>
+</section>
+
+<section class="panel reference-panel" id="catalog-browser">
+  <div class="eyebrow">ON-VPS CATALOG SEARCH</div>
+  <h2>Browse local data</h2>
+  <p class="muted">Search the active normalized datasets by name, identifier, alias, or description. Results come from local VPS snapshots; the search does not contact upstream sources.</p>
+  <form method="get" action="/workspace/sections/data#catalog-browser" class="reference-search catalog-local-search">
+    <label class="field"><span>Search records</span><input type="search" name="q" value="{{ catalog_search_query }}" maxlength="100" placeholder="e.g. APT28, T1059, AC-2, CVE-2021-44228, prompt injection"></label>
+    <label class="field"><span>Dataset</span><select name="dataset">{% for key, label in catalog_dataset_options %}<option value="{{ key }}"{% if key == catalog_search_dataset %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label class="field"><span>Record type</span><select name="record_type">{% for key, label in catalog_record_type_options %}<option value="{{ key }}"{% if key == catalog_search_type %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <button class="button button-secondary" type="submit">Search</button>
+  </form>
+  {% if catalog_search_query|length < 2 %}
+  <p class="catalog-search-prompt">Enter at least two characters to search techniques, adversary profiles, ATLAS records, NIST controls, KEV entries, Sigma rules, and CTID mappings.</p>
+  {% elif not catalog_search_results %}
+  <p class="muted">No records matched that search in the active local snapshots.</p>
+  {% else %}
+  <p class="muted">Showing {{ catalog_search_results|length }} of {{ catalog_search_result_count }} matching records{% if catalog_search_result_count > catalog_search_results|length %} · refine the filters to narrow the list{% endif %}.</p>
+  <div class="assessment-table-wrap" tabindex="0" aria-label="Local catalog search results">
+    <table class="assessment-table">
+      <thead><tr><th scope="col">Dataset</th><th scope="col">Type</th><th scope="col">ID</th><th scope="col">Record and context</th></tr></thead>
+      <tbody>{% for record in catalog_search_results %}<tr><td>{{ record.dataset }}</td><td>{{ record.record_type_label }}</td><th scope="row"><code>{{ record.id }}</code></th><td>{% if record.url %}<a href="{{ record.url }}" target="_blank" rel="noopener noreferrer">{{ record.name }} ↗</a>{% else %}<strong>{{ record.name }}</strong>{% endif %}{% if record.description %}<small class="catalog-record-description">{{ record.description }}</small>{% endif %}</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  {% endif %}
+</section>
+
+<section class="panel reference-panel" id="library-method">
+  <div class="eyebrow">METHODS · WORKFLOWS · OUTPUTS</div><h2>How the frameworks fit together</h2>
+  <p class="muted">Threat frameworks, public catalog feeds, customer evidence, and analyst decisions have different jobs. HuntVision keeps them labelled separately throughout review and reporting.</p>
+  <div class="library-method-grid">
+    <article><span>ANALYSIS METHOD</span><h3>Threat Modeling</h3><p>STRIDE-LM organizes prompts about how a system could be attacked. CSA MAESTRO adds a seven-layer lens for AI systems. <a href="/workspace/sections/blog">Read our NIST AI-threat research brief</a>. HuntVision’s threat cards are analyst review aids, not a full CSA assessment.</p></article>
+    <article><span>PUBLIC DATA + ANALYST REVIEW</span><h3>Hunt Planning</h3><p>ATT&amp;CK, ATLAS, CTID, NIST SP 800-53, CISA KEV, and Sigma help analysts form hypotheses and evidence requests. The customer team decides what applies to its environment.</p></article>
+    <article><span>DIAGRAM-BASED EXERCISE</span><h3>Tabletop Exercise</h3><p>HuntVision models illustrative routes through the reviewed architecture toward selected crown jewels. It does not execute attacks, scan networks, or inspect customer telemetry.</p></article>
+    <article><span>REVIEWED DELIVERABLES</span><h3>PowerPoint &amp; Excel</h3><p>Exports summarize the assessment, analyst decisions, evidence questions, and pinned source versions. Framework links are research leads—not proof of exposure, activity, control implementation, or compliance.</p></article>
+  </div>
+</section>
+
+<section class="catalog-storage-summary" aria-label="Catalog storage information">
+  <div><span class="eyebrow">SERVER-SIDE REFERENCE STORAGE</span><strong>{{ '%.1f'|format(catalog_storage_bytes / (1024 * 1024)) }} MB</strong><p>Public catalog snapshots on the HuntVision VPS · {{ catalog_snapshot_count }} saved versions. Customer assessment data is separately tenant-scoped.</p></div>
+  <span class="catalog-storage-lock" aria-hidden="true">◈</span>
+</section>
+
+<section class="panel reference-panel library-glossary" id="library-glossary">
+  <div class="panel-title-row glossary-heading">
+    <div><div class="eyebrow">PLAIN-LANGUAGE GUIDE · FRAMEWORKS · DATA · LICENSES</div><h2>Threat Library glossary</h2><p class="muted">Quick definitions for the abbreviations, catalog fields, and analysis terms used across this page and in its source notes.</p></div>
+    <span class="catalog-sync-total">SHARED GUIDE</span>
+  </div>
+  <label class="field glossary-search"><span>Find a term</span><input type="search" data-glossary-search aria-controls="threat-library-glossary" placeholder="Search acronyms, frameworks, versions, storage, or licenses"></label>
+  <p class="glossary-search-status muted" data-glossary-status role="status" aria-live="polite">All glossary terms are shown.</p>
+  <div class="assessment-table-wrap glossary-table-wrap" tabindex="0" aria-label="Threat Library jargon definitions">
+    <table class="assessment-table glossary-table" id="threat-library-glossary">
+      <thead><tr><th scope="col">Term</th><th scope="col">Plain-language meaning</th><th scope="col">How HuntVision uses it</th></tr></thead>
+      <tbody>
+        <tr data-glossary-category><th colspan="3" scope="colgroup">Frameworks and threat language</th></tr>
+        <tr data-glossary-entry data-glossary-section="frameworks"><th scope="row">MITRE ATT&amp;CK®</th><td>A public knowledge base that organizes adversary goals and the behaviors used to pursue them.</td><td>Provides technique and profile references for hunt hypotheses. A reference is a lead to investigate, not proof of activity in your environment. <a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">MITRE ATT&amp;CK ↗</a></td></tr>
+        <tr data-glossary-entry data-glossary-section="frameworks"><th scope="row">Enterprise, ICS, and Mobile</th><td>The ATT&amp;CK domains for enterprise IT, industrial control systems, and mobile platforms.</td><td>HuntVision stores each domain separately so an analyst can select the areas relevant to the customer architecture.</td></tr>
+        <tr data-glossary-entry data-glossary-section="frameworks"><th scope="row">Tactic</th><td>The adversary’s objective: the “why” behind an action, such as gaining initial access or moving through a network.</td><td>Groups related ATT&amp;CK techniques by objective.</td></tr>
+        <tr data-glossary-entry data-glossary-section="frameworks"><th scope="row">Technique / sub-technique</th><td>A described way an adversary may achieve an objective; a sub-technique gives a more specific variant.</td><td>Identifiers such as <code>T1059.001</code> identify references used in profiles and hunt plans.</td></tr>
+        <tr data-glossary-entry data-glossary-section="frameworks"><th scope="row">TTP</th><td>Short for tactics, techniques, and procedures: the objectives, behavior patterns, and specific implementations associated with adversary activity.</td><td>Used as a general threat-intelligence term. HuntVision does not claim a listed TTP was observed at the customer.</td></tr>
+        <tr data-glossary-entry data-glossary-section="frameworks"><th scope="row">Groups, software, campaigns, and mitigations</th><td>ATT&amp;CK records for tracked adversaries, tools or malware, related activity sets, and suggested ways to prevent or limit techniques.</td><td>These are public research references, not confirmation that a customer was targeted, uses a listed tool, or has a particular safeguard.</td></tr>
+        <tr data-glossary-entry data-glossary-section="frameworks"><th scope="row">MITRE ATLAS™</th><td>Adversarial Threat Landscape for Artificial-Intelligence Systems: MITRE’s knowledge base of adversary tactics and techniques targeting AI-enabled systems. <a href="https://atlas.mitre.org/" target="_blank" rel="noopener noreferrer">ATLAS ↗</a></td><td>Adds AI-specific threat references, case studies, entities, and software where relevant to an assessment.</td></tr>
+        <tr data-glossary-entry data-glossary-section="frameworks"><th scope="row">ATLAS case study / entity</th><td>A case study is a published incident or analysis; an entity is a named actor, tool, or other item represented in the ATLAS dataset.</td><td>These records provide background and cross-references. They do not show that the same activity or entity is present in a customer environment.</td></tr>
+        <tr data-glossary-entry data-glossary-section="frameworks"><th scope="row">STRIDE-LM</th><td>A threat-modeling mnemonic: Spoofing, Tampering, Repudiation, Information Disclosure, Denial of Service, Elevation of Privilege, and Lateral Movement.</td><td>Generates structured prompts for reviewed components and modeled paths. Prompts need analyst validation.</td></tr>
+        <tr data-glossary-entry data-glossary-section="frameworks"><th scope="row">Agentic AI</th><td>An AI system that can pursue a goal by choosing steps or using tools, often with limited human input at each step.</td><td>Use this term when reviewing systems with agents, orchestration, model access, or tool connections.</td></tr>
+        <tr data-glossary-entry data-glossary-section="frameworks"><th scope="row">CSA MAESTRO</th><td>Cloud Security Alliance’s “Multi-Agent Environment, Security, Threat, Risk, and Outcome” framework, with a seven-layer view of agentic AI systems. <a href="https://cloudsecurityalliance.org/blog/2025/02/06/agentic-ai-threat-modeling-framework-maestro" target="_blank" rel="noopener noreferrer">CSA overview ↗</a></td><td>Optional layer labels help analysts organize AI-system components and review prompts; this is not a full CSA assessment.</td></tr>
+        <tr data-glossary-entry data-glossary-section="frameworks"><th scope="row">NIST SP 2400-102e2026</th><td>NIST’s initial public draft, “Adversarial Machine Learning: A Taxonomy and Terminology of Attacks and Mitigations,” published in November 2026. <a href="https://csrc.nist.gov/pubs/sp/2400/102/e2026/ipd" target="_blank" rel="noopener noreferrer">NIST publication page ↗</a></td><td>See the <a href="/workspace/sections/blog">Blog explainer</a> for analyst context. It is not a synced catalog or a compliance control set.</td></tr>
+        <tr data-glossary-entry data-glossary-section="frameworks"><th scope="row">Adversarial machine learning (AML)</th><td>The study of how attackers can manipulate machine-learning systems, their data, or their outputs, and how those systems can be made more resilient.</td><td>Use as an umbrella term when considering threats to model training, deployment, inference, and connected data or tools.</td></tr>
+        <tr data-glossary-entry data-glossary-section="frameworks"><th scope="row">Training-data poisoning</th><td>An attack that corrupts or manipulates data used to train or adapt a model so its later behavior is changed.</td><td>Prompts review of data sources, ingestion controls, dataset provenance, and model update pipelines.</td></tr>
+        <tr data-glossary-entry data-glossary-section="frameworks"><th scope="row">Evasion attack</th><td>An input crafted to make a model produce an incorrect or attacker-favorable result during use, without changing its training data.</td><td>Prompts review of input validation, model output handling, and downstream decisions that rely on predictions.</td></tr>
+        <tr data-glossary-entry data-glossary-section="frameworks"><th scope="row">Model extraction / privacy attack</th><td>Model extraction uses queries to approximate a model’s behavior. Privacy attacks try to infer whether data was used to train a model or recover sensitive information about it.</td><td>Prompts review of exposed model interfaces, query limits, sensitive training data, and monitoring for unusual access patterns.</td></tr>
+        <tr data-glossary-entry data-glossary-section="frameworks"><th scope="row">Prompt injection</th><td>Instructions embedded in user input or retrieved content that try to override an AI system’s intended task. Indirect injection arrives through content such as a document or web page.</td><td>Prompts review of trust boundaries around prompts, retrieved content, memory, and actions taken from model responses.</td></tr>
+        <tr data-glossary-entry data-glossary-section="frameworks"><th scope="row">Retrieval-augmented generation (RAG)</th><td>A generative AI pattern that retrieves external information and supplies it to a model when producing an answer.</td><td>Prompts review of indexed sources, access permissions, retrieval filters, and how retrieved text is treated by the model.</td></tr>
+        <tr data-glossary-entry data-glossary-section="frameworks"><th scope="row">Untrusted AI input / source</th><td>Data that an attacker or an unverified party could influence, such as a user prompt, uploaded file, web page, retrieved document, or tool response.</td><td>Prompts teams to mark trust boundaries and verify content before it can steer an agent or trigger an action.</td></tr>
+        <tr data-glossary-entry data-glossary-section="frameworks"><th scope="row">AI tool or skill abuse</th><td>Misuse of an AI-connected tool or capability to change data, access information, or take an action beyond its intended authority.</td><td>Prompts review of tool permissions, approval gates, credentials, and the information returned to an agent.</td></tr>
+        <tr data-glossary-entry data-glossary-section="frameworks"><th scope="row">Threat modeling</th><td>A structured way to identify what could go wrong in a system, why it matters, and what evidence or safeguards to review.</td><td>HuntVision applies deterministic prompts to the architecture the customer has reviewed. It does not test the live system.</td></tr>
+        <tr data-glossary-entry data-glossary-section="frameworks"><th scope="row">Crown jewel</th><td>A customer-selected asset whose loss, compromise, or interruption would have especially serious impact.</td><td>Used to focus threat paths and hunt questions. HuntVision does not decide this value on the customer’s behalf.</td></tr>
+
+        <tr data-glossary-category><th colspan="3" scope="colgroup">Catalogs, updates, and stored data</th></tr>
+        <tr data-glossary-entry data-glossary-section="data"><th scope="row">Catalog / dataset</th><td>A collection of structured reference records, such as techniques, controls, or vulnerabilities.</td><td>Each source card represents a dataset that can be searched locally and, for platform admins, synchronized.</td></tr>
+        <tr data-glossary-entry data-glossary-section="data"><th scope="row">Source / publisher / upstream</th><td>The organization or repository that originally publishes a reference dataset.</td><td>Examples include MITRE, NIST, CISA, the Center for Threat-Informed Defense, and SigmaHQ. HuntVision identifies the publisher so users can check the original material.</td></tr>
+        <tr data-glossary-entry data-glossary-section="data"><th scope="row">Pull / sync</th><td>Retrieve a chosen release from its publisher and save a local copy.</td><td>A pull updates the shared active data for future analysis. It does not rewrite assessments that already saved a source version.</td></tr>
+        <tr data-glossary-entry data-glossary-section="data"><th scope="row">Snapshot</th><td>A saved copy of a dataset at a particular point in time.</td><td>Reports can identify the exact reference data used, even after a newer release is pulled.</td></tr>
+        <tr data-glossary-entry data-glossary-section="data"><th scope="row">Active, latest, and pinned version</th><td><strong>Latest</strong> is the newest release HuntVision can identify; <strong>active</strong> is the version currently selected for new work; <strong>pinned</strong> is the version saved with an assessment.</td><td>This separation keeps new updates from silently changing an existing assessment or report.</td></tr>
+        <tr data-glossary-entry data-glossary-section="data"><th scope="row">SHA-256</th><td>A cryptographic fingerprint calculated from file contents. Different content normally produces a different fingerprint.</td><td>Helps identify and compare saved snapshots; it does not prove the publisher’s identity or certify data accuracy.</td></tr>
+        <tr data-glossary-entry data-glossary-section="data"><th scope="row">Immutable snapshot</th><td>A saved version treated as read-only after creation.</td><td>Refreshing a catalog creates or activates a version without overwriting versions already referenced by assessments.</td></tr>
+        <tr data-glossary-entry data-glossary-section="data"><th scope="row">Normalized record</th><td>Source data converted into a consistent local shape for search and display.</td><td>HuntVision normalizes public datasets on the VPS; the displayed record remains traceable to its source snapshot.</td></tr>
+        <tr data-glossary-entry data-glossary-section="data"><th scope="row">STIX 2.1</th><td>Structured Threat Information Expression, version 2.1: a standard format for exchanging cyber-threat information.</td><td>MITRE ATT&amp;CK publishes a STIX bundle that HuntVision processes into searchable local records. <a href="https://oasis-open.github.io/cti-documentation/" target="_blank" rel="noopener noreferrer">STIX documentation ↗</a></td></tr>
+        <tr data-glossary-entry data-glossary-section="data"><th scope="row">Object / relationship</th><td>An object is an individual record; a relationship is a link between records.</td><td>Inventory counts describe stored records and links. They are not counts of customer events or findings.</td></tr>
+        <tr data-glossary-entry data-glossary-section="data"><th scope="row">ThreatSim (legacy name)</th><td>The earlier prototype’s name, retained in some of its browser database identifiers.</td><td>The current product is HuntVision. A legacy identifier does not mean data is stored in that old browser database by this service.</td></tr>
+        <tr data-glossary-entry data-glossary-section="data"><th scope="row">IndexedDB</th><td>A database feature built into web browsers for storing data on a user’s device.</td><td>It appears in the older prototype’s footer. The current HuntVision service stores shared catalog snapshots on the VPS and customer assessment data in its server-side database; it does not use those old browser database names.</td></tr>
+        <tr data-glossary-entry data-glossary-section="data"><th scope="row">VPS / SQLite</th><td>A VPS is a virtual private server. SQLite is a database stored and accessed by the application on that server.</td><td>HuntVision keeps shared catalogs on the VPS. Assessment content is tenant-scoped, with sensitive assessment payloads encrypted by the application.</td></tr>
+
+        <tr data-glossary-category><th colspan="3" scope="colgroup">Mappings, controls, and vulnerabilities</th></tr>
+        <tr data-glossary-entry data-glossary-section="mappings"><th scope="row">CTID</th><td>The Center for Threat-Informed Defense, which publishes mappings between threat behaviors and security references.</td><td>HuntVision uses CTID mappings as associations to ATT&amp;CK, NIST controls, and CVEs—not as a statement about the customer’s systems. <a href="https://github.com/center-for-threat-informed-defense/mappings-explorer" target="_blank" rel="noopener noreferrer">Mapping Explorer ↗</a></td></tr>
+        <tr data-glossary-entry data-glossary-section="mappings"><th scope="row">NIST</th><td>The U.S. National Institute of Standards and Technology, which publishes standards and security guidance.</td><td>HuntVision references NIST SP 800-53 controls and records customer-entered review states separately from the source catalog.</td></tr>
+        <tr data-glossary-entry data-glossary-section="mappings"><th scope="row">OSCAL</th><td>Open Security Controls Assessment Language: a NIST format for representing control catalogs and assessments in structured data.</td><td>The Threat Library imports the NIST control catalog from the official OSCAL content repository. <a href="https://github.com/usnistgov/oscal-content" target="_blank" rel="noopener noreferrer">NIST OSCAL content ↗</a></td></tr>
+        <tr data-glossary-entry data-glossary-section="mappings"><th scope="row">NIST SP 800-53 Rev. 5</th><td>NIST Special Publication 800-53, Revision 5: a catalog of security and privacy controls.</td><td>Shows control references and lets a customer record a self-review. The entries are not independently verified compliance results.</td></tr>
+        <tr data-glossary-entry data-glossary-section="mappings"><th scope="row">Control / enhancement</th><td>A control is a safeguard or process; an enhancement adds detail or a stronger requirement to a control.</td><td>Inventory and mapping tables count controls and enhancements. A reference to one does not show it is implemented.</td></tr>
+        <tr data-glossary-entry data-glossary-section="mappings"><th scope="row">Maturity / review status</th><td>A recorded view of how established or implemented a practice is. The meaning depends on the source and review method.</td><td>NIST status values in an assessment are entered by the customer or analyst; they are not independently tested or certified by HuntVision.</td></tr>
+        <tr data-glossary-entry data-glossary-section="mappings"><th scope="row">CISA KEV</th><td>The Cybersecurity and Infrastructure Security Agency’s Known Exploited Vulnerabilities catalog: vulnerabilities known to have been exploited in the wild.</td><td>Provides public vulnerability context. A KEV entry does not mean a customer uses an affected product or is exposed. <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener noreferrer">CISA KEV ↗</a></td></tr>
+        <tr data-glossary-entry data-glossary-section="mappings"><th scope="row">CVE</th><td>Common Vulnerabilities and Exposures: a shared identifier for a publicly disclosed software or hardware vulnerability.</td><td>Lets analysts refer to a specific vulnerability consistently; HuntVision does not infer that the customer is affected.</td></tr>
+        <tr data-glossary-entry data-glossary-section="mappings"><th scope="row">Mapping</th><td>A documented association between two reference items, such as an ATT&amp;CK technique and a NIST control.</td><td>A mapping is a research connection to review. It does not prove that the control is implemented or the vulnerability is present.</td></tr>
+        <tr data-glossary-entry data-glossary-section="mappings"><th scope="row">Not mappable</th><td>The source publisher did not provide a supported mapping for that item in this dataset.</td><td>It does not mean the technique has no related safeguard; it means this particular mapping source makes no association.</td></tr>
+        <tr data-glossary-entry data-glossary-section="mappings"><th scope="row">Coverage</th><td>How many records or relationships are present in a selected dataset or map.</td><td>Coverage counts describe the reference data available. They do not measure your security posture or detection capability.</td></tr>
+
+        <tr data-glossary-category><th colspan="3" scope="colgroup">Hunting and interpreting results</th></tr>
+        <tr data-glossary-entry data-glossary-section="hunting"><th scope="row">Sigma / SigmaHQ</th><td>Sigma is a vendor-neutral format for describing detection logic; SigmaHQ is a public repository of community-authored rules. <a href="https://github.com/SigmaHQ/sigma" target="_blank" rel="noopener noreferrer">SigmaHQ ↗</a></td><td>HuntVision shows selected rule metadata and source links. It does not run or convert the rules, inspect customer logs, or claim a match.</td></tr>
+        <tr data-glossary-entry data-glossary-section="hunting"><th scope="row">Detection rule / strategy</th><td>A detection rule describes a pattern to look for in data; a strategy describes what evidence or signals could help investigate a hypothesis.</td><td>These are analyst references and suggestions. The customer must confirm data sources, adapt queries, and review results in their own tools.</td></tr>
+        <tr data-glossary-entry data-glossary-section="hunting"><th scope="row">Telemetry</th><td>Operational data such as endpoint events, identity logs, network records, or cloud audit trails.</td><td>HuntVision suggests telemetry to review but does not connect to or query customer systems.</td></tr>
+        <tr data-glossary-entry data-glossary-section="hunting"><th scope="row">Hypothesis / research lead</th><td>A question or plausible explanation that guides an investigation.</td><td>Hunt plans contain leads derived from the reviewed architecture and selected references. A lead is not a finding or confirmation of an attack.</td></tr>
+        <tr data-glossary-entry data-glossary-section="hunting"><th scope="row">Observed activity / evidence</th><td>Observed activity is behavior seen in real system data; evidence is the information used to support or reject a conclusion.</td><td>Customers and analysts must validate HuntVision’s leads using their own telemetry and document the evidence reviewed.</td></tr>
+        <tr data-glossary-entry data-glossary-section="hunting"><th scope="row">Disposition</th><td>An analyst’s recorded decision about a candidate, for example whether it is relevant, needs follow-up, or is out of scope.</td><td>It captures review status; it does not independently establish that a threat exists or has been ruled out.</td></tr>
+        <tr data-glossary-entry data-glossary-section="hunting"><th scope="row">Compliance / certification</th><td>Compliance is a formal evaluation against defined requirements; certification is an independent attestation under a recognized scheme.</td><td>HuntVision’s NIST control notes are customer self-reports. The platform does not certify compliance.</td></tr>
+
+        <tr data-glossary-category><th colspan="3" scope="colgroup">Source terms and licenses</th></tr>
+        <tr data-glossary-entry data-glossary-section="licenses"><th scope="row">MITRE ATT&amp;CK Terms of Use</th><td>MITRE’s conditions for reuse of ATT&amp;CK content, including required attribution and disclaimers.</td><td>ATT&amp;CK use is credited in reports and governed by MITRE’s terms. These terms apply to ATT&amp;CK material, not all HuntVision code or data. <a href="https://attack.mitre.org/resources/terms-of-use/" target="_blank" rel="noopener noreferrer">Read MITRE’s terms ↗</a></td></tr>
+        <tr data-glossary-entry data-glossary-section="licenses"><th scope="row">Apache License 2.0</th><td>A permissive open-source license that allows use, modification, and redistribution when its conditions and notices are followed.</td><td>Applies to MITRE ATLAS data and CTID mapping source material. It is not a blanket license for every catalog or for customer data. <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener noreferrer">License text ↗</a></td></tr>
+        <tr data-glossary-entry data-glossary-section="licenses"><th scope="row">CC0 1.0</th><td>A public-domain dedication that waives copyright and related rights to the extent permitted by law.</td><td>Used by the cited CISA KEV and NIST OSCAL source data. Linked third-party content may have separate terms. <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 deed ↗</a></td></tr>
+        <tr data-glossary-entry data-glossary-section="licenses"><th scope="row">DRL 1.1</th><td>Detection Rule License 1.1, the license used for SigmaHQ detection rules; attribution conditions apply when rules are reproduced or matches are shown.</td><td>HuntVision displays rule metadata and author attribution but does not execute the rules. <a href="https://github.com/SigmaHQ/Detection-Rule-License/blob/main/LICENSE.Detection.Rules.md" target="_blank" rel="noopener noreferrer">Read the rule license ↗</a></td></tr>
+        <tr data-glossary-entry data-glossary-section="licenses"><th scope="row">Copyright / attribution</th><td>Copyright identifies ownership; attribution credits the publisher or author when material is reused.</td><td>Each source has its own terms. Follow the source link on the catalog card or the license reference above before redistributing source material.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="glossary-no-results" data-glossary-empty hidden>No terms match that search. Try an acronym, source name, or a shorter word.</p>
+  <aside class="glossary-storage-note"><span aria-hidden="true">i</span><p><strong>About storage:</strong> the browser-storage wording in the older prototype referred to IndexedDB on that device. Current HuntVision keeps shared catalog snapshots on the VPS; customer assessment payloads are stored server-side with tenant scoping and application encryption.</p></aside>
+</section>
+{% endblock %}

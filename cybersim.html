@@ -3,21 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HuntVision · Cyber Simulation</title>
+<title>HuntVision · Tabletop Exercise</title>
 <script src="js/auth.js"></script>
+<script src="js/storage-scope.js"></script>
 <script src="js/theme.js"></script>
+<script src="js/app-shell.js" defer></script>
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body data-backdrop="cyber-simulation">
+<div class="prototype-shell">
+<aside class="product-sidebar" id="product-sidebar" aria-label="HuntVision navigation">
+  <a class="brand product-brand" href="index.html" aria-label="HuntVision home"><span class="brand-mark" aria-hidden="true">H</span><span class="brand-lockup"><span class="brand-name">Hunt<span class="brand-accent">Vision</span></span><small class="brand-caption">THREAT HUNTING · THREAT MODELING</small></span></a>
+  <div class="product-side-context"><span>ANALYST WORKSPACE</span><strong>Threat intelligence</strong></div>
+  <nav class="product-nav" aria-label="Primary navigation">
+    <span class="product-nav-label">WORKSPACE</span>
+    <a href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v13H4zM8 9h8M8 12h8M8 15h5"/></svg><span>Threat Library</span></a>
+    <a href="simulator.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 4 4M10.5 7v7M7 10.5h7"/></svg><span>Hunt Planning</span></a>
+    <a href="threatmodel.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="6" height="6" rx="1.5"/><rect x="15" y="14" width="6" height="6" rx="1.5"/><circle cx="18" cy="6" r="3"/><path d="M9 7h6M7 10v8h8M15 17h-4"/></svg><span>Threat Modeling</span></a>
+    <a href="cybersim.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 19 6v5c0 4.5-2.8 7.7-7 10-4.2-2.3-7-5.5-7-10V6z"/><path d="m10 8 5 3-5 3z"/></svg><span>Tabletop Exercise</span></a>
+    <a href="blog.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h11.5A2.5 2.5 0 0 1 19 7v12.5H7.5A2.5 2.5 0 0 1 5 17zM5 16.5A2.5 2.5 0 0 1 7.5 14H19M9 8h6M9 10.5h6"/></svg><span>Blog</span></a>
+  </nav>
+  <div class="product-sidebar-foot"><span class="product-foot-mark" aria-hidden="true">●</span><span><strong>Private by default</strong><small>Reference data stays in this browser</small></span></div>
+</aside>
+<button class="product-scrim" type="button" data-sidebar-close aria-label="Close navigation" hidden></button>
+<div class="product-main">
 <header>
   <div class="wrap">
-    <a class="brand" href="index.html" aria-label="HuntVision home"><span class="brand-mark" aria-hidden="true">H</span><span class="brand-lockup"><span class="brand-name">Hunt<span class="brand-accent">Vision</span></span><small class="brand-caption">THREAT INTELLIGENCE · HUNT PLANNING</small></span></a>
-    <nav aria-label="Primary navigation">
-      <a href="index.html">Threat Library</a>
-      <a href="simulator.html">Hunt Planning</a>
-      <a href="threatmodel.html">Threat Modeling</a>
-      <a href="cybersim.html" aria-current="page">Cyber Simulation</a>
-    </nav>
+    <button class="product-menu-toggle" type="button" data-sidebar-toggle aria-controls="product-sidebar" aria-expanded="false" aria-label="Open navigation"><span aria-hidden="true">☰</span></button>
+    <div class="product-page-context"><span>HUNTVISION</span><strong>Tabletop Exercise</strong></div>
   </div>
 </header>
 
@@ -148,5 +161,7 @@
 <script src="js/cybersim.js"></script>
 <script src="js/cybersim-playbook.js"></script>
 <script src="js/cybersim-ops.js"></script>
+</div>
+</div>
 </body>
 </html>

@@ -1,0 +1,54 @@
+{% if telemetry_rows %}
+<section class="panel telemetry-workbench" id="telemetry-checklist" aria-labelledby="telemetry-heading">
+  <div class="panel-title-row">
+    <div><h2 id="telemetry-heading">Telemetry evidence checklist</h2><p class="muted">Record what the customer can provide for the sources suggested by the saved hunt plan. Add an owner and an evidence reference or follow-up note.</p></div>
+    <a class="button button-secondary" href="{{ project_url }}/sections/reports">Open reports</a>
+  </div>
+  <dl class="coverage-counts">
+    <div><dt>Suggested sources</dt><dd>{{ telemetry_rows|length }}</dd></div>
+    <div><dt>Reported available</dt><dd>{{ telemetry_counts.available }}</dd></div>
+    <div><dt>Not reviewed or requested</dt><dd>{{ telemetry_counts.not_reviewed + telemetry_counts.requested }}</dd></div>
+    <div><dt>Partial or unavailable</dt><dd>{{ telemetry_counts.partial + telemetry_counts.unavailable }}</dd></div>
+  </dl>
+  <div class="review-filter" data-telemetry-filter-row hidden>
+    <label class="field"><span>Show sources</span><select id="telemetry-filter">
+      <option value="all">All sources</option>
+      {% for state, label in telemetry_statuses.items() %}<option value="{{ state }}">{{ label }}</option>{% endfor %}
+    </select></label>
+    <p class="muted" data-telemetry-filter-count role="status"></p>
+  </div>
+  <div class="telemetry-source-list">
+    {% for row in telemetry_rows %}
+    <details class="telemetry-source" id="telemetry-{{ row.id }}" data-telemetry-state="{{ row.status }}">
+      <summary>
+        <strong>{{ row.source }}</strong>
+        <span class="telemetry-source-meta">{{ row.hypotheses|length }} {{ 'hypothesis' if row.hypotheses|length == 1 else 'hypotheses' }}{% if row.owner %} · {{ row.owner }}{% endif %}</span>
+        <span class="file-chip">{{ row.label }}</span>
+      </summary>
+      <div class="telemetry-source-body">
+        <p class="telemetry-links"><strong>Related hypotheses</strong> {% for hypothesis_id in row.hypotheses %}<a class="hypothesis-link" href="#hypothesis-{{ hypothesis_id }}">{{ hypothesis_id }}</a>{% endfor %}</p>
+        <form action="{{ project_url }}/telemetry-review" method="post">
+          <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+          <input type="hidden" name="source_id" value="{{ row.id }}">
+          <input type="hidden" name="hunt_revision" value="{{ project.hunt_revision }}">
+          <input type="hidden" name="source_revision" value="{{ row.revision }}">
+          <div class="telemetry-fields">
+            <label class="field"><span>Reported availability</span><select name="status">
+              {% for state, label in telemetry_statuses.items() %}<option value="{{ state }}"{% if state == row.status %} selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select></label>
+            <label class="field"><span>Evidence owner</span><input name="owner" maxlength="100" value="{{ row.owner }}" placeholder="Team or person"></label>
+            <label class="field telemetry-note"><span>Evidence reference or follow-up</span><textarea name="notes" maxlength="1000" rows="2" placeholder="Record a case ID, retention details, or the next action">{{ row.notes }}</textarea></label>
+          </div>
+          <div class="editor-actions">
+            <button class="button button-secondary" type="submit">Save source review</button>
+            {% if row.reviewed_at %}<small class="muted">Last saved {{ row.reviewed_at[:10] }} UTC</small>{% endif %}
+          </div>
+        </form>
+      </div>
+    </details>
+    {% endfor %}
+  </div>
+  <p class="muted">Availability is recorded by the analyst. The checklist stores review details and references; log collection takes place in the customer’s approved systems.</p>
+</section>
+<script src="/static/telemetry.js" defer></script>
+{% endif %}

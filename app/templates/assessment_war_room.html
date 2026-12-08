@@ -1,0 +1,327 @@
+{% set hypothesis_count = (findings.get('findings') or [])|length if findings else 0 %}
+{% set saved_catalog_versions = (findings.get('catalog_versions') or {}) if findings else {} %}
+<section class="hunt-planning-hero" aria-labelledby="hunt-planning-title">
+  <div class="hunt-planning-hero-copy">
+    <div class="hunt-planning-kicker"><span></span>HUNT PLANNING <i>·</i> {{ project.name }}</div>
+    <h2 id="hunt-planning-title">Plan around <em>what matters.</em></h2>
+    <p>Connect public threat references to the reviewed architecture, then give analysts a practical path from hypothesis to customer evidence.</p>
+    <div class="hunt-planning-snapshot-row">
+      {% if catalog.sha256 %}<span class="hunt-snapshot-tag hunt-snapshot-attack"><i></i>ATT&amp;CK Enterprise · {{ saved_catalog_versions.get('attack_enterprise', {}).get('content_version') or catalog.content_version or 'Pinned' }}</span>{% else %}<span class="hunt-snapshot-tag">ATT&amp;CK Enterprise unavailable</span>{% endif %}
+      {% for additional in additional_catalogs %}{% if additional.catalog.sha256 %}<span class="hunt-snapshot-tag hunt-snapshot-attack"><i></i>ATT&amp;CK {{ additional.title }} · {{ saved_catalog_versions.get(additional.kind, {}).get('content_version') or additional.catalog.content_version or 'Pinned' }}</span>{% endif %}{% endfor %}
+      {% if atlas_catalog.sha256 %}<span class="hunt-snapshot-tag hunt-snapshot-atlas"><i></i>ATLAS · {{ saved_catalog_versions.get('atlas', {}).get('content_version') or atlas_catalog.content_version or 'Pinned' }}</span>{% endif %}
+      {% if nist_catalog.sha256 %}<span class="hunt-snapshot-tag hunt-snapshot-controls"><i></i>NIST SP 800-53 · {{ nist_catalog.content_version or 'Rev. 5' }}</span>{% endif %}
+      {% if ctid_catalog.sha256 %}<span class="hunt-snapshot-tag hunt-snapshot-controls"><i></i>CTID mappings</span>{% endif %}
+      {% if kev_catalog.sha256 %}<span class="hunt-snapshot-tag hunt-snapshot-controls"><i></i>CISA KEV · {{ saved_catalog_versions.get('cisa_kev', {}).get('content_version') or kev_catalog.catalog_version or 'Catalog' }}</span>{% endif %}
+      {% if sigma_catalog.sha256 %}<span class="hunt-snapshot-tag hunt-snapshot-controls"><i></i>SigmaHQ · {{ saved_catalog_versions.get('sigma', {}).get('content_version') or sigma_catalog.commit or 'Rules' }}</span>{% endif %}
+      <span class="hunt-snapshot-tag hunt-snapshot-private"><i></i>Assessment scoped</span>
+    </div>
+    <div class="hunt-planning-hero-actions">
+      <a class="button button-quiet" href="#threat-profile">Edit threat scope</a>
+      <button class="button button-primary" type="submit" form="threat-profile-form" formaction="{{ project_url }}/hunt" {% if not crown_jewel_count %}disabled{% endif %}>Build hunt plan <span aria-hidden="true">→</span></button>
+      {% if findings %}<a class="hunt-hero-report-link" href="{{ project_url }}/sections/reports">Review reports</a>{% endif %}
+    </div>
+  </div>
+  <div class="hunt-planning-hero-side">
+    <div class="hunt-stage-heading">A REVIEWABLE HUNT WORKFLOW</div>
+    <ol class="hunt-stage-list">
+      <li class="{% if crown_jewel_count %}is-ready{% endif %}"><span>01</span><div><strong>Set the scope</strong><small>Threat context + crown jewels</small></div><b>{% if crown_jewel_count %}Ready{% else %}Needs architecture{% endif %}</b></li>
+      <li class="{% if findings %}is-ready{% endif %}"><span>02</span><div><strong>Build hypotheses</strong><small>Architecture-based investigation leads</small></div><b>{% if findings %}Generated{% else %}Not generated{% endif %}</b></li>
+      <li class="{% if telemetry_rows and telemetry_counts.not_reviewed < telemetry_rows|length %}is-ready{% endif %}"><span>03</span><div><strong>Validate evidence</strong><small>Customer-reported source availability</small></div><b>{% if telemetry_rows and telemetry_counts.not_reviewed < telemetry_rows|length %}In review{% else %}Analyst review{% endif %}</b></li>
+    </ol>
+  </div>
+  <div class="hunt-planning-metrics" aria-label="Hunt plan summary">
+    <div class="hunt-metric hunt-metric-leads"><span>Hunt hypotheses</span><strong>{{ hypothesis_count }}</strong><small>{% if findings %}Architecture-derived leads{% else %}Generate a plan to begin{% endif %}</small></div>
+    <div class="hunt-metric hunt-metric-techniques"><span>Candidate techniques</span><strong>{{ hunt_matrix.technique_count }}</strong><small>Grouped by framework tactic</small></div>
+    <div class="hunt-metric hunt-metric-evidence"><span>Evidence sources</span><strong>{{ telemetry_rows|length }}</strong><small>{% if telemetry_rows %}{{ telemetry_counts.available }} reported available{% else %}Suggested after plan generation{% endif %}</small></div>
+    <div class="hunt-metric hunt-metric-controls"><span>Mapped controls</span><strong>{{ mapped_controls|length }}</strong><small>Reference links for review</small></div>
+  </div>
+</section>
+
+<nav class="hunt-planning-nav" aria-label="Hunt Planning sections">
+  <span>JUMP TO</span>
+  <a href="#threat-profile">Scope <b>01</b></a>
+  <a href="#hunt-technique-map">Technique map <b>{{ hunt_matrix.technique_count }}</b></a>
+  <a href="#hunt-hypotheses">Hypotheses <b>{{ hypothesis_count }}</b></a>
+  {% if findings %}<a href="#mapped-controls">Control mappings <b>{{ mapped_controls|length }}</b></a>{% endif %}
+  {% if telemetry_rows %}<a href="#telemetry-checklist">Evidence <b>{{ telemetry_rows|length }}</b></a>{% endif %}
+  <a href="#control-assessment">NIST review</a>
+</nav>
+{% if not crown_jewel_count %}
+<div class="notice notice-amber">A hunt plan needs a saved architecture with at least one crown jewel. <a href="{{ project_url }}/sections/threat-modelling">Review the architecture</a>.</div>
+{% endif %}
+
+<section class="panel hunt-matrix-panel" id="hunt-technique-map" aria-labelledby="hunt-matrix-title">
+  <div class="panel-title-row">
+    <div><div class="eyebrow">MATRIX · CANDIDATE TECHNIQUES</div><h2 id="hunt-matrix-title">Technique map</h2><p class="muted">A compact map of ATT&amp;CK and ATLAS references attached to generated hypotheses. A technique is a research lead, not observed activity or coverage.</p></div>
+    <span class="hunt-matrix-count">{{ hunt_matrix.tactic_count }} tactics · {{ hunt_matrix.technique_count }} techniques</span>
+  </div>
+  {% if hunt_matrix.groups %}
+  <div class="hunt-tactic-grid">
+    {% for group in hunt_matrix.groups %}
+    <section class="hunt-tactic-card {% if group.catalog_kind == 'atlas' %}hunt-tactic-atlas{% else %}hunt-tactic-attack{% endif %}">
+      <div class="hunt-tactic-heading"><span>{{ group.domain }}</span><h3>{{ group.tactic }}</h3><small>{{ group.techniques|length }} {{ 'technique' if group.techniques|length == 1 else 'techniques' }}</small></div>
+      <div class="hunt-technique-list">
+        {% for technique in group.techniques %}
+        <a class="hunt-technique-cell" href="#hypothesis-{{ technique.first_finding_id }}" title="Open a linked hypothesis">
+          <span class="hunt-technique-id">{{ technique.id }}</span>
+          <strong>{{ technique.name }}</strong>
+          <span class="hunt-technique-meta">{{ technique.hypothesis_count }} linked {{ 'hypothesis' if technique.hypothesis_count == 1 else 'hypotheses' }}{% if technique.highest_priority %} · {{ technique.highest_priority }}{% endif %}</span>
+        </a>
+        {% endfor %}
+      </div>
+    </section>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="hunt-matrix-empty"><span aria-hidden="true">⌘</span><div><strong>{% if findings %}No technique references are attached to this plan{% else %}Your technique map appears after plan generation{% endif %}</strong><p>{% if findings %}Review the generated hypotheses and architecture context; the matrix only lists techniques explicitly attached to saved hypotheses.{% else %}Choose threat context below and build the hunt plan. HuntVision will group candidate techniques by framework tactic and link each to its hypothesis.{% endif %}</p></div>{% if not findings %}<a class="button button-secondary" href="#threat-profile">Set hunt scope <span aria-hidden="true">↓</span></a>{% endif %}</div>
+  {% endif %}
+</section>
+
+<section class="panel threat-profile-panel" id="threat-profile">
+  <div class="panel-title-row">
+    <div><div class="eyebrow">STEP 01 · DEFINE SCOPE</div><h2>Choose the threats in scope</h2><p class="muted">Select adversary context and framework references relevant to this customer architecture.</p></div>
+    {% if catalog.sha256 %}<span class="file-chip">ATT&amp;CK snapshot · {{ catalog.sha256[:12] }}</span>{% else %}<span class="file-chip">Catalog not synced</span>{% endif %}
+  </div>
+  {% if workspace_default_applied %}<div class="notice notice-success workspace-default-note">This assessment started with the saved customer workspace profile. You can adjust its selections for this assessment.</div>{% endif %}
+  {% if findings or threat_model %}<p class="muted">Changing the saved profile clears the current threat register and hunt plan. Build both again with the new scope before exporting.</p>{% endif %}
+  <p class="muted">Select relevant ATT&amp;CK adversary profiles and, when relevant, ATLAS AI-system techniques. Each selection is saved with this assessment and pinned to its own immutable snapshot. Profile-derived findings are capped at 30. Framework associations are review leads and do not prove targeting or activity.</p>
+  {% if catalog.sha256 and active_catalog.sha256 and catalog.sha256 != active_catalog.sha256 %}
+  <div class="notice notice-amber profile-stale-notice">This assessment is pinned to an earlier ATT&amp;CK snapshot from {{ catalog.retrieved_at[:10] }}. The active snapshot is {{ active_catalog.retrieved_at[:10] }}. Existing results remain reproducible against the pinned snapshot.
+    <form action="/projects/{{ project.id }}/profile/refresh" method="post">
+      <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+      <button class="button button-quiet" type="submit">Update profile to active snapshot</button>
+    </form>
+  </div>
+  {% endif %}
+  {% for additional in additional_catalogs %}
+    {% if additional.active.sha256 and additional.catalog.sha256 and additional.catalog.sha256 != additional.active.sha256 %}
+    <div class="notice notice-amber profile-stale-notice">This assessment is pinned to an earlier {{ additional.title }} snapshot from {{ additional.catalog.retrieved_at[:10] }}. The active snapshot is {{ additional.active.retrieved_at[:10] }}.
+      <form action="/projects/{{ project.id }}/profile/refresh" method="post"><input type="hidden" name="csrf_token" value="{{ session.csrf_token }}"><button class="button button-quiet" type="submit">Update all available profile snapshots</button></form>
+    </div>
+    {% endif %}
+  {% endfor %}
+  {% if atlas_catalog.sha256 and active_atlas_catalog.sha256 and atlas_catalog.sha256 != active_atlas_catalog.sha256 %}
+  <div class="notice notice-amber profile-stale-notice">This assessment uses ATLAS {{ atlas_catalog.content_version }} while {{ active_atlas_catalog.content_version }} is active. Existing results remain pinned to their saved snapshot.
+    <form action="/projects/{{ project.id }}/profile/refresh" method="post"><input type="hidden" name="csrf_token" value="{{ session.csrf_token }}"><button class="button button-quiet" type="submit">Update all available profile snapshots</button></form>
+  </div>
+  {% endif %}
+  <form id="threat-profile-form" action="/projects/{{ project.id }}/profile" method="post" class="threat-profile-form">
+    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+    <input type="hidden" name="catalog_digest" value="{{ catalog.sha256 }}">
+    {% for additional in additional_catalogs %}<input type="hidden" name="catalog_digest_{{ additional.kind }}" value="{{ additional.catalog.sha256 }}">{% endfor %}
+    <input type="hidden" name="catalog_digest_atlas" value="{{ atlas_catalog.sha256 }}">
+    {% if catalog.sha256 %}
+    <div class="profile-picker-grid">
+      {% for kind, title in [('groups', 'Threat groups'), ('software', 'Malware and tools'), ('campaigns', 'Campaigns')] %}
+      {% set entries = catalog.profiles.get(kind, {}) %}
+      <details class="profile-picker" {% if threat_profile.get(kind) %}open{% endif %}>
+        <summary><span>{{ title }}</span><span class="profile-option-count">{{ entries|length }} available</span></summary>
+        <label class="profile-search-label">Search {{ title|lower }}<input type="search" class="profile-search" data-profile-search placeholder="Name or ATT&amp;CK ID" autocomplete="off"></label>
+        <div class="profile-option-list">
+          {% for object_id, item in entries|dictsort %}
+          <label class="profile-option" data-profile-option data-search="{{ (object_id ~ ' ' ~ item.name)|lower }}">
+            <input type="checkbox" name="{{ kind }}" value="{{ object_id }}" {% if object_id in threat_profile.get(kind, []) %}checked{% endif %}>
+            <span><strong>{{ object_id }}</strong><span>{{ item.name }}</span></span>
+          </label>
+          {% else %}
+          <p class="profile-empty">No entries are available in this catalog.</p>
+          {% endfor %}
+        </div>
+      </details>
+      {% endfor %}
+    </div>
+    {% if catalog_platforms %}
+    <details class="profile-picker profile-platform-picker">
+      <summary><span>Limit to platforms</span><span class="profile-option-count">{{ catalog_platforms|length }} available · optional</span></summary>
+      <div class="profile-platform-list">
+        {% for platform in catalog_platforms %}
+        <label class="profile-platform-option"><input type="checkbox" name="platforms" value="{{ platform }}" {% if platform in threat_profile.get('platforms', []) %}checked{% endif %}><span>{{ platform }}</span></label>
+        {% endfor %}
+      </div>
+    </details>
+    {% endif %}
+    {% else %}
+    <div class="notice notice-amber"><strong>ATT&amp;CK profile selection is unavailable.</strong> The operator must sync the reference catalog on the VPS. Architecture-based baseline hunt rules remain available after the diagram is reviewed.</div>
+    {% endif %}
+    {% for additional in additional_catalogs %}
+      {% if additional.catalog.sha256 %}
+      <section class="profile-domain-section">
+        <div class="profile-domain-heading"><h3>ATT&amp;CK for {{ additional.title }}</h3><span class="file-chip">{{ additional.catalog.sha256[:12] }}</span></div>
+        {% if additional.active.sha256 and additional.catalog.sha256 != additional.active.sha256 %}
+        <p class="muted">Saved selections remain pinned to this snapshot until you update them.</p>
+        {% endif %}
+        <div class="profile-picker-grid">
+          {% for kind, title in [('groups', 'Threat groups'), ('software', 'Malware and tools'), ('campaigns', 'Campaigns')] %}
+          {% set entries = additional.catalog.profiles.get(kind, {}) %}
+          <details class="profile-picker" {% if additional.profile.get(kind) %}open{% endif %}>
+            <summary><span>{{ title }}</span><span class="profile-option-count">{{ entries|length }} available</span></summary>
+            <label class="profile-search-label">Search {{ title|lower }}<input type="search" class="profile-search" data-profile-search placeholder="Name or ATT&amp;CK ID" autocomplete="off"></label>
+            <div class="profile-option-list">
+              {% for object_id, item in entries|dictsort %}
+              <label class="profile-option" data-profile-option data-search="{{ (object_id ~ ' ' ~ item.name)|lower }}">
+                <input type="checkbox" name="{{ additional.kind }}_{{ kind }}" value="{{ object_id }}" {% if object_id in additional.profile.get(kind, []) %}checked{% endif %}>
+                <span><strong>{{ object_id }}</strong><span>{{ item.name }}</span></span>
+              </label>
+              {% else %}<p class="profile-empty">No entries are available in this catalog.</p>{% endfor %}
+            </div>
+          </details>
+          {% endfor %}
+        </div>
+        {% if additional.platforms %}
+        <details class="profile-picker profile-platform-picker">
+          <summary><span>Limit {{ additional.title }} techniques to platforms</span><span class="profile-option-count">{{ additional.platforms|length }} available · optional</span></summary>
+          <div class="profile-platform-list">
+            {% for platform in additional.platforms %}
+            <label class="profile-platform-option"><input type="checkbox" name="{{ additional.kind }}_platforms" value="{{ platform }}" {% if platform in additional.profile.get('platforms', []) %}checked{% endif %}><span>{{ platform }}</span></label>
+            {% endfor %}
+          </div>
+        </details>
+        {% endif %}
+      </section>
+      {% else %}
+      <div class="notice notice-amber"><strong>{{ additional.title }} catalog not synced.</strong> A platform administrator can sync it from the platform dashboard. Enterprise ATT&amp;CK remains available independently.</div>
+      {% endif %}
+    {% endfor %}
+    {% if atlas_catalog.sha256 %}
+    <section class="profile-domain-section atlas-profile-section">
+      <div class="profile-domain-heading"><div><h3>MITRE ATLAS · AI-system behavior</h3><p class="muted">Official ATLAS {{ atlas_catalog.content_version }} · {{ atlas_catalog.technique_count }} techniques · a reference framework, not evidence of activity.</p></div><span class="file-chip">{{ atlas_catalog.sha256[:12] }}</span></div>
+      <p class="muted">ATLAS case studies include research and security evaluations as well as incidents. An entity’s activity purpose is shown when ATLAS records it; selecting a record does not label it malicious.</p>
+      {% for field, title in [('case_studies', 'Case studies'), ('entities', 'Entities'), ('software', 'AI software and tools')] %}
+      {% set entries = atlas_catalog.profiles.get(field, {}) %}
+      <details class="profile-picker" {% if atlas_profile.get(field) %}open{% endif %}>
+        <summary><span>Select ATLAS {{ title|lower }}</span><span class="profile-option-count">{{ entries|length }} available · choose up to 100</span></summary>
+        <label class="profile-search-label">Search {{ title|lower }}<input type="search" class="profile-search" data-profile-search placeholder="Name, ID, type, or activity purpose" autocomplete="off"></label>
+        <div class="profile-option-list">
+          {% for object_id, item in entries|dictsort %}
+          {% set search_value = object_id ~ ' ' ~ item.name ~ ' ' ~ item.description ~ ' ' ~ item.type ~ ' ' ~ item.entity_type ~ ' ' ~ item.software_type ~ ' ' ~ (item.activity_purposes|join(' ')) ~ ' ' ~ (item.software_categories|join(' ')) %}
+          <label class="profile-option" data-profile-option data-search="{{ search_value|lower }}">
+            <input type="checkbox" name="atlas_{{ field }}" value="{{ object_id }}" {% if object_id in atlas_profile.get(field, []) %}checked{% endif %}>
+            <span><strong>{{ object_id }} · {{ item.name }}</strong><span>{% if item.type %}{{ item.type }}{% elif item.entity_type %}{{ item.entity_type }}{% elif item.software_type %}{{ item.software_type }}{% endif %}{% if item.activity_purposes %} · Activity: {{ item.activity_purposes|join(', ') }}{% endif %}{% if item.software_categories %} · {{ item.software_categories|join(', ') }}{% endif %}{% if item.start_date %} · {{ item.start_date }}{% endif %}</span>{% if item.description %}<small>{{ item.description[:260] }}</small>{% endif %}</span>
+          </label>
+          {% else %}<p class="profile-empty">No ATLAS {{ title|lower }} are available in this snapshot.</p>{% endfor %}
+        </div>
+      </details>
+      {% endfor %}
+      <details class="profile-picker" {% if atlas_profile.get('techniques') %}open{% endif %}>
+        <summary><span>Select relevant ATLAS techniques</span><span class="profile-option-count">{{ atlas_catalog.techniques|length }} available · choose up to 100</span></summary>
+        <label class="profile-search-label">Search ATLAS techniques<input type="search" class="profile-search" data-profile-search placeholder="Technique ID, name, or tactic" autocomplete="off"></label>
+        <div class="profile-option-list">
+          {% for technique_id, technique in atlas_catalog.techniques|dictsort %}
+          <label class="profile-option" data-profile-option data-search="{{ (technique_id ~ ' ' ~ technique.name ~ ' ' ~ (technique.tactics|join(' ')))|lower }}">
+            <input type="checkbox" name="atlas_techniques" value="{{ technique_id }}" {% if technique_id in atlas_profile.get('techniques', []) %}checked{% endif %}>
+            <span><strong>{{ technique_id }} · {{ technique.name }}</strong><span>{{ technique.tactics|join(', ') }}{% if technique.platforms %} · {{ technique.platforms|join(', ') }}{% endif %}{% if technique.maturity %} · {{ technique.maturity }}{% endif %}</span></span>
+          </label>
+          {% else %}<p class="profile-empty">No ATLAS techniques are available in this snapshot.</p>{% endfor %}
+        </div>
+      </details>
+      {% if atlas_platforms %}
+      <details class="profile-picker profile-platform-picker">
+        <summary><span>Limit ATLAS to AI system types</span><span class="profile-option-count">{{ atlas_platforms|length }} available · optional</span></summary>
+        <div class="profile-platform-list">
+          {% for platform in atlas_platforms %}<label class="profile-platform-option"><input type="checkbox" name="atlas_platforms" value="{{ platform }}" {% if platform in atlas_profile.get('platforms', []) %}checked{% endif %}><span>{{ platform }}</span></label>{% endfor %}
+        </div>
+      </details>
+      {% endif %}
+    </section>
+    {% else %}
+    <div class="notice notice-amber"><strong>ATLAS is not synced.</strong> A platform administrator can sync the official AI-system threat catalog from the platform dashboard. ATT&amp;CK and architecture rules remain available independently.</div>
+    {% endif %}
+    <label class="field profile-notes"><span>Profile notes <small>Optional · saved with this assessment</small></span><textarea name="profile_notes" rows="2" maxlength="2000" placeholder="Why these threats or platforms are in scope">{{ threat_profile.get('notes', '') }}</textarea></label>
+    <div class="editor-actions profile-actions">
+      {% if profile_catalog_available %}<button class="button button-secondary" type="submit" formaction="/projects/{{ project.id }}/profile">Save threat profile</button>{% endif %}
+      {% if profile_catalog_available and session.role == 'admin' %}<button class="button button-secondary" type="submit" formaction="/projects/{{ project.id }}/profile/default">Save as customer default</button>{% endif %}
+      <button class="button button-primary" type="submit" formaction="{{ project_url }}/hunt" {% if not crown_jewel_count %}disabled{% endif %}>Build hunt plan <span aria-hidden="true">→</span></button>
+    </div>
+  </form>
+</section>
+
+{% if findings %}
+<section class="results-heading" id="hunt-hypotheses">
+  <div><h2>Hunt hypotheses</h2><p class="muted">{{ findings.findings|length }} hypotheses · {{ findings.crown_jewels|length }} crown jewels</p></div>
+  <a class="button button-secondary" href="{{ project_url }}/sections/reports">Open reports</a>
+</section>
+<div class="notice notice-amber"><strong>Validation required.</strong> These are architecture-derived hypotheses. No customer telemetry was queried and no incident is asserted.</div>
+{% if findings.catalog_versions.get('sigma') %}<div class="notice notice-amber"><strong>Sigma detection references.</strong> Listed rules are ATT&amp;CK-tagged starting points for an analyst. HuntVision did not execute the rules or compare them with customer logs; a listed rule is not a detection result.</div>{% endif %}
+{% if findings.catalog_versions.get('ctid_mappings') or findings.catalog_versions.get('cisa_kev') %}
+<div class="notice notice-amber"><strong>Reference mapping limitation.</strong> CTID links ATT&amp;CK techniques to NIST controls and CVEs; CISA KEV identifies CVEs known to be exploited. These associations do not show that a control is implemented, that a customer uses an affected product, or that an asset is vulnerable.</div>
+{% endif %}
+{% include "assessment_coverage.html" %}
+{% include "assessment_telemetry.html" %}
+<div class="finding-list">
+  {% for finding in findings.findings %}
+  <article class="panel finding-card" id="hypothesis-{{ finding.id }}">
+    <div class="finding-top"><span class="priority priority-{{ finding.priority|lower }}">{{ finding.priority }}</span><span class="finding-id">{{ finding.id }}</span><span class="finding-component">{{ finding.component_name }}{% if finding.crown_jewel %} · Crown jewel{% endif %}</span></div>
+    <h3>{{ finding.title }}</h3>
+    <p>{{ finding.hypothesis }}</p>
+    <div class="finding-grid">
+      <div><h4>Architecture basis</h4><p>{{ finding.architecture_basis }}</p></div>
+      {% if finding.reviewed_flow_context %}<div class="finding-flow-context"><h4>Reviewed data-flow context</h4><ul>{% for flow in finding.reviewed_flow_context[:8] %}<li><strong>{{ flow.source }} → {{ flow.target }}</strong> · {{ flow.id }} · {{ flow.data_type }} · {{ flow.data_sensitivity }} · {{ flow.protocol }} / {{ flow.transport_protection }} · boundary {{ 'marked' if flow.crosses_trust_boundary else 'not marked' }}</li>{% endfor %}</ul><small>Customer-reviewed flow attributes inform the questions above; confirm them with the system owner.</small></div>{% endif %}
+      <div><h4>Framework references</h4><p>{% for technique in finding.techniques %}<a href="{{ technique.url }}" target="_blank" rel="noopener noreferrer">{{ technique.framework|default('MITRE ATT&CK') }} · {{ technique.id }} · {{ technique.name }}</a>{% if not loop.last %}<br>{% endif %}{% endfor %}</p></div>
+      {% if finding.ctid_nist_mappings %}<div><h4>Related NIST SP 800-53 controls</h4><ul>{% for mapping in finding.ctid_nist_mappings[:12] %}<li><strong>{{ mapping.control_id }}</strong> · {{ mapping.control_name }}{% if mapping.status %} <span class="muted">({{ mapping.status }})</span>{% endif %}</li>{% endfor %}{% if finding.ctid_nist_mappings|length > 12 %}<li>+ {{ finding.ctid_nist_mappings|length - 12 }} more mappings in Excel</li>{% endif %}</ul><small>CTID association only; verify the control and implementation with the customer.</small></div>{% endif %}
+      {% if finding.known_exploited_vulnerabilities %}<div><h4>Related CVE references</h4><ul>{% for item in finding.known_exploited_vulnerabilities[:10] %}<li><a href="{{ item.cisa_record.nvd_url if item.cisa_kev_listed else 'https://nvd.nist.gov/vuln/detail/' ~ item.cve_id }}" target="_blank" rel="noopener noreferrer">{{ item.cve_id }}</a>{% if item.cisa_kev_listed %} · listed in CISA KEV{% elif item.cisa_catalog_checked %} · not found in the pinned CISA KEV snapshot{% else %} · CISA KEV status was not checked for this report{% endif %}{% if item.cisa_record.vendor_project %} · {{ item.cisa_record.vendor_project }} / {{ item.cisa_record.product }}{% endif %}</li>{% endfor %}{% if finding.known_exploited_vulnerabilities|length > 10 %}<li>+ {{ finding.known_exploited_vulnerabilities|length - 10 }} more in Excel</li>{% endif %}</ul><small>These CVEs are reference leads. They do not indicate the component shown above runs an affected product.</small></div>{% endif %}
+      {% if finding.sigma_rules %}<div><h4>Sigma detection references · {{ finding.sigma_rules|length }} shown</h4><ul>{% for rule in finding.sigma_rules %}<li><a href="{{ rule.source_url }}" target="_blank" rel="noopener noreferrer">{{ rule.title }}</a> · {{ rule.level }} / {{ rule.status }}<br><small>Author: {{ rule.author }} · {{ rule.license }} · Log source: {% for key, value in rule.logsource.items() %}{{ key }}={{ value }}{% if not loop.last %}, {% endif %}{% else %}see source rule{% endfor %}</small></li>{% endfor %}</ul><small>Rule attribution is shown from Sigma metadata. Rule conditions must be checked for the customer's event sources and adapted to the SIEM; no match is asserted.</small></div>{% endif %}
+      <div><h4>Questions to investigate</h4><ul>{% for question in finding.hunt_questions %}<li>{{ question }}</li>{% endfor %}</ul></div>
+      <div><h4>Telemetry to collect</h4><ul>{% for source in finding.telemetry %}<li>{{ source }}</li>{% endfor %}</ul></div>
+      {% if finding.selected_profile_sources %}<div><h4>Selected profile context</h4><ul>{% for source in finding.selected_profile_sources %}<li>{{ source }}</li>{% endfor %}</ul></div>{% endif %}
+      {% if finding.defensive_actions %}<div><h4>Mitigation and defensive guidance</h4><ul>{% for item in finding.defensive_actions %}<li>{{ item }}</li>{% endfor %}</ul></div>{% endif %}
+    </div>
+    <p class="finding-status">{{ finding.validation_status }}</p>
+  </article>
+  {% endfor %}
+</div>
+<p class="attribution">© 2026 The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation. <a href="https://attack.mitre.org/resources/terms-of-use/" target="_blank" rel="noopener noreferrer">MITRE ATT&amp;CK Terms of Use</a>. HuntVision is independent and not endorsed by MITRE.</p>
+{% else %}
+<section class="panel hunt-empty-plan" id="hunt-hypotheses" aria-labelledby="hunt-empty-title">
+  <span class="hunt-empty-mark" aria-hidden="true">02</span>
+  <div><div class="eyebrow">STEP 02 · BUILD THE PLAN</div><h2 id="hunt-empty-title">Your hypotheses will appear here</h2><p class="muted">After at least one crown jewel is marked, build a plan to connect the reviewed architecture with selected threat references, investigation questions, and suggested telemetry.</p></div>
+  <a class="button button-primary" href="#threat-profile">Define scope <span aria-hidden="true">↑</span></a>
+</section>
+{% endif %}
+<section class="panel nist-control-panel" id="control-assessment">
+  <div class="panel-title-row">
+    <div><div class="eyebrow">CUSTOMER CONTROL REVIEW · NIST OSCAL</div><h2>NIST SP 800-53 control maturity</h2></div>
+    {% if nist_catalog.sha256 %}<span class="file-chip">Rev. 5 · {{ nist_catalog.content_version }} · {{ nist_catalog.active_control_count }} active controls</span>{% else %}<span class="file-chip">Catalog not synced</span>{% endif %}
+  </div>
+  <p class="muted">Record the customer's self-assessed implementation state and review notes by control family. These answers are private to this tenant assessment, encrypted at rest, and pinned to the NIST catalog version shown here. They are not an audit opinion or compliance certification.</p>
+  {% if nist_catalog.sha256 %}<p class="muted">Source: <a href="{{ nist_catalog.repository }}" target="_blank" rel="noopener noreferrer">National Institute of Standards and Technology · OSCAL Content</a> · NIST SP 800-53 Rev. 5 {{ nist_catalog.content_version }} · source updated {{ nist_catalog.last_modified[:10] }} · catalog SHA-256 <code>{{ nist_catalog.sha256[:20] }}</code>.</p>{% endif %}
+  {% if not nist_catalog.sha256 %}
+  <div class="notice notice-amber"><strong>NIST controls are not available yet.</strong> A platform administrator can sync the official OSCAL catalog from platform administration. Existing architecture and hunt-plan work remains available.</div>
+  {% else %}
+  {% if active_nist_catalog.sha256 and nist_catalog.sha256 != active_nist_catalog.sha256 %}
+  <div class="notice notice-amber">This assessment is pinned to NIST SP 800-53 {{ nist_catalog.content_version }}. The active catalog is {{ active_nist_catalog.content_version }}; matching control IDs can be carried forward when you update this assessment.
+    <form action="/projects/{{ project.id }}/control-assessment/refresh" method="post"><input type="hidden" name="csrf_token" value="{{ session.csrf_token }}"><button class="button button-quiet" type="submit">Update to active NIST catalog</button></form>
+  </div>
+  {% endif %}
+  {% set reviewed_total = control_assessment_summary.not_implemented + control_assessment_summary.planned + control_assessment_summary.partially_implemented + control_assessment_summary.implemented + control_assessment_summary.not_applicable %}
+  <div class="selected-profile-summary nist-assessment-summary"><div><strong>{{ reviewed_total }} controls reviewed</strong><p>Implemented: {{ control_assessment_summary.implemented }} · Partial: {{ control_assessment_summary.partially_implemented }} · Planned: {{ control_assessment_summary.planned }} · Not implemented: {{ control_assessment_summary.not_implemented }} · Not applicable: {{ control_assessment_summary.not_applicable }}</p></div><div><strong>Assessment snapshot</strong><p>NIST {{ control_assessment.catalog_version or nist_catalog.content_version }} · SHA-256 {{ nist_catalog.sha256[:16] }}{% if control_assessment.reviewed_at %}<br>Last saved {{ control_assessment.reviewed_at[:10] }}{% endif %}</p></div></div>
+  <div class="control-status-guide"><strong>Review states</strong><span><b>Not assessed</b> · no answer yet</span><span><b>Not implemented</b> · absent today</span><span><b>Planned</b> · an approved future action</span><span><b>Partially implemented</b> · incomplete or uneven</span><span><b>Implemented</b> · the customer reports it in place</span><span><b>Not applicable</b> · explain the scope decision in notes</span></div>
+  <label class="field control-search-label"><span>Find a NIST control</span><input type="search" data-control-search placeholder="Search control ID, family, title, or statement" autocomplete="off"></label>
+  <div class="nist-family-list">
+    {% for family in nist_catalog.families %}
+    <details class="nist-family" data-control-family>
+      <summary><span><strong>{{ family.id }}</strong> · {{ family.name }}</span><span class="profile-option-count">{{ family.controls|length }} controls and enhancements</span></summary>
+      <form action="/projects/{{ project.id }}/control-assessment" method="post" class="nist-family-form">
+        <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}"><input type="hidden" name="catalog_digest_nist" value="{{ nist_catalog.sha256 }}"><input type="hidden" name="family_id" value="{{ family.id }}">
+        <label class="field nist-scope-notes"><span>Assessment scope note <small>Shared across control families · optional</small></span><textarea name="scope_notes" rows="2" maxlength="2000" placeholder="System boundary, inheritance assumptions, assessment period, or other scope context">{{ control_assessment.get('scope_notes', '') }}</textarea></label>
+        <div class="nist-control-list">
+          {% for control in family.controls %}
+          {% set saved_review = control_assessment.get('controls', {}).get(control.id, {}) %}
+          <article class="nist-control" id="nist-{{ control.id }}" data-control-record data-search="{{ (control.id ~ ' ' ~ control.title ~ ' ' ~ control.family_name ~ ' ' ~ control.statement)|lower }}">
+            <div class="nist-control-heading"><div><strong>{{ control.id }}</strong> · {{ control.title }}{% if control.is_enhancement %}<small>Enhancement of {{ control.parent_id }}</small>{% endif %}</div>{% if control.status == 'withdrawn' %}<span class="file-chip">Withdrawn</span>{% endif %}</div>
+            {% if control.statement %}<details class="nist-control-statement"><summary>Control statement</summary><p>{{ control.statement }}</p></details>{% endif %}
+            {% if control.status == 'active' %}
+            <div class="nist-review-fields"><label class="field"><span>Customer reported status</span><select name="status_{{ control.id }}">{% for value, label in control_review_statuses.items() %}<option value="{{ value }}" {% if saved_review.get('status', 'not_assessed') == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label><label class="field"><span>Evidence and notes <small>Optional · max 2,000 characters</small></span><textarea name="notes_{{ control.id }}" rows="2" maxlength="2000" placeholder="Owner, evidence reference, limitation, or follow-up">{{ saved_review.get('notes', '') }}</textarea></label></div>
+            {% else %}<p class="muted">This control is marked withdrawn in the pinned NIST source and is not included in active review totals.</p>{% endif %}
+          </article>
+          {% endfor %}
+        </div>
+        <div class="editor-actions"><button class="button button-secondary" type="submit">Save {{ family.id }} family review</button></div>
+      </form>
+    </details>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+
+{% if nist_catalog.sha256 %}<script src="/static/control-assessment.js" defer></script>{% endif %}
+{% if mapped_controls %}<script src="/static/coverage.js" defer></script>{% endif %}

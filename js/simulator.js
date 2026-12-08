@@ -187,7 +187,7 @@
 
   // ---------- state ----------
 
-  const STORE_KEY = 'threatsim.sim.v1';
+  const STORE_KEY = global.HuntVisionStorage.key('threatsim.sim.v1');
   const PICK_TABS = [
     { key: 'groups', family: 'attack', label: 'Groups', kind: 'group', one: 'Group' },
     { key: 'software', family: 'attack', label: 'Software', kind: 'software', one: 'Software' },

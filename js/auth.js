@@ -13,7 +13,7 @@
   const doc = global.document;
   const root = doc.documentElement;
   const SIGN_IN_PAGE = 'login.html';
-  const PAGES = ['index.html', 'simulator.html', 'threatmodel.html'];   // pages sign-in may return to
+  const PAGES = ['index.html', 'simulator.html', 'threatmodel.html', 'cybersim.html', 'blog.html'];   // pages sign-in may return to
   const SIGNAL_KEY = 'threatsim.auth.signal';       // tells this browser's other tabs to check the session
   const MIN_PASSWORD = 8;
   const CHECK_MS = 60 * 1000;
@@ -79,8 +79,14 @@
       leave(r.body.reason && r.body.reason !== 'none' ? r.body.reason : 'ended');
       return false;
     }
-    if (r.body.ok && (r.body.user !== account.user || r.body.defaultPassword !== account.isDefault)) {
-      account.user = r.body.user;
+    if (r.body.ok && r.body.user !== account.user) {
+      // Storage keys are selected when the page loads. A different account taking over this browser
+      // session must reload before the page can read or write that account's local namespace.
+      hide();
+      global.location.reload();
+      return false;
+    }
+    if (r.body.ok && r.body.defaultPassword !== account.isDefault) {
       account.isDefault = !!r.body.defaultPassword;
       const who = doc.querySelector('.account .who');
       if (who) { who.textContent = account.user; who.title = 'Signed in as ' + account.user; }

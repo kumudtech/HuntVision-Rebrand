@@ -1,0 +1,14 @@
+**
+!.dockerignore
+!Dockerfile
+!pyproject.toml
+!README.md
+!UPSTREAM_NOTICE.md
+!THIRD_PARTY_NOTICES.md
+!app/
+!app/**
+.git/
+__pycache__/
+*.py[cod]
+*.sqlite3*
+data/
