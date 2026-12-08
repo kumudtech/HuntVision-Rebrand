@@ -998,7 +998,8 @@ button.primary { box-shadow: 0 6px 15px color-mix(in srgb, var(--accent-strong) 
 .product-main > footer { width:100%;padding:20px 0 24px; }
 .product-main > footer .wrap { max-width:1600px;margin:0 auto;padding-inline:24px; }
 .product-scrim { display:none; }
-@media(max-width:980px) {
+/* Keep the analyst workbench wide enough for its profile builder and results beside the nav rail. */
+@media(max-width:1100px) {
   .product-sidebar { position:fixed;left:0;transform:translateX(-105%);width:min(86vw,290px);box-shadow:18px 0 50px rgba(8,18,31,.25);transition:transform .22s ease; }
   body.product-menu-open .product-sidebar { transform:translateX(0); }
   .product-menu-toggle { display:inline-flex; }
