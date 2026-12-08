@@ -479,6 +479,6 @@ if (sidebarToggle && sidebarOverlay && appSidebar) {
     }
   });
   window.addEventListener("resize", () => {
-    if (window.innerWidth > 980) setSidebarOpen(false);
+    if (window.innerWidth > 1100) setSidebarOpen(false);
   });
 }

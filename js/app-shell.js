@@ -21,5 +21,5 @@
       toggle.focus();
     }
   });
-  window.addEventListener('resize', () => { if (window.innerWidth > 980) setOpen(false); });
+  window.addEventListener('resize', () => { if (window.innerWidth > 1100) setOpen(false); });
 })();

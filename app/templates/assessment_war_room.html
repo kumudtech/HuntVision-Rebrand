@@ -50,33 +50,8 @@
 <div class="notice notice-amber">A hunt plan needs a saved architecture with at least one crown jewel. <a href="{{ project_url }}/sections/threat-modelling">Review the architecture</a>.</div>
 {% endif %}
 
-<section class="panel hunt-matrix-panel" id="hunt-technique-map" aria-labelledby="hunt-matrix-title">
-  <div class="panel-title-row">
-    <div><div class="eyebrow">MATRIX · CANDIDATE TECHNIQUES</div><h2 id="hunt-matrix-title">Technique map</h2><p class="muted">A compact map of ATT&amp;CK and ATLAS references attached to generated hypotheses. A technique is a research lead, not observed activity or coverage.</p></div>
-    <span class="hunt-matrix-count">{{ hunt_matrix.tactic_count }} tactics · {{ hunt_matrix.technique_count }} techniques</span>
-  </div>
-  {% if hunt_matrix.groups %}
-  <div class="hunt-tactic-grid">
-    {% for group in hunt_matrix.groups %}
-    <section class="hunt-tactic-card {% if group.catalog_kind == 'atlas' %}hunt-tactic-atlas{% else %}hunt-tactic-attack{% endif %}">
-      <div class="hunt-tactic-heading"><span>{{ group.domain }}</span><h3>{{ group.tactic }}</h3><small>{{ group.techniques|length }} {{ 'technique' if group.techniques|length == 1 else 'techniques' }}</small></div>
-      <div class="hunt-technique-list">
-        {% for technique in group.techniques %}
-        <a class="hunt-technique-cell" href="#hypothesis-{{ technique.first_finding_id }}" title="Open a linked hypothesis">
-          <span class="hunt-technique-id">{{ technique.id }}</span>
-          <strong>{{ technique.name }}</strong>
-          <span class="hunt-technique-meta">{{ technique.hypothesis_count }} linked {{ 'hypothesis' if technique.hypothesis_count == 1 else 'hypotheses' }}{% if technique.highest_priority %} · {{ technique.highest_priority }}{% endif %}</span>
-        </a>
-        {% endfor %}
-      </div>
-    </section>
-    {% endfor %}
-  </div>
-  {% else %}
-  <div class="hunt-matrix-empty"><span aria-hidden="true">⌘</span><div><strong>{% if findings %}No technique references are attached to this plan{% else %}Your technique map appears after plan generation{% endif %}</strong><p>{% if findings %}Review the generated hypotheses and architecture context; the matrix only lists techniques explicitly attached to saved hypotheses.{% else %}Choose threat context below and build the hunt plan. HuntVision will group candidate techniques by framework tactic and link each to its hypothesis.{% endif %}</p></div>{% if not findings %}<a class="button button-secondary" href="#threat-profile">Set hunt scope <span aria-hidden="true">↓</span></a>{% endif %}</div>
-  {% endif %}
-</section>
-
+<div class="hunt-planning-workspace">
+  <aside class="hunt-planning-scope-column" aria-label="Threat profile controls">
 <section class="panel threat-profile-panel" id="threat-profile">
   <div class="panel-title-row">
     <div><div class="eyebrow">STEP 01 · DEFINE SCOPE</div><h2>Choose the threats in scope</h2><p class="muted">Select adversary context and framework references relevant to this customer architecture.</p></div>
@@ -234,6 +209,36 @@
     </div>
   </form>
 </section>
+  </aside>
+  <div class="hunt-planning-analysis-column">
+<section class="panel hunt-matrix-panel" id="hunt-technique-map" aria-labelledby="hunt-matrix-title">
+  <div class="panel-title-row">
+    <div><div class="eyebrow">MATRIX · CANDIDATE TECHNIQUES</div><h2 id="hunt-matrix-title">Technique map</h2><p class="muted">A compact map of ATT&amp;CK and ATLAS references attached to generated hypotheses. A technique is a research lead, not observed activity or coverage.</p></div>
+    <span class="hunt-matrix-count">{{ hunt_matrix.tactic_count }} tactics · {{ hunt_matrix.technique_count }} techniques</span>
+  </div>
+  {% if hunt_matrix.groups %}
+  <div class="hunt-tactic-grid">
+    {% for group in hunt_matrix.groups %}
+    <section class="hunt-tactic-card {% if group.catalog_kind == 'atlas' %}hunt-tactic-atlas{% else %}hunt-tactic-attack{% endif %}">
+      <div class="hunt-tactic-heading"><span>{{ group.domain }}</span><h3>{{ group.tactic }}</h3><small>{{ group.techniques|length }} {{ 'technique' if group.techniques|length == 1 else 'techniques' }}</small></div>
+      <div class="hunt-technique-list">
+        {% for technique in group.techniques %}
+        <a class="hunt-technique-cell" href="#hypothesis-{{ technique.first_finding_id }}" title="Open a linked hypothesis">
+          <span class="hunt-technique-id">{{ technique.id }}</span>
+          <strong>{{ technique.name }}</strong>
+          <span class="hunt-technique-meta">{{ technique.hypothesis_count }} linked {{ 'hypothesis' if technique.hypothesis_count == 1 else 'hypotheses' }}{% if technique.highest_priority %} · {{ technique.highest_priority }}{% endif %}</span>
+        </a>
+        {% endfor %}
+      </div>
+    </section>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="hunt-matrix-empty"><span aria-hidden="true">⌘</span><div><strong>{% if findings %}No technique references are attached to this plan{% else %}Your technique map appears after plan generation{% endif %}</strong><p>{% if findings %}Review the generated hypotheses and architecture context; the matrix only lists techniques explicitly attached to saved hypotheses.{% else %}Choose threat context below and build the hunt plan. HuntVision will group candidate techniques by framework tactic and link each to its hypothesis.{% endif %}</p></div>{% if not findings %}<a class="button button-secondary" href="#threat-profile">Set hunt scope <span aria-hidden="true">↓</span></a>{% endif %}</div>
+  {% endif %}
+</section>
+
+
 
 {% if findings %}
 <section class="results-heading" id="hunt-hypotheses">
@@ -277,6 +282,9 @@
   <a class="button button-primary" href="#threat-profile">Define scope <span aria-hidden="true">↑</span></a>
 </section>
 {% endif %}
+  </div>
+</div>
+
 <section class="panel nist-control-panel" id="control-assessment">
   <div class="panel-title-row">
     <div><div class="eyebrow">CUSTOMER CONTROL REVIEW · NIST OSCAL</div><h2>NIST SP 800-53 control maturity</h2></div>
