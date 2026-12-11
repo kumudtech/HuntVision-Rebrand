@@ -154,7 +154,10 @@ def _action_allowed(session: dict, action: str, project_id: str, limit: int, win
 
 def _login_page(request: Request, error: str = "", status_code: int = 200, notice: str = ""):
     return templates.TemplateResponse(
-        request=request, name="login.html", context={"error": error, "notice": notice}, status_code=status_code
+        request=request,
+        name="login.html",
+        context={"session": None, "error": error, "notice": notice},
+        status_code=status_code,
     )
 
 
